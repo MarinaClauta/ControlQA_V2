@@ -81,6 +81,20 @@ const gerarId = (prefixo = 'ID') => {
     return `${prefixo}-${dataStr}-${sequencial}`;
 };
 
+// Função helper para sanitizar nomes de arquivo
+const sanitizeFileName = (texto) => {
+    if (!texto) return '';
+    return texto
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') // Remove acentos
+        .replace(/[^a-z0-9\s-]/gi, '') // Remove caracteres especiais
+        .replace(/\s+/g, '-') // Substitui espaços por hífens
+        .replace(/-+/g, '-') // Remove hífens duplicados
+        .replace(/^-|-$/g, '') // Remove hífens no início/fim
+        .toLowerCase();
+};
+
 const STATUS_MAP = {
     'Pendente': { label: 'Pendente', color: 'bg-gray-400', text: 'text-gray-800', border: 'border-gray-500' },
     'Aprovado': { label: 'Aprovado', color: 'bg-green-500', text: 'text-green-800', border: 'border-green-500' },
@@ -90,7 +104,6 @@ const STATUS_MAP = {
 let estado = []; // Array de Sprints sincronizado com o Firestore
 let sprintSelecionadaId = null;
 let tarefaSelecionadaId = null;
-let tarefasViewMode = 'grid'; // 'grid' | 'list'
 let currentUser = null;
 let currentUserProfile = null; // { uid, displayName, email, teamId, roles[] }
 let chartStatus = null;
@@ -446,18 +459,34 @@ const renderizarSprints = () => {
     });
 
     if (estado.length === 0) {
-        newList.innerHTML = '<li class="p-3 text-gray-500 text-sm">Nenhuma sprint encontrada</li>';
+        newList.innerHTML = `
+            <li class="p-6 text-center">
+                <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                <p class="text-sm font-medium text-gray-600 mb-1">Nenhuma sprint encontrada</p>
+                <p class="text-xs text-gray-500">Crie sua primeira sprint</p>
+            </li>
+        `;
         return;
     }
 
     estado.forEach(sprint => {
         const item = document.createElement('li');
-        const isActive = sprint.id === sprintSelecionadaId;
-        
-        item.className = `p-3 rounded-lg cursor-pointer transition duration-150 text-gray-700 hover:bg-indigo-50 ${
-            isActive ? 'bg-indigo-100 text-indigo-800 font-medium border-l-4 border-indigo-500 shadow-sm' : ''
+        const isSelected = sprint.id === sprintSelecionadaId;
+        item.className = `p-4 rounded-xl cursor-pointer transition-all duration-200 ${
+            isSelected 
+                ? 'bg-gradient-to-r from-indigo-500 to-indigo-600 text-white shadow-lg transform scale-105' 
+                : 'bg-white hover:bg-indigo-50 text-gray-700 hover:text-indigo-700 hover:shadow-md border border-gray-100'
         }`;
-        item.textContent = sprint.nome;
+        item.innerHTML = `
+            <div class="flex items-center">
+                <svg class="w-5 h-5 mr-2 ${isSelected ? 'text-white' : 'text-indigo-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                <span class="font-medium">${sprint.nome}</span>
+            </div>
+        `;
         item.dataset.sprintId = sprint.id;
         newList.appendChild(item);
     });
@@ -468,31 +497,42 @@ const renderizarTarefas = () => {
     const titulo = document.getElementById('titulo-sprint-selecionada');
     const btnAddTarefa = document.getElementById('btn-adicionar-tarefa');
     const btnExcluirSprint = document.getElementById('btn-excluir-sprint');
-    const btnOpenRelease = document.getElementById('btn-open-release');
     grid.innerHTML = ''; 
 
     if (!sprintSelecionadaId) {
-        titulo.textContent = 'Selecione uma Sprint para visualizar as Tarefas';
+        const tituloEl = document.querySelector('#titulo-sprint-selecionada');
+        const descricaoEl = tituloEl?.nextElementSibling;
+        if (tituloEl) tituloEl.textContent = 'Selecione uma Sprint para começar';
+        if (descricaoEl && descricaoEl.tagName === 'P') descricaoEl.textContent = 'Escolha uma sprint no painel lateral';
+        
         btnAddTarefa.disabled = true;
         btnAddTarefa.classList.add('opacity-50');
         btnExcluirSprint.disabled = true;
         btnExcluirSprint.classList.add('opacity-50');
-        btnOpenRelease.disabled = true;
-        btnOpenRelease.classList.add('opacity-50');
         document.getElementById('resumo-sprint').classList.add('hidden');
+        grid.innerHTML = `
+            <div class="col-span-full bg-white rounded-xl shadow-lg p-12 text-center border border-gray-200">
+                <svg class="w-20 h-20 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                <p class="text-xl font-bold text-gray-700 mb-2">Nenhuma Sprint selecionada</p>
+                <p class="text-sm text-gray-500">Selecione uma sprint no painel lateral para visualizar as tarefas</p>
+            </div>
+        `;
         return;
     }
 
     const sprint = getSprint(sprintSelecionadaId);
     if (!sprint) return;
 
-    titulo.textContent = `Tarefas da Sprint: ${sprint.nome}`;
+    const tituloEl = document.querySelector('#titulo-sprint-selecionada');
+    const descricaoEl = tituloEl?.nextElementSibling;
+    if (tituloEl) tituloEl.textContent = sprint.nome;
+    if (descricaoEl && descricaoEl.tagName === 'P') descricaoEl.textContent = 'Gerencie tarefas e cenários de teste';
     btnAddTarefa.disabled = false;
     btnAddTarefa.classList.remove('opacity-50');
     btnExcluirSprint.disabled = false;
     btnExcluirSprint.classList.remove('opacity-50');
-    btnOpenRelease.disabled = false;
-    btnOpenRelease.classList.remove('opacity-50');
     
     let cenariosDaSprint = [];
     sprint.tarefas.forEach(t => cenariosDaSprint.push(...t.cenarios));
@@ -500,8 +540,16 @@ const renderizarTarefas = () => {
     renderizarGraficoResumo(resumoSprint);
 
 
-    if (tarefasViewMode === 'list') {
-        renderizarTarefasLista(sprint);
+    if (sprint.tarefas.length === 0) {
+        grid.innerHTML = `
+            <div class="col-span-full bg-white rounded-xl shadow-lg p-12 text-center border border-gray-200">
+                <svg class="w-20 h-20 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                </svg>
+                <p class="text-xl font-bold text-gray-700 mb-2">Nenhuma tarefa nesta Sprint</p>
+                <p class="text-sm text-gray-500">Clique em "Nova Tarefa" para começar</p>
+            </div>
+        `;
         return;
     }
 
@@ -510,22 +558,47 @@ const renderizarTarefas = () => {
         const total = resumoTarefa.total;
 
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-lg shadow-md p-5 border-l-4 border-blue-500 cursor-pointer hover:shadow-lg transition duration-200';
+        card.className = 'bg-white rounded-xl shadow-lg p-6 border border-gray-100 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-200';
         card.innerHTML = `
-            <h4 class="font-bold text-lg mb-2 text-blue-700">${tarefa.titulo}</h4>
-            <p class="text-sm text-gray-500 mb-3">ID: ${tarefa.id}</p>
-            <div class="space-y-1 text-sm">
-                <p><strong>Total Cenários:</strong> ${total}</p>
-                <p class="text-green-600"><strong>Aprovados:</strong> ${resumoTarefa.counts['Aprovado']}</p>
-                <p class="text-red-600"><strong>Falhas:</strong> ${resumoTarefa.counts['Falhou']}</p>
-                <p class="text-gray-600"><strong>Pendentes:</strong> ${resumoTarefa.counts['Pendente']}</p>
+            <div class="flex items-start justify-between mb-4">
+                <div class="flex-1 min-w-0">
+                    <h4 class="font-bold text-lg mb-1 text-gray-800 truncate">${tarefa.titulo}</h4>
+                    <p class="text-xs text-gray-500">ID: ${tarefa.id}</p>
+                </div>
+                <div class="ml-3 bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg text-xs font-bold">
+                    ${total}
+                </div>
             </div>
-            <div class="mt-4 flex space-x-2">
-                <button class="flex-1 text-center text-indigo-600 hover:text-indigo-800 font-medium text-sm" data-tarefa-id="${tarefa.id}">
-                    Ver Cenários (${total}) →
+            <div class="space-y-2 mb-5">
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-600 flex items-center">
+                        <div class="w-2 h-2 rounded-full bg-green-500 mr-2"></div>
+                        Aprovados
+                    </span>
+                    <span class="font-bold text-green-600">${resumoTarefa.counts['Aprovado']}</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-600 flex items-center">
+                        <div class="w-2 h-2 rounded-full bg-red-500 mr-2"></div>
+                        Falhas
+                    </span>
+                    <span class="font-bold text-red-600">${resumoTarefa.counts['Falhou']}</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-600 flex items-center">
+                        <div class="w-2 h-2 rounded-full bg-gray-400 mr-2"></div>
+                        Pendentes
+                    </span>
+                    <span class="font-bold text-gray-600">${resumoTarefa.counts['Pendente']}</span>
+                </div>
+            </div>
+            <div class="flex space-x-2 pt-4 border-t border-gray-100">
+                <button class="flex-1 text-center text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-medium text-sm py-2 rounded-lg transition" data-tarefa-id="${tarefa.id}">
+                    Ver Cenários →
                 </button>
-                <button class="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 text-xs" data-export-tarefa-id="${tarefa.id}" title="Exportar Cenários">
-                    📥 Exportar
+                <button class="px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 text-xs font-medium shadow-md hover:shadow-lg transition-all" data-export-tarefa-id="${tarefa.id}" title="Exportar Cenários">
+                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Exportar
                 </button>
             </div>
         `;
@@ -536,49 +609,6 @@ const renderizarTarefas = () => {
         });
         grid.appendChild(card);
     });
-};
-
-const renderizarTarefasLista = (sprint) => {
-    const grid = document.getElementById('grid-tarefas');
-    const container = document.createElement('div');
-    container.className = 'bg-white rounded-lg shadow-md divide-y divide-gray-100 w-full';
-
-    if (sprint.tarefas.length === 0) {
-        grid.innerHTML = '<div class="text-gray-500">Nenhuma tarefa nesta Sprint.</div>';
-        return;
-    }
-
-    sprint.tarefas.forEach(tarefa => {
-        const resumoTarefa = calcularResumoStatus(tarefa.cenarios);
-        const total = resumoTarefa.total;
-        const row = document.createElement('div');
-        row.className = 'p-4 hover:bg-gray-50 cursor-pointer';
-        row.innerHTML = `
-            <div class="flex items-center justify-between">
-                <div class="flex-1 cursor-pointer">
-                    <div class="font-semibold text-gray-800">${tarefa.titulo}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">ID: ${tarefa.id}</div>
-                </div>
-                <div class="flex items-center space-x-4 text-sm">
-                    <div>Total: ${total}</div>
-                    <div class="text-green-600">Aprovados: ${resumoTarefa.counts['Aprovado']}</div>
-                    <div class="text-red-600">Falhas: ${resumoTarefa.counts['Falhou']}</div>
-                    <div class="text-gray-600">Pendentes: ${resumoTarefa.counts['Pendente']}</div>
-                </div>
-                <button class="ml-4 px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 text-xs" data-export-tarefa-list-id="${tarefa.id}" title="Exportar Cenários">
-                    📥 Exportar
-                </button>
-            </div>
-        `;
-        row.querySelector('.flex-1').addEventListener('click', () => selecionarTarefa(tarefa.id, tarefa.titulo));
-        row.querySelector('[data-export-tarefa-list-id]').addEventListener('click', (e) => {
-            e.stopPropagation();
-            exportarTarefa(sprint.id, tarefa.id);
-        });
-        container.appendChild(row);
-    });
-
-    grid.appendChild(container);
 };
 
 const renderizarCenarios = () => {
@@ -604,21 +634,21 @@ const renderizarCenarios = () => {
 
     tarefa.cenarios.forEach(cenario => {
         const item = document.createElement('div');
-        item.className = 'bg-gray-50 p-4 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition duration-150 cursor-pointer';
+        item.className = 'bg-white p-5 rounded-xl shadow-md border border-gray-200 hover:shadow-lg hover:border-indigo-300 transition-all duration-200 cursor-pointer';
         item.innerHTML = `
-            <div class="flex justify-between items-start">
-                <p class="font-bold text-sm text-indigo-700">${cenario.id}</p>
+            <div class="flex justify-between items-start mb-3">
+                <p class="font-bold text-xs text-indigo-600 bg-indigo-50 px-2 py-1 rounded-lg">${cenario.id}</p>
                 <div class="flex space-x-2 items-center">
-                    <button data-id="${cenario.id}" class="btn-excluir-cenario-lista text-red-400 hover:text-red-600 transition" title="Excluir Cenário">
+                    <button data-id="${cenario.id}" class="btn-excluir-cenario-lista p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Excluir Cenário">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                     </button>
                     ${getStatusBadge(cenario.status)}
                 </div>
             </div>
-            <p class="mt-1 font-medium text-gray-800">${cenario.titulo}</p>
-            <p class="text-xs text-gray-500 truncate mt-1">Funcionalidade: ${cenario.funcionalidade}</p>
-            <button class="mt-2 text-xs text-blue-500 hover:text-blue-700 font-medium btn-detalhes-cenario" data-id="${cenario.id}">
-                Detalhes/Editar
+            <p class="font-semibold text-gray-800 mb-2 leading-tight">${cenario.titulo}</p>
+            <p class="text-xs text-gray-500 truncate mb-3">${cenario.funcionalidade || 'Sem funcionalidade'}</p>
+            <button class="w-full text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-medium btn-detalhes-cenario py-2 rounded-lg transition" data-id="${cenario.id}">
+                Detalhes/Editar →
             </button>
         `;
         // Abrir modal ao clicar em qualquer área do item (exceto no botão excluir)
@@ -683,7 +713,7 @@ const renderizarDashboard = () => {
 
     list.innerHTML = '';
     if (sprintsAtivas.length === 0) {
-        list.innerHTML = '<div class="py-4 text-center text-gray-500">Nenhuma sprint ativa</div>';
+        list.innerHTML = '<div class="py-8 text-center text-gray-500"><p class="text-lg">Nenhuma sprint ativa</p><p class="text-sm mt-2">Crie uma nova sprint no App para começar</p></div>';
         return;
     }
     sprintsAtivas.forEach(s => {
@@ -696,20 +726,50 @@ const renderizarDashboard = () => {
                 else cenPend += 1;
             });
         });
-        const row = document.createElement('div');
-        row.className = 'py-3 flex items-center justify-between';
-        row.innerHTML = `
-            <div>
-                <div class="font-medium text-gray-800">${s.nome}</div>
-                <div class="text-xs text-gray-500">Tarefas: ${(s.tarefas||[]).length} • Cenários: ${cenTotal}</div>
+        
+        const taxaAprovacao = cenTotal > 0 ? Math.round((cenOk / cenTotal) * 100) : 0;
+        
+        const card = document.createElement('div');
+        card.className = 'bg-gradient-to-r from-white to-gray-50 rounded-lg border border-gray-200 p-5 hover:shadow-md transition-shadow';
+        card.innerHTML = `
+            <div class="flex items-start justify-between mb-4">
+                <div class="flex-1">
+                    <h4 class="text-lg font-bold text-gray-800 mb-2">${s.nome}</h4>
+                    <div class="flex items-center space-x-4 text-sm text-gray-600">
+                        <span class="flex items-center">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                            ${(s.tarefas||[]).length} Tarefas
+                        </span>
+                        <span class="flex items-center">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            ${cenTotal} Cenários
+                        </span>
+                    </div>
+                </div>
+                <div class="bg-indigo-100 text-indigo-800 px-4 py-2 rounded-lg font-bold">
+                    ${taxaAprovacao}%
+                </div>
             </div>
-            <div class="flex items-center space-x-3 text-sm">
-                <div class="text-green-600">Aprovados: ${cenOk}</div>
-                <div class="text-red-600">Falhas: ${cenFail}</div>
-                <div class="text-gray-600">Pendentes: ${cenPend}</div>
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2">
+                    <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                    <span class="text-sm font-medium text-gray-700">Aprovados: <span class="text-green-600 font-bold">${cenOk}</span></span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                    <span class="text-sm font-medium text-gray-700">Falhas: <span class="text-red-600 font-bold">${cenFail}</span></span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <div class="w-3 h-3 rounded-full bg-gray-400"></div>
+                    <span class="text-sm font-medium text-gray-700">Pendentes: <span class="text-gray-600 font-bold">${cenPend}</span></span>
+                </div>
             </div>
         `;
-        list.appendChild(row);
+        list.appendChild(card);
     });
 };
 
@@ -792,14 +852,16 @@ const renderizarGraficosDashboard = (aprovados, falhados, pendentes, sprints) =>
 const mostrarView = (view) => {
     const app = document.getElementById('view-app');
     const dash = document.getElementById('view-dashboard');
+    const documentos = document.getElementById('view-documentos');
     const login = document.getElementById('view-login');
     const header = document.querySelector('header');
-    if (!app || !dash || !login) return;
+    if (!app || !dash || !documentos || !login) return;
     const isAuthed = !!currentUser;
     if (!isAuthed) {
         // Sem autenticação, só login visível
         app.classList.add('hidden');
         dash.classList.add('hidden');
+        documentos.classList.add('hidden');
         login.classList.remove('hidden');
         if (header) header.classList.add('hidden');
         return;
@@ -808,9 +870,11 @@ const mostrarView = (view) => {
     if (header) header.classList.remove('hidden');
     app.classList.add('hidden');
     dash.classList.add('hidden');
+    documentos.classList.add('hidden');
     login.classList.add('hidden');
     if (view === 'app') app.classList.remove('hidden');
     if (view === 'dashboard') { dash.classList.remove('hidden'); renderizarDashboard(); }
+    if (view === 'documentos') { documentos.classList.remove('hidden'); renderizarDocumentos(); }
     if (view === 'login') login.classList.remove('hidden');
 };
 
@@ -916,7 +980,7 @@ onAuthStateChanged(auth, async (user) => {
     await loadCurrentUserProfile();
     // Inicia/recarrega a sincronização após o perfil estar carregado
     subscribeToSprints();
-    mostrarView('app');
+    mostrarView('dashboard');
     // Re-render já ocorre via onSnapshot; força render do dashboard se aberto
     renderizarDashboard();
 });
@@ -1043,12 +1107,41 @@ const fecharModalTarefa = () => {
 };
 
 // ===============================
-// Manual de liberações (Markdown)
+// View Documentos
 // ===============================
-const abrirModalRelease = () => {
-    const modal = document.getElementById('modal-release');
-    const container = document.getElementById('release-md-editor-container');
-    const sprint = getSprint(sprintSelecionadaId);
+let documentosSprintIdSelecionada = null;
+
+const renderizarDocumentos = () => {
+    const selectSprint = document.getElementById('documentos-sprint-select');
+    const container = document.getElementById('documentos-md-editor-container');
+    
+    // Popula o seletor de sprints
+    selectSprint.innerHTML = '<option value="">Selecione uma Sprint</option>';
+    estado.forEach(sprint => {
+        const option = document.createElement('option');
+        option.value = sprint.id;
+        option.textContent = sprint.nome;
+        selectSprint.appendChild(option);
+    });
+    
+    // Se já havia uma sprint selecionada, mantém
+    if (documentosSprintIdSelecionada) {
+        selectSprint.value = documentosSprintIdSelecionada;
+        carregarDocumentosSprint(documentosSprintIdSelecionada);
+    } else {
+        // Limpa o editor se não há sprint selecionada
+        container.innerHTML = '<textarea></textarea>';
+        if (releaseEditor) {
+            releaseEditor.toTextArea();
+            releaseEditor = null;
+        }
+    }
+};
+
+const carregarDocumentosSprint = (sprintId) => {
+    documentosSprintIdSelecionada = sprintId;
+    const container = document.getElementById('documentos-md-editor-container');
+    const sprint = getSprint(sprintId);
     const md = (sprint && sprint.releaseNotes) ? sprint.releaseNotes : '';
     
     // Limpa container se houver conteúdo anterior
@@ -1074,51 +1167,59 @@ const abrirModalRelease = () => {
         minHeight: '400px',
         initialValue: md
     });
-    
-    modal.classList.remove('hidden');
-};
-
-const fecharModalRelease = () => {
-    document.getElementById('modal-release').classList.add('hidden');
 };
 
 const salvarReleaseNotes = async () => {
-    if (!releaseEditor) return;
+    if (!releaseEditor || !documentosSprintIdSelecionada) {
+        alert('Selecione uma Sprint para salvar.');
+        return;
+    }
     const md = releaseEditor.value();
     try {
-        await updateDoc(doc(db, SPRINT_COLLECTION, sprintSelecionadaId), {
+        await updateDoc(doc(db, SPRINT_COLLECTION, documentosSprintIdSelecionada), {
             releaseNotes: md
         });
-        fecharModalRelease();
+        alert('Documento salvo com sucesso!');
     } catch (e) {
         console.error('Erro ao salvar release notes:', e);
-        alert('Não foi possível salvar o manual.');
+        alert('Não foi possível salvar o documento.');
     }
 };
 
 const exportarMarkdown = () => {
-    if (!releaseEditor) return;
+    if (!releaseEditor) {
+        alert('Nenhum documento carregado.');
+        return;
+    }
     const md = releaseEditor.value();
+    const sprint = documentosSprintIdSelecionada ? getSprint(documentosSprintIdSelecionada) : null;
+    const fileName = sprint ? `release-notes-${sanitizeFileName(sprint.nome)}.md` : 'release-notes.md';
+    
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'release-notes.md';
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
 };
 
 const exportarPDF = () => {
-    if (!releaseEditor) return;
+    if (!releaseEditor) {
+        alert('Nenhum documento carregado.');
+        return;
+    }
     const md = releaseEditor.value();
     const html = window.marked ? window.marked.parse(md) : md.replace(/\n/g, '<br/>');
+    const sprint = documentosSprintIdSelecionada ? getSprint(documentosSprintIdSelecionada) : null;
+    const title = sprint ? `Release Notes - ${sprint.nome}` : 'Release Notes';
+    
     const w = window.open('', '_blank');
-    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Release Notes</title>
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title>
         <style>body{font-family: Arial, sans-serif; padding: 24px; max-width: 800px; margin: 0 auto;} h1,h2,h3{color:#1f2937}</style>
     </head><body>${html}</body></html>`);
     w.document.close();
     w.focus();
-    w.print();
 };
 
 // ===============================
@@ -1134,79 +1235,216 @@ const exportarTarefa = async (sprintId, tarefaId) => {
     }
 
     try {
+        // Gera nome do arquivo ZIP (sem extensão para usar como nome da pasta)
+        const zipFileName = `${sanitizeFileName(sprint.nome)}-${sanitizeFileName(tarefa.titulo)}-${tarefa.id}`;
+        
         // Cria arquivo ZIP
         const zip = new JSZip();
-        const folder = zip.folder('auditoria');
+        const folder = zip.folder(zipFileName);
 
         // 1. Gera PDF com todos os cenários
         if (window.jspdf && window.jspdf.jsPDF) {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
             let yPos = 20;
+            const pageWidth = doc.internal.pageSize.width;
             const pageHeight = doc.internal.pageSize.height;
+            const margin = 14;
+            const contentWidth = pageWidth - (margin * 2);
 
-            doc.setFontSize(16);
-            doc.text(`Auditoria - ${sprint.nome}`, 14, yPos);
-            yPos += 10;
-            doc.setFontSize(12);
-            doc.text(`Tarefa: ${tarefa.titulo}`, 14, yPos);
-            yPos += 5;
-            doc.text(`Exportado em: ${new Date().toLocaleString('pt-BR')}`, 14, yPos);
-            yPos += 10;
+            // Cores do tema (em RGB para jsPDF)
+            const colors = {
+                primary: [79, 70, 229],      // Indigo
+                primaryLight: [99, 102, 241], // Indigo mais claro
+                success: [34, 197, 94],      // Verde
+                danger: [239, 68, 68],       // Vermelho
+                warning: [234, 179, 8],      // Amarelo
+                gray: [107, 114, 128],       // Cinza
+                lightGray: [243, 244, 246],  // Cinza claro
+                dark: [31, 41, 55]           // Escuro
+            };
 
+            // Cabeçalho estilizado
+            doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+            doc.rect(0, 0, pageWidth, 50, 'F');
+            
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(22);
+            doc.setFont(undefined, 'bold');
+            doc.text('Cenários de Teste', margin, 25);
+            
+            doc.setFontSize(14);
+            doc.setFont(undefined, 'normal');
+            doc.text(sprint.nome, margin, 35);
+            doc.text(tarefa.titulo, margin, 42);
+            
+            doc.setTextColor(0, 0, 0);
+            yPos = 60;
+
+            // Informações da exportação
+            doc.setFontSize(9);
+            doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+            doc.text(`Exportado em: ${new Date().toLocaleString('pt-BR')}`, margin, yPos);
+            yPos += 12;
+
+            // Lista de cenários
             tarefa.cenarios.forEach((c, idx) => {
-                if (yPos > pageHeight - 30) {
+                // Verifica se precisa de nova página
+                if (yPos > pageHeight - 60) {
                     doc.addPage();
                     yPos = 20;
                 }
-                doc.setFontSize(14);
-                doc.text(`${idx + 1}. ${c.id} - ${c.titulo}`, 14, yPos);
-                yPos += 7;
-                doc.setFontSize(10);
-                doc.text(`Funcionalidade: ${c.funcionalidade || 'N/A'}`, 14, yPos);
-                yPos += 5;
-                doc.text(`Status: ${c.status || 'Pendente'}`, 14, yPos);
-                yPos += 5;
+
+                // Calcula altura estimada do conteúdo (define fonte para cálculos precisos)
+                doc.setFontSize(9);
+                let estimatedHeight = 25; // Base: título, ID, status
+                
+                if (c.funcionalidade) {
+                    const funcText = doc.splitTextToSize(c.funcionalidade, contentWidth - 16);
+                    estimatedHeight += 10 + (funcText.length * 4.5);
+                } else {
+                    estimatedHeight += 10;
+                }
                 
                 if (c.passos) {
-                    doc.text('Passos:', 14, yPos);
-                    yPos += 5;
-                    const passos = doc.splitTextToSize(c.passos, 180);
-                    doc.text(passos, 14, yPos);
-                    yPos += passos.length * 5;
+                    const passos = doc.splitTextToSize(c.passos, contentWidth - 16);
+                    estimatedHeight += 8 + (passos.length * 4.5);
                 }
                 
                 if (c.resultadoEsperado) {
-                    doc.text('Resultado Esperado:', 14, yPos);
-                    yPos += 5;
-                    const resultado = doc.splitTextToSize(c.resultadoEsperado, 180);
-                    doc.text(resultado, 14, yPos);
-                    yPos += resultado.length * 5;
+                    const resultado = doc.splitTextToSize(c.resultadoEsperado, contentWidth - 16);
+                    estimatedHeight += 8 + (resultado.length * 4.5);
                 }
                 
                 if (c.gherkin) {
-                    doc.text('Gherkin:', 14, yPos);
-                    yPos += 5;
-                    const gherkin = doc.splitTextToSize(c.gherkin, 180);
-                    doc.text(gherkin, 14, yPos);
-                    yPos += gherkin.length * 5;
+                    doc.setFontSize(8); // Gherkin usa fonte menor
+                    const gherkinText = doc.splitTextToSize(c.gherkin, contentWidth - 20);
+                    estimatedHeight += 8 + (gherkinText.length * 4.5) + 3;
+                    doc.setFontSize(9); // Restaura fonte
                 }
                 
+                if (c.observacao) estimatedHeight += 8;
+
+                const startY = yPos - 10;
+
+                // Linha lateral colorida (sempre visível)
+                doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+                doc.rect(margin - 2, startY, 4, estimatedHeight, 'F');
+
+                // Borda superior e inferior sutis
+                doc.setDrawColor(colors.lightGray[0], colors.lightGray[1], colors.lightGray[2]);
+                doc.setLineWidth(0.5);
+                doc.line(margin - 2, startY, pageWidth - margin + 2, startY);
+                doc.line(margin - 2, startY + estimatedHeight, pageWidth - margin + 2, startY + estimatedHeight);
+
+                let currentY = yPos;
+
+                // Título do cenário
+                doc.setFontSize(13);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
+                doc.text(`${idx + 1}. ${c.titulo}`, margin + 8, currentY);
+                currentY += 7;
+
+                // ID
+                doc.setFontSize(8);
+                doc.setFont(undefined, 'normal');
+                doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                doc.text(`ID: ${c.id}`, margin + 8, currentY);
+                currentY += 6;
+
+                // Funcionalidade
+                doc.setFontSize(9);
+                doc.setTextColor(0, 0, 0);
+                doc.setFont(undefined, 'bold');
+                doc.text('Funcionalidade:', margin + 8, currentY);
+                doc.setFont(undefined, 'normal');
+                currentY += 5;
+                
+                if (c.funcionalidade) {
+                    const funcText = doc.splitTextToSize(c.funcionalidade, contentWidth - 16);
+                    doc.setFontSize(9);
+                    doc.text(funcText, margin + 12, currentY);
+                    currentY += funcText.length * 4.5;
+                } else {
+                    doc.setFontSize(9);
+                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                    doc.text('N/A', margin + 12, currentY);
+                    doc.setTextColor(0, 0, 0);
+                    currentY += 4.5;
+                }
+
+                // Passos
+                if (c.passos) {
+                    currentY += 3;
+                    doc.setFontSize(9);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('Passos para Execução:', margin + 8, currentY);
+                    doc.setFont(undefined, 'normal');
+                    currentY += 5;
+                    const passos = doc.splitTextToSize(c.passos, contentWidth - 16);
+                    doc.setFontSize(9);
+                    doc.text(passos, margin + 12, currentY);
+                    currentY += passos.length * 4.5;
+                }
+
+                // Resultado Esperado
+                if (c.resultadoEsperado) {
+                    currentY += 3;
+                    doc.setFontSize(9);
+                    doc.setFont(undefined, 'bold');
+                    doc.setTextColor(colors.success[0], colors.success[1], colors.success[2]);
+                    doc.text('Resultado Esperado:', margin + 8, currentY);
+                    doc.setTextColor(0, 0, 0);
+                    doc.setFont(undefined, 'normal');
+                    currentY += 5;
+                    const resultado = doc.splitTextToSize(c.resultadoEsperado, contentWidth - 16);
+                    doc.setFontSize(9);
+                    doc.text(resultado, margin + 12, currentY);
+                    currentY += resultado.length * 4.5;
+                }
+
+                // Gherkin (com formatação especial)
+                if (c.gherkin) {
+                    currentY += 3;
+                    doc.setFontSize(9);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('Gherkin:', margin + 8, currentY);
+                    doc.setFont(undefined, 'normal');
+                    currentY += 5;
+                    
+                    // Fundo para código Gherkin
+                    const gherkinText = doc.splitTextToSize(c.gherkin, contentWidth - 20);
+                    const gherkinHeight = gherkinText.length * 4.5 + 3;
+                    doc.setFillColor(248, 250, 252);
+                    doc.setDrawColor(226, 232, 240);
+                    doc.roundedRect(margin + 10, currentY - 3, contentWidth - 20, gherkinHeight, 1, 1, 'FD');
+                    
+                    doc.setFontSize(8);
+                    doc.setTextColor(75, 85, 99);
+                    doc.text(gherkinText, margin + 14, currentY);
+                    doc.setTextColor(0, 0, 0);
+                    currentY += gherkinHeight + 2;
+                }
+
+                // Observação
                 if (c.observacao) {
-                    doc.text(`Observação: ${c.observacao}`, 14, yPos);
-                    yPos += 5;
+                    currentY += 3;
+                    doc.setFontSize(9);
+                    doc.setFont(undefined, 'italic');
+                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                    doc.text(`Observação: ${c.observacao}`, margin + 8, currentY);
+                    doc.setFont(undefined, 'normal');
+                    doc.setTextColor(0, 0, 0);
+                    currentY += 5;
                 }
-                
-                if (c.evidencia) {
-                    doc.text('✓ Evidência anexada', 14, yPos);
-                    yPos += 5;
-                }
-                
-                yPos += 5;
+
+                yPos = currentY + 10;
             });
 
             const pdfBlob = doc.output('blob');
-            folder.file('relatorio-auditoria.pdf', pdfBlob);
+            const pdfFileName = `Cenario-Teste-${sanitizeFileName(tarefa.titulo)}.pdf`;
+            folder.file(pdfFileName, pdfBlob);
         }
 
         // 2. Adiciona evidências ao ZIP
@@ -1246,7 +1484,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
         const url = URL.createObjectURL(zipBlob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `auditoria-${sprint.nome.replace(/[^a-z0-9]/gi, '_')}-${tarefa.titulo.replace(/[^a-z0-9]/gi, '_')}-${new Date().toISOString().split('T')[0]}.zip`;
+        a.download = `${zipFileName}.zip`;
         a.click();
         URL.revokeObjectURL(url);
     } catch (error) {
@@ -1390,31 +1628,31 @@ document.addEventListener('DOMContentLoaded', () => {
     // 15. Evento: Cancelar Nova Tarefa
     document.getElementById('btn-cancelar-tarefa').addEventListener('click', fecharModalTarefa);
 
-    // 16. Toggle Grid/Lista
-    document.getElementById('btn-view-grid').addEventListener('click', () => {
-        tarefasViewMode = 'grid';
-        renderizarTarefas();
-    });
-    document.getElementById('btn-view-list').addEventListener('click', () => {
-        tarefasViewMode = 'list';
-        renderizarTarefas();
-    });
-
-    // 17. Manual de liberações
-    document.getElementById('btn-open-release').addEventListener('click', () => {
-        if (!sprintSelecionadaId) return;
-        abrirModalRelease();
-    });
-
-    // 18. Eventos do modal de release
-    document.getElementById('btn-cancelar-release').addEventListener('click', fecharModalRelease);
-    document.getElementById('btn-salvar-release').addEventListener('click', salvarReleaseNotes);
-    document.getElementById('btn-export-md').addEventListener('click', (e) => { e.preventDefault(); exportarMarkdown(); });
-    document.getElementById('btn-export-pdf').addEventListener('click', (e) => { e.preventDefault(); exportarPDF(); });
-
-    // 19. Navegação App / Dashboard
+    // 16. Navegação App / Dashboard / Documentos
     document.getElementById('btn-open-dashboard').addEventListener('click', () => mostrarView('dashboard'));
     document.getElementById('btn-open-app').addEventListener('click', () => mostrarView('app'));
+    document.getElementById('btn-open-documentos').addEventListener('click', () => mostrarView('documentos'));
+
+    // 18. View Documentos - Seletor de Sprint
+    document.getElementById('documentos-sprint-select').addEventListener('change', (e) => {
+        const sprintId = e.target.value;
+        if (sprintId) {
+            carregarDocumentosSprint(sprintId);
+        } else {
+            documentosSprintIdSelecionada = null;
+            const container = document.getElementById('documentos-md-editor-container');
+            container.innerHTML = '<textarea></textarea>';
+            if (releaseEditor) {
+                releaseEditor.toTextArea();
+                releaseEditor = null;
+            }
+        }
+    });
+
+    // 19. View Documentos - Botões de ação
+    document.getElementById('documentos-btn-salvar').addEventListener('click', salvarReleaseNotes);
+    document.getElementById('documentos-btn-export-md').addEventListener('click', (e) => { e.preventDefault(); exportarMarkdown(); });
+    document.getElementById('documentos-btn-export-pdf').addEventListener('click', (e) => { e.preventDefault(); exportarPDF(); });
 
     // 20. Auth UI
     document.getElementById('form-login').addEventListener('submit', async (e) => {

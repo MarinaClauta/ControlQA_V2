@@ -18,9 +18,10 @@
             <img src="2.svg" alt="Logo" class="w-6 h-6 mr-2">
             Gerenciador de Cenários de Teste (v2)
         </h1>
-        <div class="ml-auto flex items-center space-x-2">
+            <div class="ml-auto flex items-center space-x-2">
             <button id="btn-open-app" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500">App</button>
             <button id="btn-open-dashboard" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500">Dashboard</button>
+            <button id="btn-open-documentos" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500">Documentos</button>
             <button id="btn-open-settings" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500">Configurações</button>
             <button id="btn-logout" class="px-3 py-1 rounded bg-red-600 hover:bg-red-500">Sair</button>
         </div>
@@ -28,49 +29,58 @@
 
     <main id="view-app" class="flex pt-16 h-screen-minus-header hidden">
         
-        <div id="painel-sprints" class="w-64 bg-white border-r border-gray-200 p-4 overflow-y-auto flex-shrink-0">
-            <h2 class="text-lg font-semibold mb-4 text-indigo-800">🚀 Sprints</h2>
+        <div id="painel-sprints" class="w-72 bg-gradient-to-b from-indigo-50 to-white border-r border-indigo-100 p-5 overflow-y-auto flex-shrink-0 shadow-sm">
+            <div class="mb-6">
+                <h2 class="text-xl font-bold mb-1 text-indigo-800 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    Sprints
+                </h2>
+                <p class="text-xs text-indigo-600">Gerencie suas sprints</p>
+            </div>
             <button id="btn-adicionar-sprint" 
-                    class="w-full bg-indigo-500 text-white py-2 rounded-lg hover:bg-indigo-600 transition duration-150 mb-4 flex items-center justify-center">
+                    class="w-full bg-gradient-to-r from-indigo-500 to-indigo-600 text-white py-3 rounded-xl hover:from-indigo-600 hover:to-indigo-700 transition-all duration-200 mb-6 flex items-center justify-center shadow-md hover:shadow-lg font-medium">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
                 Nova Sprint
             </button>
             
-            <ul id="lista-sprints" class="space-y-2">
+            <ul id="lista-sprints" class="space-y-3">
                 </ul>
         </div>
 
-        <div id="painel-tarefas" class="flex-1 p-6 overflow-y-auto bg-gray-50">
-            <div class="flex justify-between items-center mb-6">
-                <h2 id="titulo-sprint-selecionada" class="text-2xl font-bold text-gray-700">Selecione uma Sprint para começar</h2>
+        <div id="painel-tarefas" class="flex-1 p-8 overflow-y-auto bg-gradient-to-br from-gray-50 to-white">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 id="titulo-sprint-selecionada" class="text-3xl font-bold text-gray-800 mb-1">Selecione uma Sprint para começar</h2>
+                    <p class="text-sm text-gray-500">Gerencie tarefas e cenários de teste</p>
+                </div>
                 <div class="flex space-x-3 items-center">
-                    <div class="hidden md:flex items-center space-x-1 mr-2" id="toggle-view-container">
-                        <button id="btn-view-grid" class="px-2 py-1 text-sm rounded border border-gray-300 bg-white hover:bg-gray-50" title="Ver em Grid">Grid</button>
-                        <button id="btn-view-list" class="px-2 py-1 text-sm rounded border border-gray-300 bg-white hover:bg-gray-50" title="Ver em Lista">Lista</button>
-                    </div>
                     <button id="btn-excluir-sprint" 
-                            class="px-4 py-2 text-white bg-red-500 rounded-lg hover:bg-red-600 transition duration-150 shadow-md disabled:opacity-50"
+                            class="px-5 py-2.5 text-white bg-gradient-to-r from-red-500 to-red-600 rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center"
                             disabled>
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                         Excluir Sprint
                     </button>
                     <button id="btn-adicionar-tarefa" 
-                            class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition duration-150 shadow-md disabled:opacity-50"
+                            class="px-5 py-2.5 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center"
                             disabled>
-                        + Nova Tarefa
-                    </button>
-                    <button id="btn-open-release" 
-                            class="px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition duration-150 shadow-md disabled:opacity-50"
-                            disabled>
-                        Manual de liberações
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                        Nova Tarefa
                     </button>
                 </div>
             </div>
 
-            <div id="resumo-sprint" class="bg-white p-6 rounded-lg shadow-md mb-6 hidden">
-                <h3 class="text-xl font-semibold mb-4 text-gray-700">Resumo de Status dos Cenários</h3>
-                <div id="grafico-resumo" class="h-20 flex space-x-0.5 rounded-lg overflow-hidden border border-gray-200">
+            <div id="resumo-sprint" class="bg-white p-6 rounded-xl shadow-lg mb-8 border border-gray-100 hidden">
+                <h3 class="text-lg font-bold mb-4 text-gray-800 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                    Resumo de Status dos Cenários
+                </h3>
+                <div id="grafico-resumo" class="h-24 flex space-x-1 rounded-xl overflow-hidden border-2 border-gray-200 shadow-inner">
                     </div>
-                <div id="legenda-resumo" class="flex justify-between mt-3 text-sm font-medium">
+                <div id="legenda-resumo" class="flex justify-between mt-4 text-sm font-semibold">
                     </div>
             </div>
             
@@ -78,63 +88,162 @@
                 </div>
         </div>
 
-        <div id="painel-cenarios" class="w-96 bg-white border-l border-gray-200 shadow-xl p-6 overflow-y-auto hidden">
-            <div class="flex justify-between items-center mb-6">
-                <h3 id="titulo-tarefa-selecionada" class="text-xl font-semibold text-gray-700 truncate">Cenários da Tarefa</h3>
-                <div class="flex space-x-2">
-                    <button id="btn-excluir-tarefa" class="text-red-500 hover:text-red-700 transition" title="Excluir Tarefa">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+        <div id="painel-cenarios" class="w-96 bg-white border-l border-gray-200 shadow-2xl p-6 overflow-y-auto hidden">
+            <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-200">
+                <div class="flex-1 min-w-0">
+                    <h3 id="titulo-tarefa-selecionada" class="text-xl font-bold text-gray-800 truncate mb-1">Cenários da Tarefa</h3>
+                    <p class="text-xs text-gray-500">Gerencie os cenários de teste</p>
+                </div>
+                <div class="flex space-x-2 ml-3">
+                    <button id="btn-excluir-tarefa" class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition" title="Excluir Tarefa">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                     </button>
-                    <button id="btn-fechar-cenarios" class="text-gray-500 hover:text-gray-800 transition">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    <button id="btn-fechar-cenarios" class="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                 </div>
             </div>
 
-            <button id="btn-novo-cenario" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition duration-150 mb-4">
-                + Novo Cenário de Teste
+            <button id="btn-novo-cenario" class="w-full bg-gradient-to-r from-blue-500 to-blue-600 text-white py-3 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-200 mb-6 shadow-md hover:shadow-lg font-medium flex items-center justify-center">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                Novo Cenário de Teste
             </button>
             
-            <div id="lista-cenarios" class="space-y-3">
+            <div id="lista-cenarios" class="space-y-4">
                 </div>
         </div>
 
     </main>
 
     <!-- View: Dashboard -->
-    <section id="view-dashboard" class="pt-20 px-6 hidden">
-        <h2 class="text-2xl font-bold text-gray-700 mb-6">Dashboard</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <div class="bg-white p-4 rounded shadow">
-                <div class="text-sm text-gray-500">Sprints</div>
-                <div id="db-total-sprints" class="text-2xl font-bold">0</div>
+    <section id="view-dashboard" class="pt-20 px-6 pb-8 hidden bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <div class="mb-8">
+                <h2 class="text-4xl font-bold text-gray-800 mb-2">Dashboard</h2>
+                <p class="text-gray-600">Visão geral das Sprints, Tarefas e Cenários de Teste</p>
             </div>
-            <div class="bg-white p-4 rounded shadow">
-                <div class="text-sm text-gray-500">Tarefas</div>
-                <div id="db-total-tarefas" class="text-2xl font-bold">0</div>
+
+            <!-- Cards de Métricas -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white rounded-xl shadow-lg p-6 transform transition hover:scale-105 hover:shadow-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-white/20 rounded-lg p-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-sm font-medium text-indigo-100 mb-1">Sprints</div>
+                    <div id="db-total-sprints" class="text-4xl font-bold">0</div>
+                </div>
+
+                <div class="bg-gradient-to-br from-green-500 to-green-600 text-white rounded-xl shadow-lg p-6 transform transition hover:scale-105 hover:shadow-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-white/20 rounded-lg p-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-sm font-medium text-green-100 mb-1">Tarefas</div>
+                    <div id="db-total-tarefas" class="text-4xl font-bold">0</div>
+                </div>
+
+                <div class="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl shadow-lg p-6 transform transition hover:scale-105 hover:shadow-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-white/20 rounded-lg p-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-sm font-medium text-blue-100 mb-1">Cenários</div>
+                    <div id="db-total-cenarios" class="text-4xl font-bold">0</div>
+                </div>
+
+                <div class="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-xl shadow-lg p-6 transform transition hover:scale-105 hover:shadow-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-white/20 rounded-lg p-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-sm font-medium text-purple-100 mb-1">Taxa Aprovação</div>
+                    <div id="db-taxa-aprovacao" class="text-4xl font-bold">0%</div>
+                </div>
             </div>
-            <div class="bg-white p-4 rounded shadow">
-                <div class="text-sm text-gray-500">Cenários</div>
-                <div id="db-total-cenarios" class="text-2xl font-bold">0</div>
+
+            <!-- Gráficos -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                        Distribuição de Status
+                    </h3>
+                    <div class="relative h-64">
+                        <canvas id="chart-status"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                        Cenários por Sprint
+                    </h3>
+                    <div class="relative h-64">
+                        <canvas id="chart-sprints"></canvas>
+                    </div>
+                </div>
             </div>
-            <div class="bg-white p-4 rounded shadow">
-                <div class="text-sm text-gray-500">Taxa Aprovação</div>
-                <div id="db-taxa-aprovacao" class="text-2xl font-bold">0%</div>
+
+            <!-- Resumo por Sprint -->
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+                <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    Resumo por Sprint
+                </h3>
+                <div id="db-sprints-list" class="space-y-4"></div>
             </div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
-            <div class="bg-white rounded shadow p-4">
-                <h3 class="text-lg font-semibold mb-3">Distribuição de Status</h3>
-                <canvas id="chart-status"></canvas>
+    </section>
+
+    <!-- View: Documentos -->
+    <section id="view-documentos" class="pt-20 px-6 hidden">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-700">Documentos</h2>
+                <div class="flex items-center space-x-4">
+                    <div>
+                        <label for="documentos-sprint-select" class="block text-sm font-medium text-gray-700 mb-1">Selecione a Sprint:</label>
+                        <select id="documentos-sprint-select" class="border border-gray-300 rounded-lg px-4 py-2 focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="">Selecione uma Sprint</option>
+                        </select>
+                    </div>
+                </div>
             </div>
-            <div class="bg-white rounded shadow p-4">
-                <h3 class="text-lg font-semibold mb-3">Cenários por Sprint</h3>
-                <canvas id="chart-sprints"></canvas>
+            
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-semibold mb-4 text-indigo-700">Manual de liberações da Sprint</h3>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Editor Markdown</label>
+                    <div id="documentos-md-editor-container"></div>
+                </div>
+                <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-200">
+                    <div class="space-x-2">
+                        <button id="documentos-btn-export-md" class="px-4 py-2 text-sm bg-gray-200 rounded-lg hover:bg-gray-300 transition">Exportar Markdown</button>
+                        <button id="documentos-btn-export-pdf" class="px-4 py-2 text-sm bg-gray-200 rounded-lg hover:bg-gray-300 transition">Exportar PDF</button>
+                    </div>
+                    <button id="documentos-btn-salvar" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">Salvar</button>
+                </div>
             </div>
-        </div>
-        <div class="bg-white rounded shadow p-4">
-            <h3 class="text-lg font-semibold mb-3">Resumo por Sprint</h3>
-            <div id="db-sprints-list" class="divide-y divide-gray-100"></div>
         </div>
     </section>
 
@@ -299,27 +408,6 @@
                     <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">Criar</button>
                 </div>
             </form>
-        </div>
-    </div>
-
-    <!-- Modal: Manual de liberações (Markdown) -->
-    <div id="modal-release" class="fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex justify-center items-center hidden p-4">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl p-6 max-h-full overflow-y-auto">
-            <h3 class="text-2xl font-bold mb-4 text-indigo-700">Manual de liberações da Sprint</h3>
-            <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700 mb-2">Editor Markdown</label>
-                <div id="release-md-editor-container"></div>
-            </div>
-            <div class="flex justify-between items-center mt-4">
-                <div class="space-x-2">
-                    <button id="btn-export-md" class="px-3 py-2 text-sm bg-gray-200 rounded hover:bg-gray-300">Exportar Markdown</button>
-                    <button id="btn-export-pdf" class="px-3 py-2 text-sm bg-gray-200 rounded hover:bg-gray-300">Exportar PDF</button>
-                </div>
-                <div class="space-x-3">
-                    <button type="button" id="btn-cancelar-release" class="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="button" id="btn-salvar-release" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">Salvar</button>
-                </div>
-            </div>
         </div>
     </div>
 
