@@ -1,6 +1,8 @@
-# Sistema de Controle de Cenários de Teste (v2)
+# ControlQA
 
-Sistema de gerenciamento de cenários de teste com suporte a sprints e tarefas.
+Sistema de Controle de Cenários de Teste (v2)
+
+Sistema de gerenciamento de cenários de teste, tarefas e sprints.
 
 ## 📋 Descrição
 
@@ -32,4 +34,3 @@ Sistema web para controle e gerenciamento de cenários de teste, organizados em 
 ## 📝 Notas
 
 Certifique-se de configurar adequadamente as regras do Firestore antes de fazer deploy em produção.
-
