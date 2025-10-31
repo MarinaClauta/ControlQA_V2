@@ -1,0 +1,33 @@
+# Dependências
+node_modules/
+package-lock.json
+yarn.lock
+
+# Ambiente e configurações sensíveis
+.env
+.env.local
+.env.*.local
+firebase-config.js
+
+# Arquivos de sistema
+.DS_Store
+Thumbs.db
+*.log
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build e cache
+dist/
+build/
+.cache/
+.firebase/
+
+# Arquivos temporários
+*.tmp
+*.temp
+
