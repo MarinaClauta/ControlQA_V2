@@ -27,6 +27,10 @@ build/
 .cache/
 .firebase/
 
+# Firebase
+.firebase/
+.firebaserc.local
+
 # Arquivos temporários
 *.tmp
 *.temp
