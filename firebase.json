@@ -4,7 +4,19 @@
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "tests/**",
+      "playwright-report/**",
+      "test-results/**",
+      "coverage/**",
+      "playwright.config.js",
+      "vitest.config.js",
+      "package.json",
+      "package-lock.json",
+      "*.test.js",
+      "*.spec.js",
+      "*.md",
+      "!README.md"
     ],
     "rewrites": [
       {
