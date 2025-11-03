@@ -28,6 +28,8 @@ import {
     getDoc,
     setDoc,
     enableNetwork,
+    where,
+    Timestamp,
     disableNetwork
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
@@ -52,6 +54,8 @@ const SPRINT_COLLECTION = 'sprints'; // Nome da coleção principal no Firestore
 const USERS_COLLECTION = 'users';
 const TEAMS_COLLECTION = 'teams';
 const LOGS_COLLECTION = 'logs'; // Logs de exclusões
+const DOCUMENTS_COLLECTION = 'documents'; // Documentos independentes e de bibliotecas
+const BIBLIOTECAS_COLLECTION = 'bibliotecas'; // Bibliotecas de documentos
 
 // =================================================================
 // 2. GERENCIAMENTO DE ESTADO LOCAL E UTILS
@@ -82,6 +86,13 @@ const gerarId = (prefixo = 'ID') => {
 };
 
 // Função helper para sanitizar nomes de arquivo
+const escapeHtml = (text) => {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+};
+
 const sanitizeFileName = (texto) => {
     if (!texto) return '';
     return texto
@@ -107,8 +118,9 @@ let tarefaSelecionadaId = null;
 let currentUser = null;
 let currentUserProfile = null; // { uid, displayName, email, teamId, roles[] }
 let chartStatus = null;
+let cenarioFormInitialState = null; // Estado inicial do formulário de cenário para detectar mudanças
 let chartSprints = null;
-let releaseEditor = null; // Instância do EasyMDE
+let releaseEditor = null; // Instância do Toast UI Editor
 
 const getSprint = (id) => estado.find(s => s.id === id);
 const getTarefa = (sprintId, tarefaId) => {
@@ -314,13 +326,13 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
     if (!sprint) {
         console.error('Sprint não encontrada:', sprintId);
         alert('Erro: Sprint não encontrada.');
-        return;
+        throw new Error('Sprint não encontrada');
     }
 
     if (!tarefaId) {
         console.error('Tarefa ID não informado');
         alert('Erro: Tarefa não selecionada.');
-        return;
+        throw new Error('Tarefa não selecionada');
     }
 
     try {
@@ -329,6 +341,7 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
 
             let cenariosAtualizados;
             
+            // Verifica se é edição (id existe e não é null/undefined)
             if (dadosCenario.id) {
                 // Edição: Mapeia e substitui o cenário existente
                 cenariosAtualizados = tarefa.cenarios.map(cenario => 
@@ -347,6 +360,7 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
     } catch (e) {
         console.error('Erro ao salvar cenário:', e);
         alert('Não foi possível salvar o cenário. Verifique a console para mais detalhes.');
+        throw e; // Re-lança o erro para que o .catch() no evento possa tratá-lo
     }
 };
 
@@ -854,6 +868,7 @@ const mostrarView = (view) => {
     const dash = document.getElementById('view-dashboard');
     const documentos = document.getElementById('view-documentos');
     const login = document.getElementById('view-login');
+    const editarCenario = document.getElementById('view-editar-cenario');
     const header = document.querySelector('header');
     if (!app || !dash || !documentos || !login) return;
     const isAuthed = !!currentUser;
@@ -862,6 +877,7 @@ const mostrarView = (view) => {
         app.classList.add('hidden');
         dash.classList.add('hidden');
         documentos.classList.add('hidden');
+        if (editarCenario) editarCenario.classList.add('hidden');
         login.classList.remove('hidden');
         if (header) header.classList.add('hidden');
         return;
@@ -871,6 +887,7 @@ const mostrarView = (view) => {
     app.classList.add('hidden');
     dash.classList.add('hidden');
     documentos.classList.add('hidden');
+    if (editarCenario) editarCenario.classList.add('hidden');
     login.classList.add('hidden');
     if (view === 'app') app.classList.remove('hidden');
     if (view === 'dashboard') { dash.classList.remove('hidden'); renderizarDashboard(); }
@@ -1005,70 +1022,167 @@ const fecharPainelCenarios = () => {
 };
 
 const abrirModalCenario = (cenarioId = null) => {
-    const modal = document.getElementById('modal-cenario');
-    const form = document.getElementById('form-cenario');
-    const btnExcluir = document.getElementById('btn-excluir-cenario');
-    const previewDiv = document.getElementById('preview-evidencia');
-    const imgPreview = document.getElementById('img-evidencia');
+    // Redireciona para a nova view
+    abrirViewCenario(cenarioId);
+};
+
+const fecharModalCenario = () => {
+    // Fecha a view e retorna para a view-app
+    fecharViewCenario();
+};
+
+// Função auxiliar para capturar estado atual do formulário
+const getFormState = () => {
+    return {
+        id: document.getElementById('cenario-id-view').value.trim(),
+        funcionalidade: document.getElementById('cenario-funcionalidade-view').value.trim(),
+        titulo: document.getElementById('cenario-titulo-view').value.trim(),
+        passos: document.getElementById('cenario-passos-view').value.trim(),
+        resultadoEsperado: document.getElementById('cenario-resultado-view').value.trim(),
+        gherkin: document.getElementById('cenario-gherkin-view').value.trim(),
+        status: document.getElementById('cenario-status-view').value,
+        observacao: document.getElementById('cenario-observacao-view').value.trim(),
+        evidencia: document.getElementById('cenario-evidencia-data-view').value
+    };
+};
+
+// Função para verificar se há mudanças no formulário
+const hasFormChanges = () => {
+    if (!cenarioFormInitialState) return false;
+    const currentState = getFormState();
     
+    // Compara cada campo
+    return (
+        currentState.id !== cenarioFormInitialState.id ||
+        currentState.funcionalidade !== cenarioFormInitialState.funcionalidade ||
+        currentState.titulo !== cenarioFormInitialState.titulo ||
+        currentState.passos !== cenarioFormInitialState.passos ||
+        currentState.resultadoEsperado !== cenarioFormInitialState.resultadoEsperado ||
+        currentState.gherkin !== cenarioFormInitialState.gherkin ||
+        currentState.status !== cenarioFormInitialState.status ||
+        currentState.observacao !== cenarioFormInitialState.observacao ||
+        currentState.evidencia !== cenarioFormInitialState.evidencia
+    );
+};
+
+// Nova função para abrir a view de edição de cenário
+const abrirViewCenario = (cenarioId = null) => {
+    // Esconde outras views usando mostrarView para manter consistência
+    const app = document.getElementById('view-app');
+    const dash = document.getElementById('view-dashboard');
+    const documentos = document.getElementById('view-documentos');
+    if (app) app.classList.add('hidden');
+    if (dash) dash.classList.add('hidden');
+    if (documentos) documentos.classList.add('hidden');
+    
+    const view = document.getElementById('view-editar-cenario');
+    const form = document.getElementById('form-cenario-view');
+    const btnExcluir = document.getElementById('btn-excluir-cenario-view');
+    const previewDiv = document.getElementById('preview-evidencia-view');
+    const imgPreview = document.getElementById('img-evidencia-view');
+    const videoPreview = document.getElementById('video-evidencia-view');
+    
+    // Atualiza breadcrumb
+    const sprint = getSprint(sprintSelecionadaId);
+    const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+    if (sprint) document.getElementById('breadcrumb-sprint').textContent = sprint.nome;
+    if (tarefa) document.getElementById('breadcrumb-tarefa').textContent = tarefa.titulo;
+    
+    // Limpa formulário
     form.reset();
-    document.getElementById('cenario-id').value = '';
-    document.getElementById('cenario-gherkin').value = ''; // Limpa campo Gherkin
+    document.getElementById('cenario-id-view').value = '';
+    document.getElementById('cenario-gherkin-view').value = '';
     previewDiv.classList.add('hidden');
     imgPreview.src = '';
-    btnExcluir.dataset.cenarioId = '';
-    btnExcluir.classList.add('hidden');
-    btnExcluir.disabled = true;
-
+    imgPreview.classList.add('hidden');
+    videoPreview.src = '';
+    videoPreview.classList.add('hidden');
+    
+    // Garante que o botão excluir está escondido inicialmente
+    if (btnExcluir) {
+        btnExcluir.dataset.cenarioId = '';
+        btnExcluir.classList.add('hidden');
+        btnExcluir.disabled = true;
+    }
 
     if (cenarioId) {
-        document.getElementById('modal-titulo').textContent = 'Editar Cenário de Teste';
+        document.getElementById('view-cenario-titulo').textContent = 'Editar Cenário de Teste';
         const cenario = getCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioId);
         if (!cenario) return;
 
-        document.getElementById('cenario-id').value = cenario.id;
-        document.getElementById('cenario-funcionalidade').value = cenario.funcionalidade;
-        document.getElementById('cenario-titulo').value = cenario.titulo;
-        document.getElementById('cenario-passos').value = cenario.passos;
-        document.getElementById('cenario-resultado').value = cenario.resultadoEsperado;
-        document.getElementById('cenario-gherkin').value = cenario.gherkin || '';
-        document.getElementById('cenario-status').value = cenario.status;
-        document.getElementById('cenario-observacao').value = cenario.observacao;
+        document.getElementById('cenario-id-view').value = cenario.id;
+        document.getElementById('cenario-funcionalidade-view').value = cenario.funcionalidade || '';
+        document.getElementById('cenario-titulo-view').value = cenario.titulo || '';
+        document.getElementById('cenario-passos-view').value = cenario.passos || '';
+        document.getElementById('cenario-resultado-view').value = cenario.resultadoEsperado || '';
+        document.getElementById('cenario-gherkin-view').value = cenario.gherkin || '';
+        document.getElementById('cenario-status-view').value = cenario.status || 'Pendente';
+        document.getElementById('cenario-observacao-view').value = cenario.observacao || '';
         
-        document.getElementById('cenario-evidencia-data').value = cenario.evidencia || '';
+        document.getElementById('cenario-evidencia-data-view').value = cenario.evidencia || '';
         if (cenario.evidencia) {
-            const imgEl = document.getElementById('img-evidencia');
-            const videoEl = document.getElementById('video-evidencia');
             // Detecta se é vídeo (base64 começa com data:video) ou imagem
             if (cenario.evidencia.startsWith('data:video/')) {
-                imgEl.classList.add('hidden');
-                videoEl.src = cenario.evidencia;
-                videoEl.classList.remove('hidden');
+                imgPreview.classList.add('hidden');
+                videoPreview.src = cenario.evidencia;
+                videoPreview.classList.remove('hidden');
             } else {
-                videoEl.classList.add('hidden');
-                imgEl.src = cenario.evidencia;
-                imgEl.classList.remove('hidden');
+                videoPreview.classList.add('hidden');
+                imgPreview.src = cenario.evidencia;
+                imgPreview.classList.remove('hidden');
             }
             previewDiv.classList.remove('hidden');
         }
 
-        btnExcluir.dataset.cenarioId = cenario.id;
-        btnExcluir.classList.remove('hidden');
-        btnExcluir.disabled = false;
+        // Mostra e habilita o botão excluir quando estiver editando
+        if (btnExcluir) {
+            btnExcluir.dataset.cenarioId = cenario.id;
+            btnExcluir.classList.remove('hidden');
+            btnExcluir.disabled = false;
+        }
 
     } else {
-        document.getElementById('modal-titulo').textContent = 'Criar Novo Cenário de Teste';
-        document.getElementById('cenario-status').value = 'Pendente';
+        document.getElementById('view-cenario-titulo').textContent = 'Criar Novo Cenário de Teste';
+        document.getElementById('cenario-status-view').value = 'Pendente';
         // Define valor padrão para Gherkin ao criar novo cenário
-        document.getElementById('cenario-gherkin').value = 'Feature: Nome da funcionalidade\nScenario: Nome do cenário\n  Given um contexto\n  When uma ação\n  Then um resultado esperado';
+        document.getElementById('cenario-gherkin-view').value = 'Feature: Nome da funcionalidade\nScenario: Nome do cenário\n  Given um contexto\n  When uma ação\n  Then um resultado esperado';
     }
 
-    modal.classList.remove('hidden');
+    // Armazena o estado inicial do formulário após preenchê-lo
+    cenarioFormInitialState = getFormState();
+
+    // Mostra a view e garante que o header está visível
+    const header = document.querySelector('header');
+    if (header && currentUser) header.classList.remove('hidden');
+    view.classList.remove('hidden');
+    // Scroll para o topo
+    window.scrollTo(0, 0);
 };
 
-const fecharModalCenario = () => {
-    document.getElementById('modal-cenario').classList.add('hidden');
-    document.getElementById('cenario-evidencia-file').value = '';
+// Nova função para fechar a view de edição de cenário
+const fecharViewCenario = (skipConfirmation = false) => {
+    // Verifica se há mudanças não salvas (a menos que skipConfirmation seja true)
+    if (!skipConfirmation && hasFormChanges()) {
+        if (!confirm('Se voltar você perderá todos os dados. Tem certeza que deseja continuar?')) {
+            return false; // Usuário cancelou, não fecha a view
+        }
+    }
+    
+    // Reseta o estado inicial
+    cenarioFormInitialState = null;
+    
+    const view = document.getElementById('view-editar-cenario');
+    if (view) view.classList.add('hidden');
+    const fileInput = document.getElementById('cenario-evidencia-file-view');
+    if (fileInput) fileInput.value = '';
+    // Retorna para a view-app e garante que o header está visível
+    const app = document.getElementById('view-app');
+    if (app) {
+        app.classList.remove('hidden');
+        const header = document.querySelector('header');
+        if (header && currentUser) header.classList.remove('hidden');
+    }
+    return true; // View foi fechada
 };
 
 
@@ -1110,61 +1224,140 @@ const fecharModalTarefa = () => {
 // View Documentos
 // ===============================
 let documentosSprintIdSelecionada = null;
+let documentosAbaAtiva = 'sprint'; // 'sprint', 'independente', 'biblioteca'
+let documentosIndependents = []; // Array de documentos independentes
+let bibliotecas = []; // Array de bibliotecas
+let documentoEditandoId = null; // ID do documento sendo editado (independente)
+let bibliotecaEditandoId = null; // ID da biblioteca sendo editada
+let unsubscribeDocuments = null; // Listener para documentos
+let unsubscribeBibliotecas = null; // Listener para bibliotecas
 
-const renderizarDocumentos = () => {
-    const selectSprint = document.getElementById('documentos-sprint-select');
-    const container = document.getElementById('documentos-md-editor-container');
+// Função para alternar entre abas
+const alternarAbaDocumentos = (aba) => {
+    documentosAbaAtiva = aba;
     
-    // Popula o seletor de sprints
-    selectSprint.innerHTML = '<option value="">Selecione uma Sprint</option>';
-    estado.forEach(sprint => {
-        const option = document.createElement('option');
-        option.value = sprint.id;
-        option.textContent = sprint.nome;
-        selectSprint.appendChild(option);
+    // Atualiza visual das abas
+    document.querySelectorAll('.documentos-tab').forEach(tab => {
+        tab.classList.remove('border-indigo-600', 'text-indigo-600');
+        tab.classList.add('border-transparent', 'text-gray-600');
     });
     
-    // Se já havia uma sprint selecionada, mantém
-    if (documentosSprintIdSelecionada) {
-        selectSprint.value = documentosSprintIdSelecionada;
-        carregarDocumentosSprint(documentosSprintIdSelecionada);
-    } else {
-        // Limpa o editor se não há sprint selecionada
-        container.innerHTML = '<textarea></textarea>';
-        if (releaseEditor) {
-            releaseEditor.toTextArea();
-            releaseEditor = null;
+    // Esconde todos os conteúdos
+    document.querySelectorAll('.documentos-conteudo').forEach(conteudo => {
+        conteudo.classList.add('hidden');
+    });
+    
+    // Mostra aba e conteúdo selecionados
+    const tabId = `documentos-tab-${aba}`;
+    const conteudoId = `documentos-conteudo-${aba}`;
+    const tab = document.getElementById(tabId);
+    const conteudo = document.getElementById(conteudoId);
+    
+    if (tab) {
+        tab.classList.remove('border-transparent', 'text-gray-600');
+        tab.classList.add('border-indigo-600', 'text-indigo-600');
+    }
+    
+    if (conteudo) {
+        conteudo.classList.remove('hidden');
+    }
+    
+    // Inicializa listeners e dados se necessário
+    if (aba === 'independente' && unsubscribeDocuments === null) {
+        subscribeToDocuments();
+    }
+    if (aba === 'biblioteca' && unsubscribeBibliotecas === null) {
+        subscribeToBibliotecas();
+    }
+};
+
+const renderizarDocumentos = () => {
+    // Popula o seletor de sprints para a aba de Sprint
+    const selectSprint = document.getElementById('documentos-sprint-select');
+    if (selectSprint) {
+        selectSprint.innerHTML = '<option value="">Selecione uma Sprint</option>';
+        estado.forEach(sprint => {
+            const option = document.createElement('option');
+            option.value = sprint.id;
+            option.textContent = sprint.nome;
+            selectSprint.appendChild(option);
+        });
+        
+        // Se já havia uma sprint selecionada, mantém
+        if (documentosSprintIdSelecionada) {
+            selectSprint.value = documentosSprintIdSelecionada;
+            carregarDocumentosSprint(documentosSprintIdSelecionada);
+        } else {
+            // Oculta o editor e botões se não há sprint selecionada
+            const editorWrapper = document.getElementById('documentos-editor-wrapper');
+            const botoesAcoes = document.getElementById('documentos-botoes-acoes');
+            if (editorWrapper) editorWrapper.classList.add('hidden');
+            if (botoesAcoes) botoesAcoes.classList.add('hidden');
+            
+            // Limpa o container e destrói o editor se existir
+            const container = document.getElementById('documentos-md-editor-container');
+            if (container) {
+                container.innerHTML = '';
+                if (releaseEditor) {
+                    releaseEditor.destroy();
+                    releaseEditor = null;
+                }
+            }
         }
+    }
+    
+    // Inicializa abas e renderiza conteúdo da aba ativa
+    alternarAbaDocumentos(documentosAbaAtiva);
+    
+    // Renderiza listas se necessário
+    if (documentosAbaAtiva === 'independente') {
+        renderizarListaDocumentosIndependentes();
+    } else if (documentosAbaAtiva === 'biblioteca') {
+        renderizarListaBibliotecas();
     }
 };
 
 const carregarDocumentosSprint = (sprintId) => {
     documentosSprintIdSelecionada = sprintId;
     const container = document.getElementById('documentos-md-editor-container');
+    const editorWrapper = document.getElementById('documentos-editor-wrapper');
+    const botoesAcoes = document.getElementById('documentos-botoes-acoes');
+    
+    if (!container) return;
+    
+    // Mostra o editor e botões
+    if (editorWrapper) editorWrapper.classList.remove('hidden');
+    if (botoesAcoes) botoesAcoes.classList.remove('hidden');
+    
     const sprint = getSprint(sprintId);
     const md = (sprint && sprint.releaseNotes) ? sprint.releaseNotes : '';
     
     // Limpa container se houver conteúdo anterior
-    container.innerHTML = '<textarea></textarea>';
+    container.innerHTML = '';
     
-    // Inicializa EasyMDE se ainda não foi criado ou recria
+    // Destrói editor anterior se existir
     if (releaseEditor) {
-        releaseEditor.toTextArea();
+        releaseEditor.destroy();
         releaseEditor = null;
     }
     
-    releaseEditor = new EasyMDE({
-        element: container.querySelector('textarea'),
+    // Cria elemento para o editor
+    const editorElement = document.createElement('div');
+    container.appendChild(editorElement);
+    
+    releaseEditor = new toastui.Editor({
+        el: editorElement,
+        height: '400px',
+        initialEditType: 'markdown',
+        previewStyle: 'vertical',
         placeholder: '# Notas de versão\n\n## Sprint X\n\n- Item 1\n- Item 2',
-        spellChecker: false,
-        status: ['lines', 'words', 'cursor'],
-        toolbar: ['bold', 'italic', 'strikethrough', '|',
-                 'heading-1', 'heading-2', 'heading-3', '|',
-                 'code', 'quote', 'unordered-list', 'ordered-list', '|',
-                 'link', 'image', 'table', '|',
-                 'preview', 'side-by-side', 'fullscreen', '|',
-                 'guide'],
-        minHeight: '400px',
+        toolbarItems: [
+            ['heading', 'bold', 'italic', 'strikethrough'],
+            ['hr', 'quote'],
+            ['ul', 'ol', 'task', 'indent', 'outdent'],
+            ['table', 'image', 'link'],
+            ['code', 'codeblock']
+        ],
         initialValue: md
     });
 };
@@ -1174,7 +1367,7 @@ const salvarReleaseNotes = async () => {
         alert('Selecione uma Sprint para salvar.');
         return;
     }
-    const md = releaseEditor.value();
+    const md = releaseEditor.getMarkdown();
     try {
         await updateDoc(doc(db, SPRINT_COLLECTION, documentosSprintIdSelecionada), {
             releaseNotes: md
@@ -1186,12 +1379,176 @@ const salvarReleaseNotes = async () => {
     }
 };
 
+// ===============================
+// Documentos Independentes
+// ===============================
+let documentoEditor = null; // Editor Toast UI para documentos independentes
+
+// Subscribe to documentos
+const subscribeToDocuments = () => {
+    if (unsubscribeDocuments) {
+        unsubscribeDocuments();
+    }
+    
+    let q = query(collection(db, DOCUMENTS_COLLECTION));
+    
+    // Filtro por time se houver
+    if (currentUserProfile && currentUserProfile.teamId) {
+        q = query(collection(db, DOCUMENTS_COLLECTION), 
+                  where('tipo', '==', 'independente'),
+                  where('teamId', '==', currentUserProfile.teamId));
+    } else {
+        q = query(collection(db, DOCUMENTS_COLLECTION), 
+                  where('tipo', '==', 'independente'));
+    }
+    
+    unsubscribeDocuments = onSnapshot(q, (snapshot) => {
+        documentosIndependents = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+        if (documentosAbaAtiva === 'independente') {
+            renderizarListaDocumentosIndependentes();
+        }
+    }, (error) => {
+        console.error('Erro ao sincronizar documentos:', error);
+    });
+};
+
+// Subscribe to bibliotecas
+const subscribeToBibliotecas = () => {
+    if (unsubscribeBibliotecas) {
+        unsubscribeBibliotecas();
+    }
+    
+    let q;
+    if (currentUserProfile && currentUserProfile.teamId) {
+        q = query(collection(db, BIBLIOTECAS_COLLECTION), 
+                  where('teamId', '==', currentUserProfile.teamId));
+    } else {
+        q = query(collection(db, BIBLIOTECAS_COLLECTION));
+    }
+    
+    unsubscribeBibliotecas = onSnapshot(q, (snapshot) => {
+        bibliotecas = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+        if (documentosAbaAtiva === 'biblioteca') {
+            renderizarListaBibliotecas();
+        }
+    }, (error) => {
+        console.error('Erro ao sincronizar bibliotecas:', error);
+    });
+};
+
+// Renderiza lista de documentos independentes
+const renderizarListaDocumentosIndependentes = () => {
+    const lista = document.getElementById('documentos-lista-independentes');
+    if (!lista) return;
+    
+    const busca = document.getElementById('documentos-busca-independente')?.value.toLowerCase() || '';
+    
+    // Filtra apenas documentos independentes (não de biblioteca)
+    const documentosFiltrados = documentosIndependents.filter(doc => 
+        doc.tipo === 'independente' && (!busca || (doc.titulo?.toLowerCase().includes(busca)))
+    );
+    
+    if (documentosFiltrados.length === 0) {
+        lista.innerHTML = '<p class="text-gray-500 text-center py-8">' + 
+            (documentosIndependents.filter(d => d.tipo === 'independente').length === 0 ? 'Nenhum documento independente criado ainda.' : 'Nenhum documento encontrado.') + 
+            '</p>';
+        return;
+    }
+    
+    lista.innerHTML = '';
+    documentosFiltrados.forEach(doc => {
+        const item = document.createElement('div');
+        item.className = 'bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow';
+        
+        const criadoEm = doc.criadoEm ? (doc.criadoEm.toDate ? new Date(doc.criadoEm.toDate()).toLocaleDateString('pt-BR') : new Date(doc.criadoEm).toLocaleDateString('pt-BR')) : 'N/A';
+        const atualizadoEm = doc.atualizadoEm ? (doc.atualizadoEm.toDate ? new Date(doc.atualizadoEm.toDate()).toLocaleDateString('pt-BR') : new Date(doc.atualizadoEm).toLocaleDateString('pt-BR')) : null;
+        
+        item.innerHTML = `
+            <div class="flex justify-between items-start">
+                <div class="flex-1">
+                    <h4 class="font-semibold text-gray-800 mb-1">${escapeHtml(doc.titulo || 'Sem título')}</h4>
+                    <p class="text-sm text-gray-500">Criado em: ${criadoEm}${atualizadoEm && atualizadoEm !== criadoEm ? ` • Atualizado: ${atualizadoEm}` : ''}</p>
+                </div>
+                <div class="flex space-x-2 ml-4">
+                    <button class="btn-exportar-documento p-2 text-green-600 hover:bg-green-50 rounded-lg transition" data-id="${doc.id}" title="Exportar">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    </button>
+                    <button class="btn-editar-documento p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition" data-id="${doc.id}" title="Editar">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    </button>
+                    <button class="btn-excluir-documento p-2 text-red-600 hover:bg-red-50 rounded-lg transition" data-id="${doc.id}" title="Excluir">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        item.querySelector('.btn-exportar-documento').addEventListener('click', () => mostrarOpcoesExportacao(doc.id, doc.titulo, 'independente'));
+        item.querySelector('.btn-editar-documento').addEventListener('click', () => abrirModalDocumento(doc.id));
+        item.querySelector('.btn-excluir-documento').addEventListener('click', () => excluirDocumento(doc.id));
+        lista.appendChild(item);
+    });
+};
+
+// Renderiza lista de bibliotecas
+const renderizarListaBibliotecas = () => {
+    const lista = document.getElementById('documentos-lista-bibliotecas');
+    if (!lista) return;
+    
+    const busca = document.getElementById('documentos-busca-biblioteca')?.value.toLowerCase() || '';
+    const bibliotecasFiltradas = bibliotecas.filter(bib => 
+        !busca || bib.nome?.toLowerCase().includes(busca) || bib.descricao?.toLowerCase().includes(busca)
+    );
+    
+    if (bibliotecasFiltradas.length === 0) {
+        lista.innerHTML = '<p class="text-gray-500 text-center py-8">Nenhuma biblioteca encontrada.</p>';
+        return;
+    }
+    
+    lista.innerHTML = '';
+    bibliotecasFiltradas.forEach(bib => {
+        const item = document.createElement('div');
+        item.className = 'bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow';
+        item.innerHTML = `
+            <div class="flex justify-between items-start">
+                <div class="flex-1">
+                    <h4 class="font-semibold text-gray-800 mb-1">${escapeHtml(bib.nome || 'Sem nome')}</h4>
+                    <p class="text-sm text-gray-600 mb-2">${escapeHtml(bib.descricao || 'Sem descrição')}</p>
+                    <p class="text-xs text-gray-500">${bib.documentos?.length || 0} documento(s) • Criado em: ${bib.criadoEm ? (bib.criadoEm.toDate ? new Date(bib.criadoEm.toDate()).toLocaleDateString('pt-BR') : new Date(bib.criadoEm).toLocaleDateString('pt-BR')) : 'N/A'}</p>
+                </div>
+                <div class="flex space-x-2 ml-4">
+                    <button class="btn-gerenciar-biblioteca p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition" data-id="${bib.id}" title="Gerenciar">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                    </button>
+                    <button class="btn-editar-biblioteca p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition" data-id="${bib.id}" title="Editar">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    </button>
+                    <button class="btn-excluir-biblioteca p-2 text-red-600 hover:bg-red-50 rounded-lg transition" data-id="${bib.id}" title="Excluir">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        item.querySelector('.btn-gerenciar-biblioteca').addEventListener('click', () => abrirModalGerenciarBiblioteca(bib.id));
+        item.querySelector('.btn-editar-biblioteca').addEventListener('click', () => abrirModalBiblioteca(bib.id));
+        item.querySelector('.btn-excluir-biblioteca').addEventListener('click', () => excluirBiblioteca(bib.id));
+        lista.appendChild(item);
+    });
+};
+
 const exportarMarkdown = () => {
     if (!releaseEditor) {
         alert('Nenhum documento carregado.');
         return;
     }
-    const md = releaseEditor.value();
+    const md = releaseEditor.getMarkdown();
     const sprint = documentosSprintIdSelecionada ? getSprint(documentosSprintIdSelecionada) : null;
     const fileName = sprint ? `release-notes-${sanitizeFileName(sprint.nome)}.md` : 'release-notes.md';
     
@@ -1209,7 +1566,7 @@ const exportarPDF = () => {
         alert('Nenhum documento carregado.');
         return;
     }
-    const md = releaseEditor.value();
+    const md = releaseEditor.getMarkdown();
     const html = window.marked ? window.marked.parse(md) : md.replace(/\n/g, '<br/>');
     const sprint = documentosSprintIdSelecionada ? getSprint(documentosSprintIdSelecionada) : null;
     const title = sprint ? `Release Notes - ${sprint.nome}` : 'Release Notes';
@@ -1220,6 +1577,630 @@ const exportarPDF = () => {
     </head><body>${html}</body></html>`);
     w.document.close();
     w.focus();
+};
+
+// ===============================
+// Documentos Independentes - Funções CRUD
+// ===============================
+
+// Funções CRUD para Documentos Independentes
+const abrirModalDocumento = (documentoId = null) => {
+    const modal = document.getElementById('modal-documento-independente');
+    const form = document.getElementById('form-documento-independente');
+    const container = document.getElementById('documento-md-editor-container');
+    
+    documentoEditandoId = documentoId;
+    
+    if (documentoId) {
+        document.getElementById('modal-documento-titulo').textContent = 'Editar Documento';
+        const documento = documentosIndependents.find(d => d.id === documentoId);
+        if (!documento) return;
+        
+        document.getElementById('documento-titulo').value = documento.titulo || '';
+        const conteudo = documento.conteudo || '';
+        
+        container.innerHTML = '';
+        if (documentoEditor) {
+            documentoEditor.destroy();
+            documentoEditor = null;
+        }
+        
+        const editorElement = document.createElement('div');
+        container.appendChild(editorElement);
+        
+        documentoEditor = new toastui.Editor({
+            el: editorElement,
+            height: '400px',
+            initialEditType: 'markdown',
+            previewStyle: 'vertical',
+            placeholder: 'Digite o conteúdo do documento em Markdown...',
+            toolbarItems: [
+                ['heading', 'bold', 'italic', 'strikethrough'],
+                ['hr', 'quote'],
+                ['ul', 'ol', 'task', 'indent', 'outdent'],
+                ['table', 'image', 'link'],
+                ['code', 'codeblock']
+            ],
+            initialValue: conteudo
+        });
+    } else {
+        document.getElementById('modal-documento-titulo').textContent = 'Criar Novo Documento';
+        form.reset();
+        container.innerHTML = '';
+        if (documentoEditor) {
+            documentoEditor.destroy();
+            documentoEditor = null;
+        }
+        
+        const editorElement = document.createElement('div');
+        container.appendChild(editorElement);
+        
+        documentoEditor = new toastui.Editor({
+            el: editorElement,
+            height: '400px',
+            initialEditType: 'markdown',
+            previewStyle: 'vertical',
+            placeholder: 'Digite o conteúdo do documento em Markdown...',
+            toolbarItems: [
+                ['heading', 'bold', 'italic', 'strikethrough'],
+                ['hr', 'quote'],
+                ['ul', 'ol', 'task', 'indent', 'outdent'],
+                ['table', 'image', 'link'],
+                ['code', 'codeblock']
+            ],
+            initialValue: ''
+        });
+    }
+    
+    modal.classList.remove('hidden');
+};
+
+const fecharModalDocumento = () => {
+    const modal = document.getElementById('modal-documento-independente');
+    modal.classList.add('hidden');
+    if (documentoEditor) {
+        documentoEditor.destroy();
+        documentoEditor = null;
+    }
+    documentoEditandoId = null;
+    delete modal.dataset.bibliotecaId;
+};
+
+const salvarDocumento = async () => {
+    if (!documentoEditor) {
+        alert('Editor não inicializado.');
+        return;
+    }
+    
+    const titulo = document.getElementById('documento-titulo').value.trim();
+    if (!titulo) {
+        alert('O título do documento é obrigatório.');
+        return;
+    }
+    
+    const conteudo = documentoEditor.getMarkdown();
+    const timestamp = Timestamp.now();
+    const modal = document.getElementById('modal-documento-independente');
+    const bibliotecaIdFromModal = modal.dataset.bibliotecaId || null;
+    
+    try {
+        if (documentoEditandoId) {
+            // Edição - busca o documento para manter tipo e bibliotecaId
+            const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId));
+            if (!docSnap.exists()) {
+                alert('Documento não encontrado.');
+                return;
+            }
+            
+            const dadosExistentes = docSnap.data();
+            const dadosDocumento = {
+                titulo: titulo,
+                conteudo: conteudo,
+                tipo: dadosExistentes.tipo || 'independente',
+                atualizadoEm: timestamp,
+                bibliotecaId: dadosExistentes.bibliotecaId || bibliotecaIdFromModal || null
+            };
+            
+            await updateDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId), dadosDocumento);
+            alert('Documento atualizado com sucesso!');
+            
+            // Se é documento de biblioteca, atualiza a lista do modal de gerenciamento se estiver aberto
+            const bibliotecaIdAtual = dadosExistentes.bibliotecaId || bibliotecaIdFromModal;
+            if (bibliotecaIdAtual) {
+                const modalGerenciar = document.getElementById('modal-gerenciar-biblioteca');
+                if (modalGerenciar && !modalGerenciar.classList.contains('hidden')) {
+                    renderizarDocumentosBiblioteca(bibliotecaIdAtual);
+                }
+            }
+        } else {
+            // Criação
+            const tipo = bibliotecaIdFromModal ? 'biblioteca' : 'independente';
+            const dadosDocumento = {
+                titulo: titulo,
+                conteudo: conteudo,
+                tipo: tipo,
+                criadoEm: timestamp,
+                atualizadoEm: timestamp,
+                criadoPor: currentUser?.uid || null,
+                teamId: currentUserProfile?.teamId || null,
+                bibliotecaId: bibliotecaIdFromModal || null
+            };
+            
+            const novoDocRef = await addDoc(collection(db, DOCUMENTS_COLLECTION), dadosDocumento);
+            
+            // Se é documento de biblioteca, adiciona à biblioteca
+            if (bibliotecaIdFromModal) {
+                const biblioteca = bibliotecas.find(b => b.id === bibliotecaIdFromModal);
+                if (biblioteca) {
+                    const novosDocumentos = [...(biblioteca.documentos || []), novoDocRef.id];
+                    await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaIdFromModal), {
+                        documentos: novosDocumentos,
+                        atualizadoEm: timestamp
+                    });
+                    
+                    // Se modal de gerenciamento está aberto, atualiza lista
+                    const modalGerenciar = document.getElementById('modal-gerenciar-biblioteca');
+                    if (!modalGerenciar.classList.contains('hidden')) {
+                        renderizarDocumentosBiblioteca(bibliotecaIdFromModal);
+                    }
+                }
+            }
+            
+            alert('Documento criado com sucesso!');
+        }
+        
+        // Limpa bibliotecaId do modal
+        if (modal) delete modal.dataset.bibliotecaId;
+        
+        fecharModalDocumento();
+    } catch (e) {
+        console.error('Erro ao salvar documento:', e);
+        alert('Não foi possível salvar o documento.');
+    }
+};
+
+const excluirDocumento = async (documentoId) => {
+    if (!confirm('Tem certeza que deseja excluir este documento?')) {
+        return;
+    }
+    
+    try {
+        // Busca o documento para verificar se está em alguma biblioteca
+        const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+        const documento = docSnap.exists() ? docSnap.data() : null;
+        const bibliotecaId = documento?.bibliotecaId;
+        
+        // Remove o documento
+        await deleteDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+        
+        // Se estava em uma biblioteca, remove da biblioteca também
+        if (bibliotecaId) {
+            try {
+                const bibliotecaSnap = await getDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId));
+                if (bibliotecaSnap.exists()) {
+                    const biblioteca = bibliotecaSnap.data();
+                    const novosDocumentos = (biblioteca.documentos || []).filter(id => id !== documentoId);
+                    await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId), {
+                        documentos: novosDocumentos,
+                        atualizadoEm: Timestamp.now()
+                    });
+                    
+                    // Atualiza lista se modal de gerenciamento estiver aberto
+                    const modalGerenciar = document.getElementById('modal-gerenciar-biblioteca');
+                    if (modalGerenciar && !modalGerenciar.classList.contains('hidden')) {
+                        renderizarDocumentosBiblioteca(bibliotecaId);
+                    }
+                }
+            } catch (e) {
+                console.error('Erro ao atualizar biblioteca após exclusão:', e);
+            }
+        }
+        
+        alert('Documento excluído com sucesso!');
+    } catch (e) {
+        console.error('Erro ao excluir documento:', e);
+        alert('Não foi possível excluir o documento.');
+    }
+};
+
+// Funções CRUD para Bibliotecas
+const abrirModalBiblioteca = (bibliotecaId = null) => {
+    const modal = document.getElementById('modal-biblioteca');
+    const form = document.getElementById('form-biblioteca');
+    
+    bibliotecaEditandoId = bibliotecaId;
+    
+    if (bibliotecaId) {
+        document.getElementById('modal-biblioteca-titulo').textContent = 'Editar Biblioteca';
+        const biblioteca = bibliotecas.find(b => b.id === bibliotecaId);
+        if (!biblioteca) return;
+        
+        document.getElementById('biblioteca-nome').value = biblioteca.nome || '';
+        document.getElementById('biblioteca-descricao').value = biblioteca.descricao || '';
+    } else {
+        document.getElementById('modal-biblioteca-titulo').textContent = 'Criar Nova Biblioteca';
+        form.reset();
+    }
+    
+    modal.classList.remove('hidden');
+};
+
+const fecharModalBiblioteca = () => {
+    const modal = document.getElementById('modal-biblioteca');
+    modal.classList.add('hidden');
+    bibliotecaEditandoId = null;
+};
+
+const salvarBiblioteca = async () => {
+    const nome = document.getElementById('biblioteca-nome').value.trim();
+    if (!nome) {
+        alert('O nome da biblioteca é obrigatório.');
+        return;
+    }
+    
+    const descricao = document.getElementById('biblioteca-descricao').value.trim();
+    const timestamp = Timestamp.now();
+    
+    try {
+        const dadosBiblioteca = {
+            nome: nome,
+            descricao: descricao,
+            atualizadoEm: timestamp,
+            criadoPor: currentUser?.uid || null,
+            teamId: currentUserProfile?.teamId || null
+        };
+        
+        if (bibliotecaEditandoId) {
+            // Edição
+            const biblioteca = bibliotecas.find(b => b.id === bibliotecaEditandoId);
+            dadosBiblioteca.documentos = biblioteca?.documentos || [];
+            await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaEditandoId), dadosBiblioteca);
+            alert('Biblioteca atualizada com sucesso!');
+        } else {
+            // Criação
+            dadosBiblioteca.documentos = [];
+            dadosBiblioteca.criadoEm = timestamp;
+            await addDoc(collection(db, BIBLIOTECAS_COLLECTION), dadosBiblioteca);
+            alert('Biblioteca criada com sucesso!');
+        }
+        
+        fecharModalBiblioteca();
+    } catch (e) {
+        console.error('Erro ao salvar biblioteca:', e);
+        alert('Não foi possível salvar a biblioteca.');
+    }
+};
+
+const excluirBiblioteca = async (bibliotecaId) => {
+    if (!confirm('Tem certeza que deseja excluir esta biblioteca? Todos os documentos vinculados serão removidos.')) {
+        return;
+    }
+    
+    try {
+        const biblioteca = bibliotecas.find(b => b.id === bibliotecaId);
+        
+        // Remove documentos vinculados
+        if (biblioteca?.documentos && biblioteca.documentos.length > 0) {
+            for (const docId of biblioteca.documentos) {
+                try {
+                    await deleteDoc(doc(db, DOCUMENTS_COLLECTION, docId));
+                } catch (e) {
+                    console.error(`Erro ao excluir documento ${docId}:`, e);
+                }
+            }
+        }
+        
+        // Remove a biblioteca
+        await deleteDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId));
+        alert('Biblioteca excluída com sucesso!');
+    } catch (e) {
+        console.error('Erro ao excluir biblioteca:', e);
+        alert('Não foi possível excluir a biblioteca.');
+    }
+};
+
+// Gerenciar documentos dentro de uma biblioteca
+const abrirModalGerenciarBiblioteca = (bibliotecaId) => {
+    const modal = document.getElementById('modal-gerenciar-biblioteca');
+    const biblioteca = bibliotecas.find(b => b.id === bibliotecaId);
+    
+    if (!biblioteca) return;
+    
+    bibliotecaEditandoId = bibliotecaId;
+    document.getElementById('modal-gerenciar-biblioteca-titulo').textContent = biblioteca.nome;
+    document.getElementById('biblioteca-descricao-view').textContent = biblioteca.descricao || 'Sem descrição';
+    
+    renderizarDocumentosBiblioteca(bibliotecaId);
+    modal.classList.remove('hidden');
+};
+
+const fecharModalGerenciarBiblioteca = () => {
+    const modal = document.getElementById('modal-gerenciar-biblioteca');
+    modal.classList.add('hidden');
+    bibliotecaEditandoId = null;
+};
+
+const renderizarDocumentosBiblioteca = async (bibliotecaId) => {
+    const lista = document.getElementById('biblioteca-lista-documentos');
+    if (!lista) return;
+    
+    const biblioteca = bibliotecas.find(b => b.id === bibliotecaId);
+    
+    if (!biblioteca) {
+        lista.innerHTML = '<p class="text-red-500 text-center py-4">Biblioteca não encontrada.</p>';
+        return;
+    }
+    
+    if (!biblioteca.documentos || biblioteca.documentos.length === 0) {
+        lista.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum documento nesta biblioteca.</p>';
+        return;
+    }
+    
+    // Busca documentos da biblioteca
+    const documentosIds = biblioteca.documentos;
+    lista.innerHTML = '<p class="text-gray-500 text-center py-4">Carregando documentos...</p>';
+    
+    try {
+        const documentosPromises = documentosIds.map(async (docId) => {
+            try {
+                const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, docId));
+                if (docSnap.exists()) {
+                    return { id: docSnap.id, ...docSnap.data() };
+                }
+            } catch (e) {
+                console.error(`Erro ao buscar documento ${docId}:`, e);
+            }
+            return null;
+        });
+        
+        const documentosEncontrados = (await Promise.all(documentosPromises)).filter(d => d !== null);
+        
+        if (documentosEncontrados.length === 0) {
+            lista.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum documento encontrado.</p>';
+            return;
+        }
+        
+        lista.innerHTML = '';
+        documentosEncontrados.forEach(doc => {
+            const item = document.createElement('div');
+            item.className = 'bg-gray-50 border border-gray-200 rounded-lg p-4';
+            item.innerHTML = `
+                <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                        <h5 class="font-medium text-gray-800 mb-1">${escapeHtml(doc.titulo || 'Sem título')}</h5>
+                        <p class="text-xs text-gray-500">Atualizado em: ${doc.atualizadoEm ? (doc.atualizadoEm.toDate ? new Date(doc.atualizadoEm.toDate()).toLocaleDateString('pt-BR') : new Date(doc.atualizadoEm).toLocaleDateString('pt-BR')) : 'N/A'}</p>
+                    </div>
+                    <div class="flex space-x-2 ml-4">
+                        <button class="btn-exportar-doc-biblioteca p-2 text-green-600 hover:bg-green-50 rounded-lg transition" data-id="${doc.id}" title="Exportar">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        </button>
+                        <button class="btn-editar-doc-biblioteca p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition" data-id="${doc.id}" title="Editar">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        </button>
+                        <button class="btn-remover-doc-biblioteca p-2 text-red-600 hover:bg-red-50 rounded-lg transition" data-id="${doc.id}" title="Remover da Biblioteca">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            item.querySelector('.btn-exportar-doc-biblioteca').addEventListener('click', () => mostrarOpcoesExportacao(doc.id, doc.titulo, 'biblioteca'));
+            item.querySelector('.btn-editar-doc-biblioteca').addEventListener('click', () => {
+                // Não fecha o modal de gerenciamento, apenas abre o modal de edição por cima
+                abrirModalDocumentoBiblioteca(doc.id, bibliotecaId);
+            });
+            item.querySelector('.btn-remover-doc-biblioteca').addEventListener('click', () => removerDocumentoDaBiblioteca(doc.id, bibliotecaId));
+            lista.appendChild(item);
+        });
+    } catch (e) {
+        console.error('Erro ao renderizar documentos da biblioteca:', e);
+        lista.innerHTML = '<p class="text-red-500 text-center py-4">Erro ao carregar documentos.</p>';
+    }
+};
+
+const abrirModalDocumentoBiblioteca = async (documentoId, bibliotecaId) => {
+    // Similar ao abrirModalDocumento mas com tipo 'biblioteca'
+    const modal = document.getElementById('modal-documento-independente');
+    const form = document.getElementById('form-documento-independente');
+    const container = document.getElementById('documento-md-editor-container');
+    
+    if (!modal || !form || !container) {
+        console.error('Elementos do modal não encontrados.');
+        return;
+    }
+    
+    if (!bibliotecaId) {
+        alert('ID da biblioteca não informado.');
+        return;
+    }
+    
+    documentoEditandoId = documentoId;
+    
+    try {
+        if (documentoId) {
+            // Busca o documento
+            const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+            if (!docSnap.exists()) {
+                alert('Documento não encontrado.');
+                return;
+            }
+            
+            const documento = { id: docSnap.id, ...docSnap.data() };
+            
+            const tituloEl = document.getElementById('modal-documento-titulo');
+            const tituloInput = document.getElementById('documento-titulo');
+            if (tituloEl) tituloEl.textContent = 'Editar Documento da Biblioteca';
+            if (tituloInput) tituloInput.value = documento.titulo || '';
+            
+            const conteudo = documento.conteudo || '';
+            
+            container.innerHTML = '';
+            if (documentoEditor) {
+                documentoEditor.destroy();
+                documentoEditor = null;
+            }
+            
+            const editorElement = document.createElement('div');
+            container.appendChild(editorElement);
+            
+            documentoEditor = new toastui.Editor({
+                el: editorElement,
+                height: '400px',
+                initialEditType: 'markdown',
+                previewStyle: 'vertical',
+                placeholder: 'Digite o conteúdo do documento em Markdown...',
+                toolbarItems: [
+                    ['heading', 'bold', 'italic', 'strikethrough'],
+                    ['hr', 'quote'],
+                    ['ul', 'ol', 'task', 'indent', 'outdent'],
+                    ['table', 'image', 'link'],
+                    ['code', 'codeblock']
+                ],
+                initialValue: conteudo
+            });
+        } else {
+            // Novo documento
+            const tituloEl = document.getElementById('modal-documento-titulo');
+            if (tituloEl) tituloEl.textContent = 'Novo Documento da Biblioteca';
+            form.reset();
+            container.innerHTML = '';
+            if (documentoEditor) {
+                documentoEditor.destroy();
+                documentoEditor = null;
+            }
+            
+            const editorElement = document.createElement('div');
+            container.appendChild(editorElement);
+            
+            documentoEditor = new toastui.Editor({
+                el: editorElement,
+                height: '400px',
+                initialEditType: 'markdown',
+                previewStyle: 'vertical',
+                placeholder: 'Digite o conteúdo do documento em Markdown...',
+                toolbarItems: [
+                    ['heading', 'bold', 'italic', 'strikethrough'],
+                    ['hr', 'quote'],
+                    ['ul', 'ol', 'task', 'indent', 'outdent'],
+                    ['table', 'image', 'link'],
+                    ['code', 'codeblock']
+                ],
+                initialValue: ''
+            });
+        }
+        
+        // Armazena bibliotecaId para uso no salvar
+        modal.dataset.bibliotecaId = bibliotecaId;
+        modal.classList.remove('hidden');
+    } catch (e) {
+        console.error('Erro ao buscar documento:', e);
+        alert('Erro ao carregar documento.');
+    }
+};
+
+const adicionarDocumentoNaBiblioteca = async () => {
+    if (!bibliotecaEditandoId) return;
+    
+    // Abre modal para criar novo documento vinculado à biblioteca
+    abrirModalDocumentoBiblioteca(null, bibliotecaEditandoId);
+};
+
+// Funções de Exportação de Documentos
+const mostrarOpcoesExportacao = async (documentoId, tituloDocumento, tipo) => {
+    const opcao = prompt(`Escolha o formato de exportação:\n1 - Markdown (.md)\n2 - PDF\n\nDigite 1 ou 2:`);
+    
+    if (!opcao) return;
+    
+    if (opcao === '1') {
+        await exportarDocumentoMarkdown(documentoId, tituloDocumento);
+    } else if (opcao === '2') {
+        await exportarDocumentoPDF(documentoId, tituloDocumento);
+    } else {
+        alert('Opção inválida.');
+    }
+};
+
+const exportarDocumentoMarkdown = async (documentoId, tituloDocumento) => {
+    try {
+        const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+        if (!docSnap.exists()) {
+            alert('Documento não encontrado.');
+            return;
+        }
+        
+        const documento = docSnap.data();
+        const md = documento.conteudo || '';
+        const fileName = `${sanitizeFileName(tituloDocumento || 'documento')}.md`;
+        
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+        
+        alert('Documento exportado com sucesso!');
+    } catch (e) {
+        console.error('Erro ao exportar documento:', e);
+        alert('Não foi possível exportar o documento.');
+    }
+};
+
+const exportarDocumentoPDF = async (documentoId, tituloDocumento) => {
+    try {
+        const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+        if (!docSnap.exists()) {
+            alert('Documento não encontrado.');
+            return;
+        }
+        
+        const documento = docSnap.data();
+        const md = documento.conteudo || '';
+        const html = window.marked ? window.marked.parse(md) : md.replace(/\n/g, '<br/>');
+        const title = tituloDocumento || 'Documento';
+        
+        const w = window.open('', '_blank');
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
+            <style>body{font-family: Arial, sans-serif; padding: 24px; max-width: 800px; margin: 0 auto;} h1,h2,h3{color:#1f2937} h1{font-size:2em;margin-bottom:0.5em} h2{font-size:1.5em;margin-top:1em;margin-bottom:0.5em} h3{font-size:1.2em;margin-top:0.8em;margin-bottom:0.4em} p{margin:0.5em 0} code{background:#f3f4f6;padding:2px 6px;border-radius:3px;font-family:monospace} pre{background:#f3f4f6;padding:12px;border-radius:5px;overflow-x:auto} blockquote{border-left:4px solid #3b82f6;padding-left:16px;margin-left:0;color:#6b7280}</style>
+        </head><body><h1>${escapeHtml(title)}</h1>${html}</body></html>`);
+        w.document.close();
+        w.focus();
+        
+        setTimeout(() => {
+            w.print();
+        }, 500);
+    } catch (e) {
+        console.error('Erro ao exportar PDF:', e);
+        alert('Não foi possível exportar o PDF.');
+    }
+};
+
+const removerDocumentoDaBiblioteca = async (documentoId, bibliotecaId) => {
+    if (!confirm('Tem certeza que deseja remover este documento da biblioteca? O documento será excluído permanentemente.')) {
+        return;
+    }
+    
+    try {
+        const biblioteca = bibliotecas.find(b => b.id === bibliotecaId);
+        if (!biblioteca) return;
+        
+        const novosDocumentos = (biblioteca.documentos || []).filter(id => id !== documentoId);
+        
+        await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId), {
+            documentos: novosDocumentos,
+            atualizadoEm: Timestamp.now()
+        });
+        
+        // Remove o documento do Firestore
+        await deleteDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+        
+        renderizarDocumentosBiblioteca(bibliotecaId);
+        alert('Documento removido da biblioteca!');
+    } catch (e) {
+        console.error('Erro ao remover documento da biblioteca:', e);
+        alert('Não foi possível remover o documento.');
+    }
 };
 
 // ===============================
@@ -1566,11 +2547,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 10. Evento: Salvar Cenário (Submissão do Formulário) - Chama a função assíncrona
-    document.getElementById('form-cenario').addEventListener('submit', (e) => {
+    document.getElementById('form-cenario').addEventListener('submit', async (e) => {
         e.preventDefault();
 
+        const idValue = document.getElementById('cenario-id').value.trim();
         const dadosCenario = {
-            id: document.getElementById('cenario-id').value, 
+            id: idValue || null, // Normaliza string vazia para null
             funcionalidade: document.getElementById('cenario-funcionalidade').value.trim(),
             titulo: document.getElementById('cenario-titulo').value.trim(),
             passos: document.getElementById('cenario-passos').value.trim(),
@@ -1587,11 +2569,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (sprintSelecionadaId && tarefaSelecionadaId) {
-            salvarCenario(sprintSelecionadaId, tarefaSelecionadaId, dadosCenario).then(() => {
+            try {
+                await salvarCenario(sprintSelecionadaId, tarefaSelecionadaId, dadosCenario);
                 fecharModalCenario();
-            }).catch(e => {
+            } catch (e) {
                 console.error('Erro ao salvar:', e);
-            });
+                alert('Erro ao salvar o cenário. Verifique a console para mais detalhes.');
+            }
         } else {
             alert('Erro: Nenhuma Sprint ou Tarefa selecionada.');
         }
@@ -1600,7 +2584,106 @@ document.addEventListener('DOMContentLoaded', () => {
     // 11. Evento: Cancelar Modal Cenário
     document.getElementById('btn-cancelar-cenario').addEventListener('click', fecharModalCenario);
 
-    // 12. Evento: Submit Nova Sprint
+    // =================================================================
+    // EVENTOS DA NOVA VIEW DE CENÁRIO
+    // =================================================================
+    
+    // 12. Evento: Voltar para Cenários (View)
+    document.getElementById('btn-voltar-cenarios').addEventListener('click', () => {
+        fecharViewCenario(); // Pede confirmação se houver mudanças
+    });
+    
+    // 13. Evento: Cancelar Cenário (View)
+    document.getElementById('btn-cancelar-cenario-view').addEventListener('click', () => {
+        fecharViewCenario(); // Pede confirmação se houver mudanças
+    });
+    
+    // 14. Evento: Excluir Cenário (View)
+    document.getElementById('btn-excluir-cenario-view').addEventListener('click', (e) => {
+        const cenarioId = e.currentTarget.dataset.cenarioId;
+        if (cenarioId && confirm('Tem certeza que deseja excluir este cenário?')) {
+            excluirCenario(cenarioId);
+            // Excluiu, fecha sem pedir confirmação de mudanças
+            fecharViewCenario(true);
+        }
+    });
+    
+    // 15. Evento: Upload de Evidência (View)
+    document.getElementById('cenario-evidencia-file-view').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const base64Data = event.target.result;
+            document.getElementById('cenario-evidencia-data-view').value = base64Data;
+            const previewDiv = document.getElementById('preview-evidencia-view');
+            const imgEl = document.getElementById('img-evidencia-view');
+            const videoEl = document.getElementById('video-evidencia-view');
+            
+            // Verifica se é vídeo ou imagem
+            if (file.type.startsWith('video/')) {
+                imgEl.classList.add('hidden');
+                videoEl.src = base64Data;
+                videoEl.classList.remove('hidden');
+            } else {
+                videoEl.classList.add('hidden');
+                imgEl.src = base64Data;
+                imgEl.classList.remove('hidden');
+            }
+            previewDiv.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+    });
+    
+    // 16. Evento: Remover Evidência (View)
+    document.getElementById('btn-remover-evidencia').addEventListener('click', () => {
+        document.getElementById('cenario-evidencia-data-view').value = '';
+        document.getElementById('cenario-evidencia-file-view').value = '';
+        document.getElementById('preview-evidencia-view').classList.add('hidden');
+        document.getElementById('img-evidencia-view').src = '';
+        document.getElementById('img-evidencia-view').classList.add('hidden');
+        document.getElementById('video-evidencia-view').src = '';
+        document.getElementById('video-evidencia-view').classList.add('hidden');
+    });
+    
+    // 17. Evento: Salvar Cenário (View) - Submissão do Formulário
+    document.getElementById('form-cenario-view').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const idValue = document.getElementById('cenario-id-view').value.trim();
+        const dadosCenario = {
+            id: idValue || null, // Normaliza string vazia para null
+            funcionalidade: document.getElementById('cenario-funcionalidade-view').value.trim(),
+            titulo: document.getElementById('cenario-titulo-view').value.trim(),
+            passos: document.getElementById('cenario-passos-view').value.trim(),
+            resultadoEsperado: document.getElementById('cenario-resultado-view').value.trim(),
+            gherkin: document.getElementById('cenario-gherkin-view').value.trim(),
+            status: document.getElementById('cenario-status-view').value,
+            observacao: document.getElementById('cenario-observacao-view').value.trim(),
+            evidencia: document.getElementById('cenario-evidencia-data-view').value
+        };
+
+        if (!dadosCenario.funcionalidade || !dadosCenario.titulo) {
+            alert('Os campos Funcionalidade/Componente e Título são obrigatórios.');
+            return;
+        }
+
+        if (sprintSelecionadaId && tarefaSelecionadaId) {
+            try {
+                await salvarCenario(sprintSelecionadaId, tarefaSelecionadaId, dadosCenario);
+                // Salva com sucesso, fecha sem pedir confirmação
+                fecharViewCenario(true);
+            } catch (e) {
+                console.error('Erro ao salvar:', e);
+                alert('Erro ao salvar o cenário. Verifique a console para mais detalhes.');
+            }
+        } else {
+            alert('Erro: Nenhuma Sprint ou Tarefa selecionada.');
+        }
+    });
+
+    // 18. Evento: Submit Nova Sprint
     document.getElementById('form-sprint').addEventListener('submit', async (e) => {
         e.preventDefault();
         const nome = document.getElementById('sprint-nome').value.trim();
@@ -1633,26 +2716,62 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-open-app').addEventListener('click', () => mostrarView('app'));
     document.getElementById('btn-open-documentos').addEventListener('click', () => mostrarView('documentos'));
 
-    // 18. View Documentos - Seletor de Sprint
+    // 18. View Documentos - Abas
+    document.getElementById('documentos-tab-sprint').addEventListener('click', () => alternarAbaDocumentos('sprint'));
+    document.getElementById('documentos-tab-independente').addEventListener('click', () => alternarAbaDocumentos('independente'));
+    document.getElementById('documentos-tab-biblioteca').addEventListener('click', () => alternarAbaDocumentos('biblioteca'));
+
+    // 19. View Documentos - Seletor de Sprint
     document.getElementById('documentos-sprint-select').addEventListener('change', (e) => {
         const sprintId = e.target.value;
+        const editorWrapper = document.getElementById('documentos-editor-wrapper');
+        const botoesAcoes = document.getElementById('documentos-botoes-acoes');
+        
         if (sprintId) {
             carregarDocumentosSprint(sprintId);
         } else {
             documentosSprintIdSelecionada = null;
+            
+            // Oculta o editor e botões
+            if (editorWrapper) editorWrapper.classList.add('hidden');
+            if (botoesAcoes) botoesAcoes.classList.add('hidden');
+            
+            // Limpa o container e destrói o editor
             const container = document.getElementById('documentos-md-editor-container');
-            container.innerHTML = '<textarea></textarea>';
-            if (releaseEditor) {
-                releaseEditor.toTextArea();
-                releaseEditor = null;
+            if (container) {
+                container.innerHTML = '';
+                if (releaseEditor) {
+                    releaseEditor.destroy();
+                    releaseEditor = null;
+                }
             }
         }
     });
 
-    // 19. View Documentos - Botões de ação
+    // 20. View Documentos - Botões de ação Sprint
     document.getElementById('documentos-btn-salvar').addEventListener('click', salvarReleaseNotes);
     document.getElementById('documentos-btn-export-md').addEventListener('click', (e) => { e.preventDefault(); exportarMarkdown(); });
     document.getElementById('documentos-btn-export-pdf').addEventListener('click', (e) => { e.preventDefault(); exportarPDF(); });
+
+    // 21. View Documentos - Documentos Independentes
+    document.getElementById('documentos-btn-novo-independente').addEventListener('click', () => abrirModalDocumento(null));
+    document.getElementById('documentos-busca-independente').addEventListener('input', renderizarListaDocumentosIndependentes);
+    document.getElementById('form-documento-independente').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await salvarDocumento();
+    });
+    document.getElementById('documento-btn-cancelar').addEventListener('click', fecharModalDocumento);
+
+    // 22. View Documentos - Bibliotecas
+    document.getElementById('documentos-btn-nova-biblioteca').addEventListener('click', () => abrirModalBiblioteca(null));
+    document.getElementById('documentos-busca-biblioteca').addEventListener('input', renderizarListaBibliotecas);
+    document.getElementById('form-biblioteca').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await salvarBiblioteca();
+    });
+    document.getElementById('biblioteca-btn-cancelar').addEventListener('click', fecharModalBiblioteca);
+    document.getElementById('biblioteca-btn-fechar-gerenciar').addEventListener('click', fecharModalGerenciarBiblioteca);
+    document.getElementById('biblioteca-btn-adicionar-documento').addEventListener('click', adicionarDocumentoNaBiblioteca);
 
     // 20. Auth UI
     document.getElementById('form-login').addEventListener('submit', async (e) => {
