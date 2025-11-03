@@ -521,6 +521,12 @@
                         class="w-full border-none focus:ring-0 focus:outline-none placeholder-gray-400 text-gray-900"
                         style="font-size: 1.875rem; font-weight: 700;"
                     />
+                    <div class="mt-2">
+                        <label for="document-pasta-select" class="text-xs text-gray-500">Pasta:</label>
+                        <select id="document-pasta-select" class="text-sm border border-gray-300 rounded px-2 py-1 mt-1">
+                            <option value="root">Raiz</option>
+                        </select>
+                    </div>
                 </div>
 
                 <!-- Barra de Ferramentas -->
@@ -560,14 +566,62 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <input id="biblioteca-busca" type="text" placeholder="Buscar por título..." class="w-64 max-w-full border border-gray-300 rounded-lg px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" />
+                    <button id="biblioteca-btn-nova-pasta" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition">Nova Pasta</button>
                     <button id="biblioteca-btn-novo-documento" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">Novo Documento</button>
                 </div>
+            </div>
+            <!-- Breadcrumb de navegação -->
+            <div id="biblioteca-breadcrumb" class="mb-4 flex items-center gap-2 text-sm text-gray-600">
+                <button class="hover:text-indigo-600 font-medium" data-pasta-id="root">Raiz</button>
             </div>
             <div id="biblioteca-lista" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <!-- Cards gerados via JS -->
             </div>
         </div>
     </section>
+
+    <!-- Modal: Nova Pasta -->
+    <div id="modal-nova-pasta" class="fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex justify-center items-center hidden p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+            <h3 class="text-2xl font-bold mb-4 text-indigo-700" id="modal-pasta-titulo">Criar Nova Pasta</h3>
+            <form id="form-pasta" class="space-y-4">
+                <div>
+                    <label for="pasta-nome" class="block text-sm font-medium text-gray-700">Nome da Pasta <span class="text-red-500">*</span></label>
+                    <input type="text" id="pasta-nome" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:border-indigo-500 focus:ring-indigo-500" placeholder="Ex.: Documentação, Projetos, etc.">
+                </div>
+                <div>
+                    <label for="pasta-pai" class="block text-sm font-medium text-gray-700">Pasta Pai (opcional)</label>
+                    <select id="pasta-pai" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:border-indigo-500 focus:ring-indigo-500">
+                        <option value="root">Raiz</option>
+                    </select>
+                    <p class="text-xs text-gray-500 mt-1">Deixe em "Raiz" para criar na pasta principal</p>
+                </div>
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" id="btn-cancelar-pasta" class="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">Criar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Editar Documento (seletor de pasta) -->
+    <div id="modal-editar-pasta-documento" class="fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex justify-center items-center hidden p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+            <h3 class="text-2xl font-bold mb-4 text-indigo-700">Mover Documento</h3>
+            <div class="space-y-4">
+                <div>
+                    <label for="documento-pasta-select" class="block text-sm font-medium text-gray-700">Mover para pasta</label>
+                    <select id="documento-pasta-select" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:border-indigo-500 focus:ring-indigo-500">
+                        <option value="root">Raiz</option>
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" id="btn-cancelar-mover-documento" class="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">Cancelar</button>
+                    <button type="button" id="btn-confirmar-mover-documento" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">Mover</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div id="modal-cenario" class="fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex justify-center items-center hidden p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl p-6 max-h-full overflow-y-auto">

@@ -59,6 +59,7 @@ const USERS_COLLECTION = 'users';
 const TEAMS_COLLECTION = 'teams';
 const LOGS_COLLECTION = 'logs'; // Logs de exclusões
 const TIPTAP_DOCUMENTS_COLLECTION = 'tiptap-documents'; // Documentos do editor TipTap
+const TIPTAP_FOLDERS_COLLECTION = 'tiptap-folders'; // Pastas para organizar documentos TipTap
 
 // =================================================================
 // 2. GERENCIAMENTO DE ESTADO LOCAL E UTILS
@@ -128,6 +129,9 @@ let tiptapEditor = null; // Instância do editor TipTap
 let tiptapDocumentId = null; // ID do documento sendo editado no TipTap
 let tiptapDocumentsList = []; // Lista de documentos TipTap do usuário
 let unsubscribeTipTapDocuments = null; // Unsubscribe listener da biblioteca
+let tiptapFoldersList = []; // Lista de pastas TipTap do usuário
+let unsubscribeTipTapFolders = null; // Unsubscribe listener de pastas
+let pastaAtualId = null; // ID da pasta atual sendo visualizada (null = raiz)
 
 const getSprint = (id) => estado.find(s => s.id === id);
 const getTarefa = (sprintId, tarefaId) => {
@@ -617,6 +621,10 @@ const renderizarTarefas = () => {
                 <button class="flex-1 text-center text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-medium text-sm py-2 rounded-lg transition" data-tarefa-id="${tarefa.id}">
                     Ver Cenários →
                 </button>
+                <button class="px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 text-xs font-medium shadow-md hover:shadow-lg transition-all" data-export-azure-tarefa-id="${tarefa.id}" title="Exportar para Azure DevOps">
+                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Azure
+                </button>
                 <button class="px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 text-xs font-medium shadow-md hover:shadow-lg transition-all" data-export-tarefa-id="${tarefa.id}" title="Exportar Cenários">
                     <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                     Exportar
@@ -628,6 +636,13 @@ const renderizarTarefas = () => {
             e.stopPropagation();
             exportarTarefa(sprintSelecionadaId, tarefa.id);
         });
+        const btnAzure = card.querySelector('[data-export-azure-tarefa-id]');
+        if (btnAzure) {
+            btnAzure.addEventListener('click', (e) => {
+                e.stopPropagation();
+                exportarCenariosParaAzureDevOps(sprintSelecionadaId, tarefa.id);
+            });
+        }
         grid.appendChild(card);
     });
 };
@@ -775,7 +790,7 @@ const renderizarDashboard = () => {
                     ${taxaAprovacao}%
                 </div>
             </div>
-            <div class="flex items-center space-x-4">
+            <div class="flex items-center space-x-4 mb-3">
                 <div class="flex items-center space-x-2">
                     <div class="w-3 h-3 rounded-full bg-green-500"></div>
                     <span class="text-sm font-medium text-gray-700">Aprovados: <span class="text-green-600 font-bold">${cenOk}</span></span>
@@ -789,7 +804,22 @@ const renderizarDashboard = () => {
                     <span class="text-sm font-medium text-gray-700">Pendentes: <span class="text-gray-600 font-bold">${cenPend}</span></span>
                 </div>
             </div>
+            ${cenTotal > 0 ? `
+            <div class="mt-3 pt-3 border-t border-gray-200">
+                <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-all shadow-sm hover:shadow-md" data-export-azure-sprint-id="${s.id}" title="Exportar todos os cenários para Azure DevOps">
+                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Exportar para Azure DevOps
+                </button>
+            </div>
+            ` : ''}
         `;
+        const btnAzureSprint = card.querySelector('[data-export-azure-sprint-id]');
+        if (btnAzureSprint) {
+            btnAzureSprint.addEventListener('click', (e) => {
+                e.stopPropagation();
+                exportarTodosCenariosSprint(s.id);
+            });
+        }
         list.appendChild(card);
     });
 };
@@ -1062,11 +1092,16 @@ async function salvarTipTapDocumento() {
     const htmlContent = tiptapEditor.getHTML();
 
     try {
+        // Obtém pastaId do seletor (se existir)
+        const pastaSelect = document.getElementById('document-pasta-select');
+        const pastaId = pastaSelect && pastaSelect.value ? (pastaSelect.value === 'root' ? null : pastaSelect.value) : null;
+        
         const dadosDocumento = {
             titulo: title,
             conteudoJSON: jsonContent,
             conteudoHTML: htmlContent,
             criadoPor: currentUser.uid,
+            pastaId: pastaId, // null para documentos na raiz
             criadoEm: Timestamp.now(),
             atualizadoEm: Timestamp.now()
         };
@@ -1792,6 +1827,9 @@ async function abrirEditorTipTap(documentId = null) {
     }
     editorView.classList.remove('hidden');
 
+    // Atualiza seletor de pastas
+    atualizarSeletorPastas();
+    
     // Carrega documento se editando
     if (documentId) {
         try {
@@ -1800,6 +1838,11 @@ async function abrirEditorTipTap(documentId = null) {
             if (docSnap.exists()) {
                 const data = docSnap.data();
                 initializeTipTapEditor(documentId, data.titulo || 'Sem Título', data.conteudoHTML || data.conteudoJSON);
+                // Define pastaId no seletor
+                const pastaSelect = document.getElementById('document-pasta-select');
+                if (pastaSelect) {
+                    pastaSelect.value = data.pastaId || 'root';
+                }
             } else {
                 initializeTipTapEditor();
             }
@@ -1809,6 +1852,11 @@ async function abrirEditorTipTap(documentId = null) {
         }
     } else {
         initializeTipTapEditor();
+        // Novo documento - usa pasta atual da biblioteca
+        const pastaSelect = document.getElementById('document-pasta-select');
+        if (pastaSelect && pastaAtualId) {
+            pastaSelect.value = pastaAtualId;
+        }
     }
 }
 
@@ -1888,40 +1936,29 @@ function subscribeToTipTapDocuments() {
     });
 }
 
-function renderizarBibliotecaDocumentos() {
-    const lista = document.getElementById('biblioteca-lista');
-    if (!lista) return;
-    const termo = (document.getElementById('biblioteca-busca')?.value || '').toLowerCase();
-    const docs = tiptapDocumentsList
-        .filter(d => (d.titulo || '').toLowerCase().includes(termo))
-        .sort((a, b) => (b.atualizadoEm?.seconds || 0) - (a.atualizadoEm?.seconds || 0));
-
-    if (docs.length === 0) {
-        lista.innerHTML = '<div class="col-span-full text-center text-gray-500 py-8">Nenhum documento encontrado.</div>';
+// Listener para pastas TipTap
+function subscribeToTipTapFolders() {
+    if (unsubscribeTipTapFolders) {
+        unsubscribeTipTapFolders();
+        unsubscribeTipTapFolders = null;
+    }
+    if (!currentUser || !currentUser.uid) {
+        tiptapFoldersList = [];
         return;
     }
-    lista.innerHTML = '';
-    docs.forEach(d => {
-        const atualizado = d.atualizadoEm?.toDate ? d.atualizadoEm.toDate() : (d.atualizadoEm || null);
-        const atualizadoStr = atualizado ? new Date(atualizado).toLocaleString() : '';
-        const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl shadow-md border border-gray-100 p-4 flex flex-col';
-        card.innerHTML = `
-            <div class="flex-1">
-                <h3 class="text-lg font-semibold text-gray-800 line-clamp-2">${(d.titulo || 'Sem Título')}</h3>
-                <p class="text-xs text-gray-500 mt-1">Atualizado: ${atualizadoStr}</p>
-            </div>
-            <div class="mt-3 flex flex-wrap gap-2">
-                <button class="px-3 py-1 bg-indigo-600 text-white rounded" data-action="editar" data-id="${d.id}">Editar</button>
-                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded" data-action="export-pdf" data-id="${d.id}">PDF</button>
-                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded" data-action="export-docx" data-id="${d.id}">DOCX</button>
-                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded" data-action="export-wiki" data-id="${d.id}">Wiki</button>
-                <button class="px-3 py-1 bg-red-600 text-white rounded" data-action="excluir" data-id="${d.id}">Excluir</button>
-            </div>
-        `;
-        lista.appendChild(card);
+    const q = query(
+        collection(db, TIPTAP_FOLDERS_COLLECTION),
+        where('criadoPor', '==', currentUser.uid)
+    );
+    unsubscribeTipTapFolders = onSnapshot(q, (snapshot) => {
+        tiptapFoldersList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        // Atualizar seletor de pastas se existir
+        atualizarSeletorPastas();
+    }, (err) => {
+        console.error('Erro no listener de pastas:', err);
     });
 }
+
 
 async function excluirTipTapDocumento(documentId) {
     if (!documentId) return;
@@ -1951,6 +1988,242 @@ function abrirBibliotecaDocumentos() {
     } else {
         renderizarBibliotecaDocumentos();
     }
+    if (!unsubscribeTipTapFolders) {
+        subscribeToTipTapFolders();
+    }
+    // Reset para pasta raiz ao abrir
+    pastaAtualId = null;
+    renderizarBreadcrumb();
+}
+
+// ===============================
+// Funções CRUD de Pastas
+// ===============================
+
+async function criarPasta(nome, pastaIdPai = null) {
+    if (!currentUser || !currentUser.uid) {
+        alert('Você precisa estar autenticado para criar pastas.');
+        return;
+    }
+    if (!nome || !nome.trim()) {
+        alert('Nome da pasta é obrigatório.');
+        return;
+    }
+    try {
+        const dadosPasta = {
+            nome: nome.trim(),
+            pastaId: pastaIdPai, // null para pasta raiz
+            criadoPor: currentUser.uid,
+            criadoEm: Timestamp.now(),
+            atualizadoEm: Timestamp.now()
+        };
+        await addDoc(collection(db, TIPTAP_FOLDERS_COLLECTION), dadosPasta);
+        alert(`Pasta "${nome}" criada com sucesso!`);
+    } catch (error) {
+        console.error('Erro ao criar pasta:', error);
+        alert('Erro ao criar pasta. Tente novamente.');
+    }
+}
+
+async function excluirPasta(pastaId) {
+    if (!pastaId) return;
+    if (!confirm('Tem certeza que deseja excluir esta pasta? Os documentos dentro dela serão movidos para a raiz.')) return;
+    try {
+        // Move documentos filhos para a raiz
+        const docsNaPasta = tiptapDocumentsList.filter(d => d.pastaId === pastaId);
+        for (const docItem of docsNaPasta) {
+            await updateDoc(doc(db, TIPTAP_DOCUMENTS_COLLECTION, docItem.id), {
+                pastaId: null
+            });
+        }
+        // Exclui a pasta
+        await deleteDoc(doc(db, TIPTAP_FOLDERS_COLLECTION, pastaId));
+        alert('Pasta excluída com sucesso!');
+    } catch (error) {
+        console.error('Erro ao excluir pasta:', error);
+        alert('Erro ao excluir pasta.');
+    }
+}
+
+async function renomearPasta(pastaId, novoNome) {
+    if (!pastaId || !novoNome || !novoNome.trim()) {
+        alert('Nome inválido.');
+        return;
+    }
+    try {
+        await updateDoc(doc(db, TIPTAP_FOLDERS_COLLECTION, pastaId), {
+            nome: novoNome.trim(),
+            atualizadoEm: Timestamp.now()
+        });
+        alert('Pasta renomeada com sucesso!');
+    } catch (error) {
+        console.error('Erro ao renomear pasta:', error);
+        alert('Erro ao renomear pasta.');
+    }
+}
+
+async function moverDocumentoParaPasta(documentId, pastaId) {
+    if (!documentId) return;
+    try {
+        const pastaIdValue = pastaId === 'root' ? null : pastaId;
+        await updateDoc(doc(db, TIPTAP_DOCUMENTS_COLLECTION, documentId), {
+            pastaId: pastaIdValue,
+            atualizadoEm: Timestamp.now()
+        });
+        alert('Documento movido com sucesso!');
+    } catch (error) {
+        console.error('Erro ao mover documento:', error);
+        alert('Erro ao mover documento.');
+    }
+}
+
+function atualizarSeletorPastas() {
+    const selectors = ['pasta-pai', 'document-pasta-select', 'documento-pasta-select'];
+    selectors.forEach(selId => {
+        const selector = document.getElementById(selId);
+        if (!selector) return;
+        const currentValue = selector.value;
+        selector.innerHTML = '<option value="root">Raiz</option>';
+        tiptapFoldersList.forEach(p => {
+            const option = document.createElement('option');
+            option.value = p.id;
+            option.textContent = p.nome;
+            selector.appendChild(option);
+        });
+        if (currentValue && Array.from(selector.options).some(o => o.value === currentValue)) {
+            selector.value = currentValue;
+        }
+    });
+}
+
+function renderizarBreadcrumb() {
+    const breadcrumb = document.getElementById('biblioteca-breadcrumb');
+    if (!breadcrumb) return;
+    breadcrumb.innerHTML = '';
+    
+    const breadcrumbItems = [];
+    breadcrumbItems.push({ id: 'root', nome: 'Raiz' });
+    
+    if (pastaAtualId) {
+        const pasta = tiptapFoldersList.find(p => p.id === pastaAtualId);
+        if (pasta) {
+            breadcrumbItems.push({ id: pasta.id, nome: pasta.nome });
+        }
+    }
+    
+    breadcrumbItems.forEach((item, index) => {
+        const btn = document.createElement('button');
+        btn.className = index === breadcrumbItems.length - 1 
+            ? 'text-indigo-700 font-semibold' 
+            : 'hover:text-indigo-600 font-medium';
+        btn.textContent = item.nome;
+        btn.dataset.pastaId = item.id === 'root' ? 'root' : item.id;
+        if (index < breadcrumbItems.length - 1) {
+            btn.innerHTML += ' <span class="mx-1">/</span>';
+        }
+        btn.addEventListener('click', () => {
+            pastaAtualId = item.id === 'root' ? null : item.id;
+            renderizarBibliotecaDocumentos();
+            renderizarBreadcrumb();
+        });
+        breadcrumb.appendChild(btn);
+    });
+}
+
+function renderizarBibliotecaDocumentos() {
+    const lista = document.getElementById('biblioteca-lista');
+    if (!lista) return;
+    const termo = (document.getElementById('biblioteca-busca')?.value || '').toLowerCase();
+    
+    // Filtra documentos pela pasta atual
+    let docs = tiptapDocumentsList.filter(d => {
+        const pastaIdDoc = d.pastaId || null;
+        const pastaIdAtual = pastaAtualId || null;
+        return pastaIdDoc === pastaIdAtual;
+    });
+    
+    // Filtra por termo de busca
+    if (termo) {
+        docs = docs.filter(d => (d.titulo || '').toLowerCase().includes(termo));
+    }
+    
+    docs.sort((a, b) => (b.atualizadoEm?.seconds || 0) - (a.atualizadoEm?.seconds || 0));
+    
+    // Filtra pastas na pasta atual
+    const pastas = tiptapFoldersList.filter(p => {
+        const pastaIdPai = p.pastaId || null;
+        const pastaIdAtual = pastaAtualId || null;
+        return pastaIdPai === pastaIdAtual;
+    });
+    
+    lista.innerHTML = '';
+    
+    // Renderiza pastas primeiro
+    pastas.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-xl shadow-md border border-gray-100 p-4 flex flex-col cursor-pointer hover:shadow-lg transition';
+        card.innerHTML = `
+            <div class="flex items-center gap-3">
+                <svg class="w-8 h-8 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                </svg>
+                <div class="flex-1">
+                    <h3 class="text-lg font-semibold text-gray-800">${escapeHtml(p.nome)}</h3>
+                </div>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button class="px-3 py-1 bg-indigo-600 text-white rounded text-sm" data-action="abrir-pasta" data-id="${p.id}">Abrir</button>
+                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded text-sm" data-action="renomear-pasta" data-id="${p.id}">Renomear</button>
+                <button class="px-3 py-1 bg-red-600 text-white rounded text-sm" data-action="excluir-pasta" data-id="${p.id}">Excluir</button>
+            </div>
+        `;
+        card.querySelector('[data-action="abrir-pasta"]').addEventListener('click', (e) => {
+            e.stopPropagation();
+            pastaAtualId = p.id;
+            renderizarBibliotecaDocumentos();
+            renderizarBreadcrumb();
+        });
+        card.querySelector('[data-action="renomear-pasta"]').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const novoNome = prompt('Novo nome da pasta:', p.nome);
+            if (novoNome && novoNome.trim() && novoNome.trim() !== p.nome) {
+                renomearPasta(p.id, novoNome.trim());
+            }
+        });
+        card.querySelector('[data-action="excluir-pasta"]').addEventListener('click', (e) => {
+            e.stopPropagation();
+            excluirPasta(p.id);
+        });
+        lista.appendChild(card);
+    });
+    
+    // Renderiza documentos
+    if (docs.length === 0 && pastas.length === 0) {
+        lista.innerHTML = '<div class="col-span-full text-center text-gray-500 py-8">Nenhum item encontrado.</div>';
+        return;
+    }
+    
+    docs.forEach(d => {
+        const atualizado = d.atualizadoEm?.toDate ? d.atualizadoEm.toDate() : (d.atualizadoEm || null);
+        const atualizadoStr = atualizado ? new Date(atualizado).toLocaleString() : '';
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-xl shadow-md border border-gray-100 p-4 flex flex-col';
+        card.innerHTML = `
+            <div class="flex-1">
+                <h3 class="text-lg font-semibold text-gray-800 line-clamp-2">${escapeHtml(d.titulo || 'Sem Título')}</h3>
+                <p class="text-xs text-gray-500 mt-1">Atualizado: ${atualizadoStr}</p>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button class="px-3 py-1 bg-indigo-600 text-white rounded" data-action="editar" data-id="${d.id}">Editar</button>
+                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded" data-action="mover" data-id="${d.id}">Mover</button>
+                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded" data-action="export-pdf" data-id="${d.id}">PDF</button>
+                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded" data-action="export-docx" data-id="${d.id}">DOCX</button>
+                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded" data-action="export-wiki" data-id="${d.id}">Wiki</button>
+                <button class="px-3 py-1 bg-red-600 text-white rounded" data-action="excluir" data-id="${d.id}">Excluir</button>
+            </div>
+        `;
+        lista.appendChild(card);
+    });
 }
 // ===============================
 // Auth e perfil de usuário
@@ -2653,7 +2926,247 @@ const exportarTarefa = async (sprintId, tarefaId) => {
         console.error('Erro ao exportar tarefa:', e);
         alert('Não foi possível exportar a tarefa.');
     }
-};
+}
+
+// ===============================
+// Exportação de Cenários para Azure DevOps (CSV)
+// ===============================
+async function exportarCenariosParaAzureDevOps(sprintId, tarefaId) {
+    const sprint = getSprint(sprintId);
+    if (!sprint) {
+        alert('Sprint não encontrada.');
+        return;
+    }
+    
+    const tarefa = getTarefa(sprintId, tarefaId);
+    if (!tarefa || !tarefa.cenarios || tarefa.cenarios.length === 0) {
+        alert('Esta tarefa não possui cenários para exportar.');
+        return;
+    }
+    
+    // Confirmação
+    const totalCenarios = tarefa.cenarios.length;
+    if (!confirm(`Deseja exportar ${totalCenarios} cenário(s) para Azure DevOps?\n\nSerá gerado um arquivo CSV para importação.`)) {
+        return;
+    }
+    
+    try {
+        // Headers do CSV (formato Azure DevOps Test Case Work Items)
+        const headers = ['Work Item Type', 'Title', 'Test Step', 'Step Action', 'Step Expected'];
+        const rows = [];
+        
+        tarefa.cenarios.forEach(cenario => {
+            // Título do cenário
+            const title = escapeCsvField(cenario.titulo || 'Sem Título');
+            
+            // Linha do Test Case
+            rows.push([
+                'Test Case',
+                title,
+                '', // Test Step
+                '', // Step Action
+                ''  // Step Expected
+            ]);
+            
+            // Processa os passos do cenário
+            if (cenario.passos) {
+                const passosTexto = cenario.passos.trim();
+                const linhas = passosTexto.split('\n').filter(l => l.trim());
+                
+                linhas.forEach((linha, index) => {
+                    // Remove numeração existente se houver
+                    const linhaLimpa = linha.replace(/^\d+[\.\)]\s*/, '').trim();
+                    const stepNumber = index + 1;
+                    
+                    // Se a linha contém "|" ou "->", separa ação e resultado esperado
+                    let stepAction = linhaLimpa;
+                    let stepExpected = '';
+                    
+                    if (linhaLimpa.includes('|')) {
+                        const partes = linhaLimpa.split('|');
+                        stepAction = partes[0].trim();
+                        stepExpected = partes.slice(1).join('|').trim();
+                    } else if (linhaLimpa.includes('->')) {
+                        const partes = linhaLimpa.split('->');
+                        stepAction = partes[0].trim();
+                        stepExpected = partes.slice(1).join('->').trim();
+                    }
+                    
+                    // Se não há resultado esperado na linha, usa o resultado geral do cenário
+                    if (!stepExpected && index === linhas.length - 1) {
+                        stepExpected = cenario.resultadoEsperado || cenario.resultado || '';
+                    }
+                    
+                    rows.push([
+                        '', // Work Item Type (vazio nas linhas de passos)
+                        '', // Title (vazio nas linhas de passos)
+                        stepNumber.toString(), // Test Step
+                        escapeCsvField(stepAction),
+                        escapeCsvField(stepExpected)
+                    ]);
+                });
+            } else {
+                // Se não há passos, adiciona pelo menos um passo vazio
+                rows.push([
+                    '',
+                    '',
+                    '1',
+                    '',
+                    escapeCsvField(cenario.resultadoEsperado || cenario.resultado || '')
+                ]);
+            }
+        });
+        
+        // Cria CSV
+        const csvContent = [
+            headers.join(','),
+            ...rows.map(row => row.join(','))
+        ].join('\n');
+        
+        // Adiciona BOM UTF-8 para compatibilidade com Excel/Azure DevOps
+        const BOM = '\uFEFF';
+        const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        
+        // Nome do arquivo no formato: Bug Busters_Stories_Sprint XX_NumberCard_TitleCard - Test Cases.csv
+        // Remove espaços e caracteres especiais do nome da sprint, mantendo apenas alfanuméricos e underscores
+        const sprintNome = sprint.nome.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '_');
+        // Remove espaços e caracteres especiais do título da tarefa
+        const tarefaNome = tarefa.titulo.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '_');
+        // Extrai número do card (última parte do ID, ex: "001" de "T-20241201-001")
+        const tarefaIdParte = tarefa.id ? tarefa.id.split('-').pop() || '' : '';
+        const filename = `Bug Busters_Stories_${sprintNome}_${tarefaIdParte}_${tarefaNome} - Test Cases.csv`;
+        
+        // Download
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        
+        alert(`CSV exportado com sucesso!\n\n${totalCenarios} cenário(s) exportado(s).\n\nImporte o arquivo no Azure DevOps usando a opção "Import Work Items" (CSV).`);
+    } catch (error) {
+        console.error('Erro ao exportar para Azure DevOps:', error);
+        alert('Erro ao exportar para Azure DevOps. Verifique o console para mais detalhes.');
+    }
+}
+
+async function exportarTodosCenariosSprint(sprintId) {
+    const sprint = getSprint(sprintId);
+    if (!sprint) {
+        alert('Sprint não encontrada.');
+        return;
+    }
+    
+    // Coleta todos os cenários da sprint
+    const todosCenarios = [];
+    sprint.tarefas.forEach(tarefa => {
+        if (tarefa.cenarios && tarefa.cenarios.length > 0) {
+            tarefa.cenarios.forEach(cenario => {
+                todosCenarios.push({
+                    ...cenario,
+                    tarefaTitulo: tarefa.titulo,
+                    tarefaId: tarefa.id
+                });
+            });
+        }
+    });
+    
+    if (todosCenarios.length === 0) {
+        alert('Esta sprint não possui cenários para exportar.');
+        return;
+    }
+    
+    // Confirmação
+    if (!confirm(`Deseja exportar ${todosCenarios.length} cenário(s) de toda a sprint para Azure DevOps?\n\nSerá gerado um arquivo CSV para importação.`)) {
+        return;
+    }
+    
+    try {
+        // Headers do CSV
+        const headers = ['Work Item Type', 'Title', 'Description', 'Steps', 'Expected Result', 'Tags', 'Area Path'];
+        const rows = [];
+        
+        todosCenarios.forEach(cenario => {
+            const title = escapeCsvField(cenario.titulo || 'Sem Título');
+            
+            let description = `Tarefa: ${escapeCsvField(cenario.tarefaTitulo || '')}`;
+            if (cenario.funcionalidade) {
+                description += ` | Funcionalidade: ${escapeCsvField(cenario.funcionalidade)}`;
+            }
+            if (cenario.gherkin) {
+                description += `\n\n${escapeCsvField(cenario.gherkin)}`;
+            }
+            
+            let steps = '';
+            if (cenario.passos) {
+                const passosTexto = cenario.passos.trim();
+                if (passosTexto.match(/^\d+[\.\)]/)) {
+                    steps = escapeCsvField(passosTexto);
+                } else {
+                    const linhas = passosTexto.split('\n').filter(l => l.trim());
+                    steps = escapeCsvField(linhas.map((l, i) => `${i + 1}. ${l.trim()}`).join('\n'));
+                }
+            }
+            
+            const expectedResult = escapeCsvField(cenario.resultadoEsperado || cenario.resultado || '');
+            const tags = `Test; ${cenario.status || 'Pendente'}; Sprint: ${escapeCsvField(sprint.nome)}`;
+            const areaPath = '';
+            
+            rows.push([
+                'Test Case',
+                title,
+                description,
+                steps,
+                expectedResult,
+                tags,
+                areaPath
+            ]);
+        });
+        
+        const csvContent = [
+            headers.join(','),
+            ...rows.map(row => row.join(','))
+        ].join('\n');
+        
+        const BOM = '\uFEFF';
+        const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        
+        const sprintNome = sanitizeFileName(sprint.nome);
+        const dataStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const filename = `cenarios-azure-devops-sprint-${sprintNome}-${dataStr}.csv`;
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        
+        alert(`CSV exportado com sucesso!\n\n${todosCenarios.length} cenário(s) exportado(s).\n\nImporte o arquivo no Azure DevOps usando a opção "Import Work Items" (CSV).`);
+    } catch (error) {
+        console.error('Erro ao exportar sprint para Azure DevOps:', error);
+        alert('Erro ao exportar para Azure DevOps. Verifique o console para mais detalhes.');
+    }
+}
+
+// Função auxiliar para escapar campos CSV
+function escapeCsvField(field) {
+    if (field === null || field === undefined) return '';
+    const str = String(field);
+    // Se contém vírgula, aspas ou quebra de linha, precisa ser escapado
+    if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+        // Substitui aspas duplas por duas aspas duplas (padrão RFC 4180) e envolve em aspas
+        const escaped = str.replace(/"/g, '""');
+        return `"${escaped}"`;
+    }
+    // Campos simples não precisam de aspas
+    return str;
+}
 
 // ===============================
 // Event Listeners
@@ -2950,7 +3463,83 @@ document.addEventListener('DOMContentLoaded', () => {
                 setTimeout(() => exportarDocumentoAzureWiki(), 300);
             } else if (action === 'excluir') {
                 await excluirTipTapDocumento(id);
+            } else if (action === 'mover') {
+                // Abre modal para mover documento
+                const modal = document.getElementById('modal-editar-pasta-documento');
+                if (modal) {
+                    atualizarSeletorPastas();
+                    const select = document.getElementById('documento-pasta-select');
+                    // Define documentoId atual no modal para usar no botão confirmar
+                    modal.dataset.documentId = id;
+                    const doc = tiptapDocumentsList.find(d => d.id === id);
+                    if (select && doc) {
+                        select.value = doc.pastaId || 'root';
+                    }
+                    modal.classList.remove('hidden');
+                }
             }
+        });
+    }
+    
+    // Modal: Nova Pasta
+    const btnNovaPasta = document.getElementById('biblioteca-btn-nova-pasta');
+    if (btnNovaPasta) {
+        btnNovaPasta.addEventListener('click', () => {
+            const modal = document.getElementById('modal-nova-pasta');
+            if (modal) {
+                atualizarSeletorPastas();
+                document.getElementById('pasta-nome').value = '';
+                document.getElementById('pasta-pai').value = pastaAtualId || 'root';
+                modal.classList.remove('hidden');
+            }
+        });
+    }
+    
+    const formPasta = document.getElementById('form-pasta');
+    if (formPasta) {
+        formPasta.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nome = document.getElementById('pasta-nome').value.trim();
+            if (!nome) {
+                alert('Nome da pasta é obrigatório.');
+                return;
+            }
+            const pastaIdPai = document.getElementById('pasta-pai').value;
+            const pastaIdPaiValue = pastaIdPai === 'root' ? null : pastaIdPai;
+            await criarPasta(nome, pastaIdPaiValue);
+            document.getElementById('modal-nova-pasta').classList.add('hidden');
+            formPasta.reset();
+        });
+    }
+    
+    const btnCancelarPasta = document.getElementById('btn-cancelar-pasta');
+    if (btnCancelarPasta) {
+        btnCancelarPasta.addEventListener('click', () => {
+            document.getElementById('modal-nova-pasta').classList.add('hidden');
+            document.getElementById('form-pasta').reset();
+        });
+    }
+    
+    // Modal: Mover Documento
+    const btnCancelarMover = document.getElementById('btn-cancelar-mover-documento');
+    if (btnCancelarMover) {
+        btnCancelarMover.addEventListener('click', () => {
+            document.getElementById('modal-editar-pasta-documento').classList.add('hidden');
+        });
+    }
+    
+    const btnConfirmarMover = document.getElementById('btn-confirmar-mover-documento');
+    if (btnConfirmarMover) {
+        btnConfirmarMover.addEventListener('click', async () => {
+            const modal = document.getElementById('modal-editar-pasta-documento');
+            if (!modal) return;
+            const documentId = modal.dataset.documentId;
+            if (!documentId) return;
+            const select = document.getElementById('documento-pasta-select');
+            const pastaId = select ? select.value : 'root';
+            await moverDocumentoParaPasta(documentId, pastaId);
+            modal.classList.add('hidden');
+            delete modal.dataset.documentId;
         });
     }
     
