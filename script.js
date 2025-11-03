@@ -1954,6 +1954,11 @@ function subscribeToTipTapFolders() {
         tiptapFoldersList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         // Atualizar seletor de pastas se existir
         atualizarSeletorPastas();
+        // Atualizar renderização da biblioteca se estiver aberta
+        const bibliotecaView = document.getElementById('view-biblioteca-documentos');
+        if (bibliotecaView && !bibliotecaView.classList.contains('hidden')) {
+            renderizarBibliotecaDocumentos();
+        }
     }, (err) => {
         console.error('Erro no listener de pastas:', err);
     });
@@ -2142,39 +2147,144 @@ function renderizarBibliotecaDocumentos() {
         return pastaIdDoc === pastaIdAtual;
     });
     
-    // Filtra por termo de busca
+    // Filtra por termo de busca (apenas documentos, não pastas)
     if (termo) {
         docs = docs.filter(d => (d.titulo || '').toLowerCase().includes(termo));
     }
     
     docs.sort((a, b) => (b.atualizadoEm?.seconds || 0) - (a.atualizadoEm?.seconds || 0));
     
-    // Filtra pastas na pasta atual
+    // Filtra pastas na pasta atual (pastas não são afetadas pela busca)
     const pastas = tiptapFoldersList.filter(p => {
         const pastaIdPai = p.pastaId || null;
         const pastaIdAtual = pastaAtualId || null;
         return pastaIdPai === pastaIdAtual;
     });
     
+    // Limpa a lista
     lista.innerHTML = '';
+    
+    // Verifica se há itens para exibir
+    if (docs.length === 0 && pastas.length === 0) {
+        lista.innerHTML = '<div class="col-span-full text-center text-gray-500 py-8">Nenhum item encontrado.</div>';
+        return;
+    }
+    
+    // Configura zona de drop para raiz (apenas quando não estiver na raiz)
+    const dropzoneRaiz = document.getElementById('biblioteca-dropzone-raiz');
+    if (dropzoneRaiz) {
+        // Remove listeners anteriores para evitar duplicação
+        const newDropzoneRaiz = dropzoneRaiz.cloneNode(true);
+        dropzoneRaiz.parentNode.replaceChild(newDropzoneRaiz, dropzoneRaiz);
+        
+        if (pastaAtualId) {
+            newDropzoneRaiz.classList.remove('hidden');
+            
+            // Adiciona event listeners para drag and drop na zona de raiz
+            newDropzoneRaiz.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.dataTransfer.types.includes('application/document-id')) {
+                    newDropzoneRaiz.classList.add('ring-4', 'ring-indigo-400', 'ring-offset-2', 'border-indigo-500');
+                }
+            });
+            
+            newDropzoneRaiz.addEventListener('dragenter', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.dataTransfer.types.includes('application/document-id')) {
+                    newDropzoneRaiz.classList.add('ring-4', 'ring-indigo-400', 'ring-offset-2', 'border-indigo-500');
+                }
+            });
+            
+            newDropzoneRaiz.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                newDropzoneRaiz.classList.remove('ring-4', 'ring-indigo-400', 'ring-offset-2', 'border-indigo-500');
+            });
+            
+            newDropzoneRaiz.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                newDropzoneRaiz.classList.remove('ring-4', 'ring-indigo-400', 'ring-offset-2', 'border-indigo-500');
+                
+                const documentId = e.dataTransfer.getData('application/document-id');
+                if (!documentId) return;
+                
+                // Verifica se o documento não está já na raiz
+                const doc = tiptapDocumentsList.find(d => d.id === documentId);
+                if (doc && !doc.pastaId) {
+                    return; // Já está na raiz
+                }
+                
+                // Move o documento para a raiz
+                try {
+                    await moverDocumentoParaPasta(documentId, 'root');
+                } catch (error) {
+                    console.error('Erro ao mover documento para raiz:', error);
+                    alert('Erro ao mover documento para a raiz.');
+                }
+            });
+        } else {
+            newDropzoneRaiz.classList.add('hidden');
+        }
+    }
     
     // Renderiza pastas primeiro
     pastas.forEach(p => {
+        // Conta documentos dentro desta pasta
+        const docsNaPasta = tiptapDocumentsList.filter(d => d.pastaId === p.id).length;
+        
+        // Data de criação
+        const criado = p.criadoEm?.toDate ? p.criadoEm.toDate() : (p.criadoEm || null);
+        const criadoStr = criado ? new Date(criado).toLocaleDateString('pt-BR') : '';
+        
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl shadow-md border border-gray-100 p-4 flex flex-col cursor-pointer hover:shadow-lg transition';
+        card.className = 'bg-gradient-to-br from-indigo-50 to-blue-50 rounded-xl shadow-lg border-2 border-indigo-200 p-5 flex flex-col cursor-pointer hover:shadow-xl hover:border-indigo-400 hover:from-indigo-100 hover:to-blue-100 transition-all duration-200';
+        card.setAttribute('data-pasta-id', p.id);
+        card.setAttribute('data-pasta-dropzone', 'true');
         card.innerHTML = `
-            <div class="flex items-center gap-3">
-                <svg class="w-8 h-8 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
-                </svg>
-                <div class="flex-1">
-                    <h3 class="text-lg font-semibold text-gray-800">${escapeHtml(p.nome)}</h3>
+            <div class="flex items-start gap-4 mb-3">
+                <div class="flex-shrink-0 bg-indigo-100 rounded-lg p-3">
+                    <svg class="w-12 h-12 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                    </svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h3 class="text-xl font-bold text-gray-800 mb-1 truncate">${escapeHtml(p.nome)}</h3>
+                    <div class="flex items-center gap-3 text-xs text-gray-600">
+                        <span class="flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            ${docsNaPasta} documento${docsNaPasta !== 1 ? 's' : ''}
+                        </span>
+                        ${criadoStr ? `<span class="flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            ${criadoStr}
+                        </span>` : ''}
+                    </div>
                 </div>
             </div>
-            <div class="mt-3 flex flex-wrap gap-2">
-                <button class="px-3 py-1 bg-indigo-600 text-white rounded text-sm" data-action="abrir-pasta" data-id="${p.id}">Abrir</button>
-                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded text-sm" data-action="renomear-pasta" data-id="${p.id}">Renomear</button>
-                <button class="px-3 py-1 bg-red-600 text-white rounded text-sm" data-action="excluir-pasta" data-id="${p.id}">Excluir</button>
+            <div class="mt-3 pt-3 border-t border-indigo-200 flex flex-wrap gap-2">
+                <button class="flex-1 px-3 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition shadow-sm" data-action="abrir-pasta" data-id="${p.id}">
+                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                    </svg>
+                    Abrir
+                </button>
+                <button class="px-3 py-2 bg-white text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition border border-gray-200" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta">
+                    <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                </button>
+                <button class="px-3 py-2 bg-white text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 transition border border-red-200" data-action="excluir-pasta" data-id="${p.id}" title="Excluir pasta">
+                    <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                </button>
             </div>
         `;
         card.querySelector('[data-action="abrir-pasta"]').addEventListener('click', (e) => {
@@ -2194,24 +2304,72 @@ function renderizarBibliotecaDocumentos() {
             e.stopPropagation();
             excluirPasta(p.id);
         });
+        
+        // Event listeners para drag and drop
+        card.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.dataTransfer.types.includes('application/document-id')) {
+                card.classList.add('ring-4', 'ring-indigo-400', 'ring-offset-2');
+            }
+        });
+        
+        card.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.dataTransfer.types.includes('application/document-id')) {
+                card.classList.add('ring-4', 'ring-indigo-400', 'ring-offset-2');
+            }
+        });
+        
+        card.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            card.classList.remove('ring-4', 'ring-indigo-400', 'ring-offset-2');
+        });
+        
+        card.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            card.classList.remove('ring-4', 'ring-indigo-400', 'ring-offset-2');
+            
+            const documentId = e.dataTransfer.getData('application/document-id');
+            if (!documentId) return;
+            
+            // Verifica se o documento não está já nesta pasta
+            const doc = tiptapDocumentsList.find(d => d.id === documentId);
+            if (doc && doc.pastaId === p.id) {
+                return; // Já está na pasta
+            }
+            
+            // Move o documento para esta pasta
+            try {
+                await moverDocumentoParaPasta(documentId, p.id);
+            } catch (error) {
+                console.error('Erro ao mover documento:', error);
+            }
+        });
+        
         lista.appendChild(card);
     });
     
     // Renderiza documentos
-    if (docs.length === 0 && pastas.length === 0) {
-        lista.innerHTML = '<div class="col-span-full text-center text-gray-500 py-8">Nenhum item encontrado.</div>';
-        return;
-    }
-    
     docs.forEach(d => {
         const atualizado = d.atualizadoEm?.toDate ? d.atualizadoEm.toDate() : (d.atualizadoEm || null);
         const atualizadoStr = atualizado ? new Date(atualizado).toLocaleString() : '';
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl shadow-md border border-gray-100 p-4 flex flex-col';
+        card.className = 'bg-white rounded-xl shadow-md border border-gray-100 p-4 flex flex-col hover:shadow-lg transition-all cursor-move';
+        card.setAttribute('draggable', 'true');
+        card.setAttribute('data-document-id', d.id);
         card.innerHTML = `
             <div class="flex-1">
-                <h3 class="text-lg font-semibold text-gray-800 line-clamp-2">${escapeHtml(d.titulo || 'Sem Título')}</h3>
-                <p class="text-xs text-gray-500 mt-1">Atualizado: ${atualizadoStr}</p>
+                <div class="flex items-start gap-2 mb-2">
+                    <svg class="w-5 h-5 text-gray-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <h3 class="text-lg font-semibold text-gray-800 line-clamp-2 flex-1">${escapeHtml(d.titulo || 'Sem Título')}</h3>
+                </div>
+                <p class="text-xs text-gray-500 mt-1 ml-7">Atualizado: ${atualizadoStr}</p>
             </div>
             <div class="mt-3 flex flex-wrap gap-2">
                 <button class="px-3 py-1 bg-indigo-600 text-white rounded" data-action="editar" data-id="${d.id}">Editar</button>
@@ -2222,6 +2380,22 @@ function renderizarBibliotecaDocumentos() {
                 <button class="px-3 py-1 bg-red-600 text-white rounded" data-action="excluir" data-id="${d.id}">Excluir</button>
             </div>
         `;
+        
+        // Event listeners para drag and drop
+        card.addEventListener('dragstart', (e) => {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('application/document-id', d.id);
+            card.classList.add('opacity-50', 'cursor-grabbing');
+        });
+        
+        card.addEventListener('dragend', (e) => {
+            card.classList.remove('opacity-50', 'cursor-grabbing');
+            // Remove todos os highlights de pastas
+            document.querySelectorAll('[data-pasta-dropzone="true"]').forEach(pasta => {
+                pasta.classList.remove('ring-4', 'ring-indigo-400', 'ring-offset-2');
+            });
+        });
+        
         lista.appendChild(card);
     });
 }
@@ -3481,7 +3655,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     
-    // Modal: Nova Pasta
+    // Modal: Nova Pasta (Biblioteca)
     const btnNovaPasta = document.getElementById('biblioteca-btn-nova-pasta');
     if (btnNovaPasta) {
         btnNovaPasta.addEventListener('click', () => {
@@ -3490,6 +3664,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 atualizarSeletorPastas();
                 document.getElementById('pasta-nome').value = '';
                 document.getElementById('pasta-pai').value = pastaAtualId || 'root';
+                modal.classList.remove('hidden');
+            }
+        });
+    }
+    
+    // Modal: Nova Pasta (Editor)
+    const btnNovaPastaEditor = document.getElementById('editor-btn-nova-pasta');
+    if (btnNovaPastaEditor) {
+        btnNovaPastaEditor.addEventListener('click', () => {
+            const modal = document.getElementById('modal-nova-pasta');
+            if (modal) {
+                atualizarSeletorPastas();
+                document.getElementById('pasta-nome').value = '';
+                // Define a pasta pai como a pasta atualmente selecionada no editor
+                const pastaSelect = document.getElementById('document-pasta-select');
+                const pastaAtualEditor = pastaSelect ? pastaSelect.value : 'root';
+                document.getElementById('pasta-pai').value = pastaAtualEditor;
                 modal.classList.remove('hidden');
             }
         });
@@ -3509,6 +3700,23 @@ document.addEventListener('DOMContentLoaded', () => {
             await criarPasta(nome, pastaIdPaiValue);
             document.getElementById('modal-nova-pasta').classList.add('hidden');
             formPasta.reset();
+            
+            // Atualiza o seletor de pastas e opcionalmente seleciona a pasta recém-criada
+            atualizarSeletorPastas();
+            // Se estiver no editor, seleciona a pasta recém-criada automaticamente
+            const editorPastaSelect = document.getElementById('document-pasta-select');
+            if (editorPastaSelect) {
+                // Aguarda um pouco para garantir que a lista foi atualizada via listener
+                setTimeout(() => {
+                    const novaPasta = tiptapFoldersList.find(p => 
+                        p.nome === nome && 
+                        (p.pastaId === pastaIdPaiValue || (p.pastaId === null && pastaIdPaiValue === null))
+                    );
+                    if (novaPasta && editorPastaSelect) {
+                        editorPastaSelect.value = novaPasta.id;
+                    }
+                }, 500);
+            }
         });
     }
     

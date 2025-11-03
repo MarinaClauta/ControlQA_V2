@@ -61,6 +61,24 @@
             background-color: #4f46e5 !important; /* indigo-600 */
             color: white !important;
         }
+
+        /* Estilos para drag and drop */
+        [draggable="true"] {
+            cursor: move;
+        }
+
+        [draggable="true"]:hover {
+            cursor: grab;
+        }
+
+        [draggable="true"]:active {
+            cursor: grabbing;
+        }
+
+        /* Feedback visual para drop zone */
+        [data-pasta-dropzone="true"].ring-4 {
+            transform: scale(1.02);
+        }
     </style>
 </head>
 <body class="bg-gray-50 font-sans">
@@ -521,11 +539,19 @@
                         class="w-full border-none focus:ring-0 focus:outline-none placeholder-gray-400 text-gray-900"
                         style="font-size: 1.875rem; font-weight: 700;"
                     />
-                    <div class="mt-2">
-                        <label for="document-pasta-select" class="text-xs text-gray-500">Pasta:</label>
-                        <select id="document-pasta-select" class="text-sm border border-gray-300 rounded px-2 py-1 mt-1">
-                            <option value="root">Raiz</option>
-                        </select>
+                    <div class="mt-2 flex items-center gap-2">
+                        <div class="flex items-center gap-2">
+                            <label for="document-pasta-select" class="text-xs text-gray-500">Pasta:</label>
+                            <select id="document-pasta-select" class="text-sm border border-gray-300 rounded px-2 py-1 mt-1">
+                                <option value="root">Raiz</option>
+                            </select>
+                        </div>
+                        <button id="editor-btn-nova-pasta" class="text-xs px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 transition" title="Criar nova pasta">
+                            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            Nova Pasta
+                        </button>
                     </div>
                 </div>
 
@@ -573,6 +599,13 @@
             <!-- Breadcrumb de navegação -->
             <div id="biblioteca-breadcrumb" class="mb-4 flex items-center gap-2 text-sm text-gray-600">
                 <button class="hover:text-indigo-600 font-medium" data-pasta-id="root">Raiz</button>
+            </div>
+            <!-- Zona de drop para raiz (quando não estiver na raiz) -->
+            <div id="biblioteca-dropzone-raiz" class="mb-4 p-4 border-2 border-dashed border-indigo-300 rounded-lg bg-indigo-50 text-center text-sm text-indigo-700 hidden" data-pasta-dropzone="true" data-pasta-id="root">
+                <svg class="w-8 h-8 mx-auto mb-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                </svg>
+                <p class="font-medium">Solte aqui para mover para a raiz</p>
             </div>
             <div id="biblioteca-lista" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <!-- Cards gerados via JS -->
