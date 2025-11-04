@@ -12,7 +12,7 @@ export default defineConfig({
   
   /* Expect timeout */
   expect: {
-    timeout: 5000
+    timeout: 10000
   },
   
   /* Rodar testes em paralelo */

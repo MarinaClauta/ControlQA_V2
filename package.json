@@ -4,6 +4,8 @@
   "description": "Sistema de Controle de Cenários de Teste",
   "type": "module",
   "scripts": {
+    "start": "npx http-server -p 5500 -o",
+    "dev": "npx http-server -p 5500 -o -c-1",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
