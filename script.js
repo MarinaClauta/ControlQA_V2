@@ -2135,12 +2135,25 @@ function renderizarBreadcrumb() {
     
     breadcrumbItems.forEach((item, index) => {
         const btn = document.createElement('button');
-        btn.className = index === breadcrumbItems.length - 1 
-            ? 'text-indigo-700 font-semibold' 
-            : 'hover:text-indigo-600 font-medium';
-        btn.textContent = item.nome;
+        if (item.id === 'root') {
+            // Botão Raiz com estilo especial
+            btn.className = index === breadcrumbItems.length - 1 
+                ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-100 text-indigo-700 font-semibold hover:bg-indigo-200 transition-all duration-200 shadow-sm' 
+                : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 font-medium hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200';
+            btn.innerHTML = `
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                </svg>
+                <span>${item.nome}</span>
+            `;
+        } else {
+            btn.className = index === breadcrumbItems.length - 1 
+                ? 'text-indigo-700 font-semibold' 
+                : 'hover:text-indigo-600 font-medium';
+            btn.textContent = item.nome;
+        }
         btn.dataset.pastaId = item.id === 'root' ? 'root' : item.id;
-        if (index < breadcrumbItems.length - 1) {
+        if (index < breadcrumbItems.length - 1 && item.id !== 'root') {
             btn.innerHTML += ' <span class="mx-1">/</span>';
         }
         btn.addEventListener('click', () => {
@@ -2560,15 +2573,30 @@ const setupActivityTracker = () => {
         }, { passive: true });
     });
 
-    // Verifica atividade a cada 5 minutos
+    // Verifica atividade a cada 1 minuto para logout automático
     if (keepAliveInterval) clearInterval(keepAliveInterval);
     keepAliveInterval = setInterval(async () => {
         if (!currentUser) return;
         
         const inactivityTime = Date.now() - lastActivity;
-        const INACTIVITY_THRESHOLD = 30 * 60 * 1000; // 30 minutos
+        const INACTIVITY_THRESHOLD = 20 * 60 * 1000; // 20 minutos
+        const KEEP_ALIVE_THRESHOLD = 30 * 60 * 1000; // 30 minutos (mantido para keep-alive)
         
-        if (inactivityTime < INACTIVITY_THRESHOLD) {
+        // Logout automático após 20 minutos de inatividade
+        if (inactivityTime >= INACTIVITY_THRESHOLD) {
+            console.log('Logout automático por inatividade (20 minutos)');
+            try {
+                await signOut(auth);
+                // Mostra mensagem ao usuário
+                alert('Sua sessão foi encerrada automaticamente por inatividade. Por favor, faça login novamente.');
+            } catch (e) {
+                console.error('Erro ao fazer logout automático:', e);
+            }
+            return;
+        }
+        
+        // Keep-alive se ainda estiver ativo (menos de 30 minutos)
+        if (inactivityTime < KEEP_ALIVE_THRESHOLD) {
             try {
                 // Mantém conexão ativa renovando token
                 await currentUser.getIdToken(true);
@@ -2584,7 +2612,7 @@ const setupActivityTracker = () => {
                 }
             }
         }
-    }, 5 * 60 * 1000); // Verifica a cada 5 minutos
+    }, 1 * 60 * 1000); // Verifica a cada 1 minuto
 };
 
 onAuthStateChanged(auth, async (user) => {
