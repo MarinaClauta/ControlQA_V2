@@ -7,6 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Sistema de Controle de Cenários de Teste (v2)</title>
+    <link rel="icon" type="image/svg+xml" href="2.svg">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         .h-screen-minus-header {
@@ -82,35 +83,87 @@
         [data-pasta-dropzone="true"].ring-4 {
             transform: scale(1.02);
         }
+
+        /* Responsividade - Menu Mobile */
+        #painel-sprints.mobile-open {
+            transform: translateX(0);
+        }
+
+        #painel-cenarios.mobile-open {
+            transform: translateX(0);
+        }
+
+        /* Ajustes para telas pequenas */
+        @media (max-width: 640px) {
+            .h-screen-minus-header {
+                height: calc(100vh - 4rem);
+            }
+        }
+
+        /* Melhorias de scroll para mobile */
+        @media (max-width: 1024px) {
+            #painel-sprints, #painel-cenarios {
+                -webkit-overflow-scrolling: touch;
+            }
+        }
     </style>
 </head>
 <body class="bg-gray-50 font-sans">
 
-    <header class="bg-indigo-700 text-white shadow-lg h-16 flex items-center px-6 fixed top-0 w-full z-40 hidden">
-        <h1 class="text-xl font-bold flex items-center">
-            <img src="2.svg" alt="Logo" class="w-6 h-6 mr-2">
-            Gerenciador de Cenários de Teste (v2)
+    <header class="bg-indigo-700 text-white shadow-lg h-16 flex items-center px-4 sm:px-6 fixed top-0 w-full z-40 hidden">
+        <button id="btn-mobile-menu" class="lg:hidden mr-3 p-2 rounded hover:bg-indigo-600 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+        </button>
+        <h1 class="text-lg sm:text-xl font-bold flex items-center flex-1 min-w-0">
+            <img src="2.svg" alt="Logo" class="w-5 h-5 sm:w-6 sm:h-6 mr-2 flex-shrink-0">
+            <span class="truncate hidden sm:inline">Gerenciador de Cenários de Teste (v2)</span>
+            <span class="truncate sm:hidden">Controle QA</span>
         </h1>
-            <div class="ml-auto flex items-center space-x-2">
-            <button id="btn-open-app" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500">App</button>
-            <button id="btn-open-dashboard" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500">Dashboard</button>
-            <button id="btn-open-biblioteca" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500">Biblioteca</button>
-            <button id="btn-open-settings" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500">Configurações</button>
-            <button id="btn-logout" class="px-3 py-1 rounded bg-red-600 hover:bg-red-500">Sair</button>
+        <div class="hidden lg:flex items-center space-x-2 ml-auto">
+            <button id="btn-open-app" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-sm">App</button>
+            <button id="btn-open-dashboard" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-sm">Dashboard</button>
+            <button id="btn-open-biblioteca" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-sm">Biblioteca</button>
+            <button id="btn-open-settings" class="px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-sm">Configurações</button>
+            <button id="btn-logout" class="px-3 py-1 rounded bg-red-600 hover:bg-red-500 text-sm">Sair</button>
+        </div>
+        <button id="btn-logout-mobile" class="lg:hidden ml-2 p-2 rounded hover:bg-indigo-600 transition" title="Sair">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+            </svg>
+        </button>
+        <!-- Menu Mobile -->
+        <div id="mobile-menu" class="lg:hidden fixed top-16 left-0 w-full bg-indigo-700 shadow-lg z-30 hidden">
+            <div class="flex flex-col">
+                <button id="btn-open-app-mobile" class="px-4 py-3 text-left hover:bg-indigo-600 transition border-b border-indigo-600">App</button>
+                <button id="btn-open-dashboard-mobile" class="px-4 py-3 text-left hover:bg-indigo-600 transition border-b border-indigo-600">Dashboard</button>
+                <button id="btn-open-biblioteca-mobile" class="px-4 py-3 text-left hover:bg-indigo-600 transition border-b border-indigo-600">Biblioteca</button>
+                <button id="btn-open-settings-mobile" class="px-4 py-3 text-left hover:bg-indigo-600 transition">Configurações</button>
+            </div>
         </div>
     </header>
 
     <main id="view-app" class="flex pt-16 h-screen-minus-header hidden">
+        <!-- Overlay para mobile -->
+        <div id="mobile-overlay" class="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-20 hidden"></div>
         
-        <div id="painel-sprints" class="w-72 bg-gradient-to-b from-indigo-50 to-white border-r border-indigo-100 p-5 overflow-y-auto flex-shrink-0 shadow-sm">
-            <div class="mb-6">
-                <h2 class="text-xl font-bold mb-1 text-indigo-800 flex items-center">
-                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+        <div id="painel-sprints" class="fixed lg:static inset-y-16 lg:inset-y-0 left-0 lg:left-auto w-72 bg-gradient-to-b from-indigo-50 to-white border-r border-indigo-100 p-4 sm:p-5 overflow-y-auto flex-shrink-0 shadow-lg lg:shadow-sm z-30 lg:z-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+            <div class="mb-6 flex justify-between items-center">
+                <div>
+                    <h2 class="text-xl font-bold mb-1 text-indigo-800 flex items-center">
+                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                        Sprints
+                    </h2>
+                    <p class="text-xs text-indigo-600">Gerencie suas sprints</p>
+                </div>
+                <button id="btn-fechar-sidebar-mobile" class="lg:hidden p-2 text-indigo-600 hover:bg-indigo-100 rounded transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
-                    Sprints
-                </h2>
-                <p class="text-xs text-indigo-600">Gerencie suas sprints</p>
+                </button>
             </div>
             <button id="btn-adicionar-sprint" 
                     class="w-full bg-gradient-to-r from-indigo-500 to-indigo-600 text-white py-3 rounded-xl hover:from-indigo-600 hover:to-indigo-700 transition-all duration-200 mb-6 flex items-center justify-center shadow-md hover:shadow-lg font-medium">
@@ -122,21 +175,22 @@
                 </ul>
         </div>
 
-        <div id="painel-tarefas" class="flex-1 p-8 overflow-y-auto bg-gradient-to-br from-gray-50 to-white">
-            <div class="flex justify-between items-center mb-8">
-                <div>
-                    <h2 id="titulo-sprint-selecionada" class="text-3xl font-bold text-gray-800 mb-1">Selecione uma Sprint para começar</h2>
+        <div id="painel-tarefas" class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto bg-gradient-to-br from-gray-50 to-white">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 sm:mb-8">
+                <div class="flex-1 min-w-0">
+                    <h2 id="titulo-sprint-selecionada" class="text-2xl sm:text-3xl font-bold text-gray-800 mb-1 break-words">Selecione uma Sprint para começar</h2>
                     <p class="text-sm text-gray-500">Gerencie tarefas e cenários de teste</p>
                 </div>
-                <div class="flex space-x-3 items-center">
+                <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
                     <button id="btn-excluir-sprint" 
-                            class="px-5 py-2.5 text-white bg-gradient-to-r from-red-500 to-red-600 rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center"
+                            class="w-full sm:w-auto px-4 sm:px-5 py-2.5 text-white bg-gradient-to-r from-red-500 to-red-600 rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center justify-center text-sm sm:text-base"
                             disabled>
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                        Excluir Sprint
+                        <span class="hidden sm:inline">Excluir Sprint</span>
+                        <span class="sm:hidden">Excluir</span>
                     </button>
                     <button id="btn-adicionar-tarefa" 
-                            class="px-5 py-2.5 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center"
+                            class="w-full sm:w-auto px-4 sm:px-5 py-2.5 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center justify-center text-sm sm:text-base"
                             disabled>
                         <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
                         Nova Tarefa
@@ -151,7 +205,7 @@
                     </svg>
                     Resumo de Status dos Cenários
                 </h3>
-                <div id="grafico-resumo" class="h-24 flex space-x-1 rounded-xl overflow-hidden border-2 border-gray-200 shadow-inner">
+                <div id="grafico-resumo" class="h-24 flex rounded-xl overflow-hidden border-2 border-gray-200 shadow-inner">
                     </div>
                 <div id="legenda-resumo" class="flex justify-between mt-4 text-sm font-semibold">
                     </div>
@@ -161,7 +215,7 @@
                 </div>
         </div>
 
-        <div id="painel-cenarios" class="w-96 bg-white border-l border-gray-200 shadow-2xl p-6 overflow-y-auto hidden">
+        <div id="painel-cenarios" class="fixed lg:static inset-y-16 lg:inset-y-0 right-0 lg:right-auto w-full sm:w-96 bg-white border-l border-gray-200 shadow-2xl p-4 sm:p-6 overflow-y-auto hidden z-30 lg:z-auto transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
             <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-200">
                 <div class="flex-1 min-w-0">
                     <h3 id="titulo-tarefa-selecionada" class="text-xl font-bold text-gray-800 truncate mb-1">Cenários da Tarefa</h3>
@@ -284,6 +338,61 @@
                     Resumo por Sprint
                 </h3>
                 <div id="db-sprints-list" class="space-y-4"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- View: Signup -->
+    <section id="view-signup" class="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center px-4 hidden">
+        <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+            <div class="hidden lg:block">
+                <div class="bg-white/60 backdrop-blur rounded-2xl shadow p-8">
+                    <div class="flex items-center mb-6">
+                        <img src="2.svg" alt="Logo" class="w-10 h-10 mr-3">
+                        <div>
+                            <div class="text-lg font-semibold text-indigo-700">Controle QA</div>
+                            <div class="text-sm text-gray-500">Crie sua conta para começar</div>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 leading-relaxed">Cadastre-se para gerenciar sprints, tarefas e cenários de teste. Veja métricas, exporte manuais e muito mais.</p>
+                </div>
+            </div>
+            <div>
+                <div class="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-1">Criar conta</h2>
+                    <p class="text-sm text-gray-500 mb-6">Preencha os campos abaixo</p>
+                    <form id="form-signup" class="space-y-4">
+                        <div>
+                            <label class="block text-sm text-gray-700" for="signup-email">Email</label>
+                            <input id="signup-email" type="email" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                            <div id="signup-email-error" class="hidden text-sm text-red-600 mt-1"></div>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-700" for="signup-password">Senha</label>
+                            <input id="signup-password" type="password" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-700" for="signup-password-confirm">Confirmar senha</label>
+                            <input id="signup-password-confirm" type="password" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                            <div id="signup-confirm-hint" class="hidden text-sm text-red-600 mt-1"></div>
+                        </div>
+                        <div id="signup-password-rules" class="text-sm bg-gray-50 border border-gray-200 rounded-lg p-3">
+                            <div class="font-medium text-gray-700 mb-1">A senha deve conter:</div>
+                            <ul class="space-y-1">
+                                <li id="rule-length" class="text-gray-600">Mínimo de 8 dígitos</li>
+                                <li id="rule-special" class="text-gray-600">Pelo menos 1 caractere especial</li>
+                                <li id="rule-number" class="text-gray-600">Pelo menos 1 número</li>
+                                <li id="rule-letter" class="text-gray-600">Pelo menos 1 letra</li>
+                            </ul>
+                        </div>
+                        <div id="signup-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded p-2"></div>
+                        <div id="signup-success" class="hidden text-sm text-green-700 bg-green-50 border border-green-200 rounded p-2"></div>
+                        <div class="flex space-x-2">
+                            <button id="btn-signup-create" type="submit" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Criar conta</button>
+                            <button id="btn-go-login" type="button" class="px-4 py-2.5 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200">Voltar ao login</button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </section>
@@ -522,6 +631,65 @@
                         <button id="btn-google" class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Entrar com Google</button>
                     </div>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- View: Recuperação de Senha -->
+    <section id="view-forgot-password" class="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center px-4 hidden">
+        <div class="w-full max-w-md">
+            <div class="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
+                <h2 class="text-2xl font-bold text-gray-800 mb-1">Recuperar senha</h2>
+                <p class="text-sm text-gray-500 mb-6">Digite seu email para receber um link de redefinição</p>
+                <form id="form-forgot-password" class="space-y-4">
+                    <div>
+                        <label class="block text-sm text-gray-700" for="forgot-email">Email</label>
+                        <input id="forgot-email" type="email" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                        <div id="forgot-email-error" class="hidden text-sm text-red-600 mt-1"></div>
+                    </div>
+                    <div id="forgot-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded p-2"></div>
+                    <div id="forgot-success" class="hidden text-sm text-green-700 bg-green-50 border border-green-200 rounded p-2"></div>
+                    <div class="flex space-x-2">
+                        <button id="btn-forgot-submit" type="submit" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed">Enviar link de recuperação</button>
+                        <button id="btn-forgot-back" type="button" class="px-4 py-2.5 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200">Voltar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- View: Redefinição de Senha (quando usuário clica no link do email) -->
+    <section id="view-reset-password" class="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center px-4 hidden">
+        <div class="w-full max-w-md">
+            <div class="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
+                <h2 class="text-2xl font-bold text-gray-800 mb-1">Redefinir senha</h2>
+                <p class="text-sm text-gray-500 mb-6">Digite sua nova senha</p>
+                <form id="form-reset-password" class="space-y-4">
+                    <div>
+                        <label class="block text-sm text-gray-700" for="reset-password">Nova senha</label>
+                        <input id="reset-password" type="password" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-700" for="reset-password-confirm">Confirmar nova senha</label>
+                        <input id="reset-password-confirm" type="password" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                        <div id="reset-confirm-hint" class="hidden text-sm text-red-600 mt-1"></div>
+                    </div>
+                    <div id="reset-password-rules" class="text-sm bg-gray-50 border border-gray-200 rounded-lg p-3">
+                        <div class="font-medium text-gray-700 mb-1">A senha deve conter:</div>
+                        <ul class="space-y-1">
+                            <li id="reset-rule-length" class="text-gray-600">Mínimo de 8 dígitos</li>
+                            <li id="reset-rule-special" class="text-gray-600">Pelo menos 1 caractere especial</li>
+                            <li id="reset-rule-number" class="text-gray-600">Pelo menos 1 número</li>
+                            <li id="reset-rule-letter" class="text-gray-600">Pelo menos 1 letra</li>
+                        </ul>
+                    </div>
+                    <div id="reset-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded p-2"></div>
+                    <div id="reset-success" class="hidden text-sm text-green-700 bg-green-50 border border-green-200 rounded p-2"></div>
+                    <div class="flex space-x-2">
+                        <button id="btn-reset-submit" type="submit" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Redefinir senha</button>
+                        <button id="btn-reset-back" type="button" class="px-4 py-2.5 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200">Cancelar</button>
+                    </div>
+                </form>
             </div>
         </div>
     </section>
@@ -861,9 +1029,21 @@
         </div>
     </div>
 
-    <!-- Toast UI Editor -->
+    <!-- Toast UI Editor (carregado apenas se necessário para compatibilidade) -->
     <link rel="stylesheet" href="https://uicdn.toast.com/editor/latest/toastui-editor.min.css" />
-    <script src="https://uicdn.toast.com/editor/latest/toastui-editor.min.js"></script>
+    <script>
+        // Previne erros do ToastUI Editor durante carregamento
+        window.addEventListener('error', function(e) {
+            const source = e.filename || e.target?.src || '';
+            if (source.includes('toastui-editor') || (e.message && e.message.includes('PluginKey'))) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.warn('ToastUI Editor teve um erro durante carregamento (pode ser ignorado se não estiver usando):', e.message);
+                return true;
+            }
+        }, true);
+    </script>
+    <script src="https://uicdn.toast.com/editor/latest/toastui-editor.min.js" onerror="console.warn('ToastUI Editor não pôde ser carregado, mas o TipTap Editor está disponível.')"></script>
     
     <!-- TipTap Editor -->
     <script type="module">

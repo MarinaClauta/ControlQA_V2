@@ -40,6 +40,8 @@ import {
     createUserWithEmailAndPassword,
     GoogleAuthProvider,
     signInWithPopup,
+    fetchSignInMethodsForEmail,
+    linkWithCredential,
     signOut,
     setPersistence,
     browserLocalPersistence,
@@ -47,7 +49,10 @@ import {
     updateEmail,
     updatePassword,
     EmailAuthProvider,
-    reauthenticateWithCredential
+    reauthenticateWithCredential,
+    sendPasswordResetEmail,
+    confirmPasswordReset,
+    verifyPasswordResetCode
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // Inicializa o Firebase
@@ -450,13 +455,18 @@ const renderizarGraficoResumo = (resumo) => {
         const percent = resumo.percents[status];
         const count = resumo.counts[status];
 
-        const bar = document.createElement('div');
-        bar.className = `${map.color} h-full transition-all duration-500 ease-out flex items-center justify-center text-xs text-white font-bold`;
-        bar.style.width = `${percent}%`;
-        
-        if (percent > 5) { bar.textContent = `${count}`; }
+        // Só adicionar barra se a porcentagem for maior que 0
+        if (percent > 0) {
+            const bar = document.createElement('div');
+            bar.className = `${map.color} h-full transition-all duration-500 ease-out flex items-center justify-center text-xs text-white font-bold`;
+            bar.style.width = `${percent}%`;
+            bar.style.minWidth = '0';
+            bar.style.flexShrink = '0';
+            
+            if (percent > 5) { bar.textContent = `${count}`; }
 
-        graficoDiv.appendChild(bar);
+            graficoDiv.appendChild(bar);
+        }
         
         legendaDiv.innerHTML += `
             <div class="flex items-center">
@@ -617,21 +627,18 @@ const renderizarTarefas = () => {
                     <span class="font-bold text-gray-600">${resumoTarefa.counts['Pendente']}</span>
                 </div>
             </div>
-            <div class="flex space-x-2 pt-4 border-t border-gray-100">
-                <button class="flex-1 text-center text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-medium text-sm py-2 rounded-lg transition" data-tarefa-id="${tarefa.id}">
-                    Ver Cenários →
-                </button>
-                <button class="px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 text-xs font-medium shadow-md hover:shadow-lg transition-all" data-export-azure-tarefa-id="${tarefa.id}" title="Exportar para Azure DevOps">
+            <div class="flex items-center gap-2 pt-4 border-t border-gray-100">
+                <button class="px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 text-xs font-medium shadow-md hover:shadow-lg transition-all flex items-center justify-center" data-export-azure-tarefa-id="${tarefa.id}" title="Exportar para Azure DevOps">
                     <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                     Azure
                 </button>
-                <button class="px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 text-xs font-medium shadow-md hover:shadow-lg transition-all" data-export-tarefa-id="${tarefa.id}" title="Exportar Cenários">
+                <button class="px-3 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 text-xs font-medium shadow-md hover:shadow-lg transition-all flex items-center justify-center" data-export-tarefa-id="${tarefa.id}" title="Exportar Cenários">
                     <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                     Exportar
                 </button>
             </div>
         `;
-        card.querySelector('[data-tarefa-id]').addEventListener('click', () => selecionarTarefa(tarefa.id, tarefa.titulo));
+        card.addEventListener('click', () => selecionarTarefa(tarefa.id, tarefa.titulo));
         card.querySelector('[data-export-tarefa-id]').addEventListener('click', (e) => {
             e.stopPropagation();
             exportarTarefa(sprintSelecionadaId, tarefa.id);
@@ -1879,6 +1886,9 @@ const mostrarView = (view) => {
     const app = document.getElementById('view-app');
     const dash = document.getElementById('view-dashboard');
     const login = document.getElementById('view-login');
+    const signup = document.getElementById('view-signup');
+    const forgot = document.getElementById('view-forgot-password');
+    const reset = document.getElementById('view-reset-password');
     const editarCenario = document.getElementById('view-editar-cenario');
     const editorView = document.getElementById('view-editor-documentos');
     const bibliotecaView = document.getElementById('view-biblioteca-documentos');
@@ -1886,14 +1896,21 @@ const mostrarView = (view) => {
     if (!app || !dash || !login) return;
     const isAuthed = !!currentUser;
     if (!isAuthed) {
-        // Sem autenticação, só login visível
+        // Sem autenticação, ocultar views autenticadas
         app.classList.add('hidden');
         dash.classList.add('hidden');
         if (editarCenario) editarCenario.classList.add('hidden');
         if (editorView) editorView.classList.add('hidden');
         if (bibliotecaView) bibliotecaView.classList.add('hidden');
-        login.classList.remove('hidden');
         if (header) header.classList.add('hidden');
+        // Não alterar views de auth (login, signup, forgot, reset) aqui
+        // Elas são controladas por seus próprios handlers
+        if (view === 'login') {
+            if (signup) signup.classList.add('hidden');
+            if (forgot) forgot.classList.add('hidden');
+            if (reset) reset.classList.add('hidden');
+            login.classList.remove('hidden');
+        }
         return;
     }
     // Autenticado: mostra header e a view solicitada
@@ -2582,7 +2599,13 @@ onAuthStateChanged(auth, async (user) => {
             clearInterval(keepAliveInterval);
             keepAliveInterval = null;
         }
-        mostrarView('login');
+        // Não mostrar login se estiver na tela de reset de senha
+        const urlParams = new URLSearchParams(window.location.search);
+        const actionCode = urlParams.get('oobCode');
+        const mode = urlParams.get('mode');
+        if (!(actionCode && mode === 'resetPassword')) {
+            mostrarView('login');
+        }
         estado = [];
         renderizarUI();
         return;
@@ -2603,20 +2626,34 @@ onAuthStateChanged(auth, async (user) => {
 const selecionarSprint = (sprintId) => {
     sprintSelecionadaId = sprintId;
     tarefaSelecionadaId = null; 
-    fecharPainelCenarios(); 
+    fecharPainelCenarios();
+    // Em mobile, fechar sidebar após selecionar
+    if (window.innerWidth < 1024 && window.fecharSidebarMobile) {
+        window.fecharSidebarMobile();
+    }
     renderizarUI();
 };
 
 const selecionarTarefa = (tarefaId, titulo) => {
     tarefaSelecionadaId = tarefaId;
     document.getElementById('titulo-tarefa-selecionada').textContent = titulo;
-    document.getElementById('painel-cenarios').classList.remove('hidden');
+    const painelCenarios = document.getElementById('painel-cenarios');
+    painelCenarios.classList.remove('hidden');
+    // Em mobile, abrir como overlay
+    if (window.innerWidth < 1024 && window.abrirPainelCenariosMobile) {
+        window.abrirPainelCenariosMobile();
+    }
     renderizarCenarios();
 };
 
 const fecharPainelCenarios = () => {
     tarefaSelecionadaId = null;
-    document.getElementById('painel-cenarios').classList.add('hidden');
+    const painelCenarios = document.getElementById('painel-cenarios');
+    painelCenarios.classList.add('hidden');
+    // Em mobile, fechar overlay
+    if (window.fecharPainelCenariosMobile) {
+        window.fecharPainelCenariosMobile();
+    }
 };
 
 const abrirModalCenario = (cenarioId = null) => {
@@ -3583,12 +3620,158 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-cancelar-tarefa').addEventListener('click', fecharModalTarefa);
 
     // 16. Navegação App / Dashboard / Editor
-    document.getElementById('btn-open-dashboard').addEventListener('click', () => mostrarView('dashboard'));
-    document.getElementById('btn-open-app').addEventListener('click', () => mostrarView('app'));
+    document.getElementById('btn-open-dashboard').addEventListener('click', () => {
+        mostrarView('dashboard');
+        fecharMenuMobile();
+    });
+    document.getElementById('btn-open-app').addEventListener('click', () => {
+        mostrarView('app');
+        fecharMenuMobile();
+    });
     const btnOpenBiblioteca = document.getElementById('btn-open-biblioteca');
     if (btnOpenBiblioteca) {
-        btnOpenBiblioteca.addEventListener('click', () => mostrarView('biblioteca'));
+        btnOpenBiblioteca.addEventListener('click', () => {
+            mostrarView('biblioteca');
+            fecharMenuMobile();
+        });
     }
+    
+    // 16.1. Navegação Mobile
+    const btnMobileMenu = document.getElementById('btn-mobile-menu');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const mobileOverlay = document.getElementById('mobile-overlay');
+    const painelSprints = document.getElementById('painel-sprints');
+    const painelCenarios = document.getElementById('painel-cenarios');
+    
+    const abrirMenuMobile = () => {
+        mobileMenu.classList.remove('hidden');
+    };
+    
+    const fecharMenuMobile = () => {
+        mobileMenu.classList.add('hidden');
+        if (mobileOverlay) mobileOverlay.classList.add('hidden');
+    };
+    
+    const abrirSidebarMobile = () => {
+        if (painelSprints) {
+            painelSprints.classList.add('mobile-open');
+            if (mobileOverlay) mobileOverlay.classList.remove('hidden');
+        }
+    };
+    
+    const fecharSidebarMobile = () => {
+        if (painelSprints) {
+            painelSprints.classList.remove('mobile-open');
+            if (mobileOverlay) mobileOverlay.classList.add('hidden');
+        }
+    };
+    
+    const abrirPainelCenariosMobile = () => {
+        if (painelCenarios) {
+            painelCenarios.classList.add('mobile-open');
+            if (mobileOverlay) mobileOverlay.classList.remove('hidden');
+        }
+    };
+    
+    const fecharPainelCenariosMobile = () => {
+        if (painelCenarios) {
+            painelCenarios.classList.remove('mobile-open');
+            if (mobileOverlay) mobileOverlay.classList.add('hidden');
+        }
+    };
+    
+    // O handler do menu hambúrguer será definido mais abaixo com lógica condicional
+    
+    // Botões mobile do menu
+    const btnOpenAppMobile = document.getElementById('btn-open-app-mobile');
+    const btnOpenDashboardMobile = document.getElementById('btn-open-dashboard-mobile');
+    const btnOpenBibliotecaMobile = document.getElementById('btn-open-biblioteca-mobile');
+    const btnOpenSettingsMobile = document.getElementById('btn-open-settings-mobile');
+    const btnLogoutMobile = document.getElementById('btn-logout-mobile');
+    
+    if (btnOpenAppMobile) {
+        btnOpenAppMobile.addEventListener('click', () => {
+            mostrarView('app');
+            fecharMenuMobile();
+        });
+    }
+    
+    if (btnOpenDashboardMobile) {
+        btnOpenDashboardMobile.addEventListener('click', () => {
+            mostrarView('dashboard');
+            fecharMenuMobile();
+        });
+    }
+    
+    if (btnOpenBibliotecaMobile) {
+        btnOpenBibliotecaMobile.addEventListener('click', () => {
+            mostrarView('biblioteca');
+            fecharMenuMobile();
+        });
+    }
+    
+    if (btnOpenSettingsMobile) {
+        btnOpenSettingsMobile.addEventListener('click', () => {
+            mostrarView('settings');
+            fecharMenuMobile();
+        });
+    }
+    
+    if (btnLogoutMobile) {
+        btnLogoutMobile.addEventListener('click', async () => {
+            await signOut(auth);
+        });
+    }
+    
+    // Fechar menus ao clicar no overlay
+    if (mobileOverlay) {
+        mobileOverlay.addEventListener('click', () => {
+            fecharMenuMobile();
+            fecharSidebarMobile();
+            fecharPainelCenariosMobile();
+        });
+    }
+    
+    // Botão para fechar sidebar mobile
+    const btnFecharSidebarMobile = document.getElementById('btn-fechar-sidebar-mobile');
+    if (btnFecharSidebarMobile) {
+        btnFecharSidebarMobile.addEventListener('click', fecharSidebarMobile);
+    }
+    
+    // Botão no header para abrir sidebar em mobile
+    // Quando estiver na view-app, o menu hambúrguer abre a sidebar de sprints
+    if (btnMobileMenu) {
+        // Remover listener anterior se existir
+        const newBtnMobileMenu = btnMobileMenu.cloneNode(true);
+        btnMobileMenu.parentNode.replaceChild(newBtnMobileMenu, btnMobileMenu);
+        
+        newBtnMobileMenu.addEventListener('click', (e) => {
+            const viewApp = document.getElementById('view-app');
+            if (viewApp && !viewApp.classList.contains('hidden')) {
+                // Na view-app, abrir/fechar sidebar de sprints
+                e.preventDefault();
+                e.stopPropagation();
+                if (painelSprints && painelSprints.classList.contains('mobile-open')) {
+                    fecharSidebarMobile();
+                } else {
+                    abrirSidebarMobile();
+                }
+            } else {
+                // Fora da view-app, abrir/fechar menu mobile
+                if (mobileMenu && mobileMenu.classList.contains('hidden')) {
+                    abrirMenuMobile();
+                } else {
+                    fecharMenuMobile();
+                }
+            }
+        });
+    }
+    
+    // Exportar funções para uso global
+    window.abrirSidebarMobile = abrirSidebarMobile;
+    window.fecharSidebarMobile = fecharSidebarMobile;
+    window.abrirPainelCenariosMobile = abrirPainelCenariosMobile;
+    window.fecharPainelCenariosMobile = fecharPainelCenariosMobile;
     
     // 17. Editor TipTap - Event Listeners
     document.getElementById('save-document-btn').addEventListener('click', async () => {
@@ -4447,7 +4630,15 @@ const abrirModalDocumentoBibliotecaOld = async (documentoId, bibliotecaId) => {
     }
     
     // Verificar se Toast UI Editor está disponível
-    if (typeof toastui === 'undefined' || !toastui.Editor) {
+    let ToastUIEditor = null;
+    if (typeof toastui !== 'undefined' && toastui.Editor) {
+        ToastUIEditor = toastui.Editor;
+    } else if (typeof window.toastui !== 'undefined' && window.toastui.Editor) {
+        ToastUIEditor = window.toastui.Editor;
+    } else if (typeof Editor !== 'undefined') {
+        // Tenta o namespace global direto
+        ToastUIEditor = Editor;
+    } else {
         alert('Editor Markdown não está disponível. Por favor, recarregue a página.');
         console.error('Toast UI Editor não está carregado');
         return;
@@ -4498,21 +4689,27 @@ const abrirModalDocumentoBibliotecaOld = async (documentoId, bibliotecaId) => {
             const editorElement = document.createElement('div');
             container.appendChild(editorElement);
             
-            documentoEditor = new toastui.Editor({
-                el: editorElement,
-                height: '400px',
-                initialEditType: 'markdown',
-                previewStyle: 'vertical',
-                placeholder: 'Digite o conteúdo do documento em Markdown...',
-                toolbarItems: [
-                    ['heading', 'bold', 'italic', 'strikethrough'],
-                    ['hr', 'quote'],
-                    ['ul', 'ol', 'task', 'indent', 'outdent'],
-                    ['table', 'image', 'link'],
-                    ['code', 'codeblock']
-                ],
-                initialValue: conteudo
-            });
+            try {
+                documentoEditor = new ToastUIEditor({
+                    el: editorElement,
+                    height: '400px',
+                    initialEditType: 'markdown',
+                    previewStyle: 'vertical',
+                    placeholder: 'Digite o conteúdo do documento em Markdown...',
+                    toolbarItems: [
+                        ['heading', 'bold', 'italic', 'strikethrough'],
+                        ['hr', 'quote'],
+                        ['ul', 'ol', 'task', 'indent', 'outdent'],
+                        ['table', 'image', 'link'],
+                        ['code', 'codeblock']
+                    ],
+                    initialValue: conteudo
+                });
+            } catch (editorError) {
+                console.error('Erro ao inicializar ToastUI Editor:', editorError);
+                alert('Erro ao inicializar o editor. Por favor, tente novamente.');
+                return;
+            }
         } else {
             // Novo documento
             const tituloEl = document.getElementById('modal-documento-titulo');
@@ -4527,21 +4724,27 @@ const abrirModalDocumentoBibliotecaOld = async (documentoId, bibliotecaId) => {
             const editorElement = document.createElement('div');
             container.appendChild(editorElement);
             
-            documentoEditor = new toastui.Editor({
-                el: editorElement,
-                height: '400px',
-                initialEditType: 'markdown',
-                previewStyle: 'vertical',
-                placeholder: 'Digite o conteúdo do documento em Markdown...',
-                toolbarItems: [
-                    ['heading', 'bold', 'italic', 'strikethrough'],
-                    ['hr', 'quote'],
-                    ['ul', 'ol', 'task', 'indent', 'outdent'],
-                    ['table', 'image', 'link'],
-                    ['code', 'codeblock']
-                ],
-                initialValue: ''
-            });
+            try {
+                documentoEditor = new ToastUIEditor({
+                    el: editorElement,
+                    height: '400px',
+                    initialEditType: 'markdown',
+                    previewStyle: 'vertical',
+                    placeholder: 'Digite o conteúdo do documento em Markdown...',
+                    toolbarItems: [
+                        ['heading', 'bold', 'italic', 'strikethrough'],
+                        ['hr', 'quote'],
+                        ['ul', 'ol', 'task', 'indent', 'outdent'],
+                        ['table', 'image', 'link'],
+                        ['code', 'codeblock']
+                    ],
+                    initialValue: ''
+                });
+            } catch (editorError) {
+                console.error('Erro ao inicializar ToastUI Editor:', editorError);
+                alert('Erro ao inicializar o editor. Por favor, tente novamente.');
+                return;
+            }
         }
         
         // Armazena bibliotecaId para uso no salvar
@@ -4930,7 +5133,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (code.includes('auth/invalid-email')) msg = 'Email inválido.';
             else if (code.includes('auth/user-disabled')) msg = 'Usuário desativado.';
             else if (code.includes('auth/user-not-found')) msg = 'Usuário não encontrado.';
-            else if (code.includes('auth/wrong-password')) msg = 'Senha incorreta.';
+            else if (code.includes('auth/wrong-password') || code.includes('auth/invalid-credential')) {
+                msg = 'Email ou senha incorretos. Verifique suas credenciais.';
+            }
             else if (code.includes('auth/too-many-requests')) msg = 'Muitas tentativas. Tente novamente mais tarde.';
             else if (code.includes('auth/network-request-failed')) msg = 'Falha de rede. Verifique sua conexão.';
             else if (code.includes('auth/unauthorized-domain')) msg = 'Domínio não autorizado no Firebase (adicione localhost nas configurações).';
@@ -4940,32 +5145,497 @@ document.addEventListener('DOMContentLoaded', () => {
         btnLogin.disabled = false; btnSignup.disabled = false;
         btnLogin.textContent = 'Entrar';
     });
-    document.getElementById('btn-signup').addEventListener('click', async () => {
-        const email = document.getElementById('login-email').value.trim();
-        const pw = document.getElementById('login-password').value;
-        const errBox = document.getElementById('login-error');
-        const btnSignup = document.getElementById('btn-signup');
-        btnSignup.disabled = true; btnSignup.textContent = 'Criando...';
+    document.getElementById('btn-signup').addEventListener('click', () => {
+        const viewLogin = document.getElementById('view-login');
+        const viewSignup = document.getElementById('view-signup');
+        if (viewLogin) viewLogin.classList.add('hidden');
+        if (viewSignup) viewSignup.classList.remove('hidden');
+        // Pré-preencher email, se já digitado
+        const email = document.getElementById('login-email')?.value?.trim() || '';
+        const signupEmail = document.getElementById('signup-email');
+        if (signupEmail && email) signupEmail.value = email;
+    });
+
+    // ===== Recuperação de Senha =====
+    document.getElementById('btn-forgot').addEventListener('click', () => {
+        const viewLogin = document.getElementById('view-login');
+        const viewForgot = document.getElementById('view-forgot-password');
+        if (viewLogin) viewLogin.classList.add('hidden');
+        if (viewForgot) viewForgot.classList.remove('hidden');
+        // Limpar campo de email ao abrir view
+        const forgotEmail = document.getElementById('forgot-email');
+        if (forgotEmail) forgotEmail.value = '';
+        // Limpar mensagens
+        const errBox = document.getElementById('forgot-error');
+        const okBox = document.getElementById('forgot-success');
+        const emailErr = document.getElementById('forgot-email-error');
+        if (errBox) errBox.classList.add('hidden');
+        if (okBox) okBox.classList.add('hidden');
+        if (emailErr) emailErr.classList.add('hidden');
+    });
+
+    document.getElementById('btn-forgot-back').addEventListener('click', () => {
+        const viewLogin = document.getElementById('view-login');
+        const viewForgot = document.getElementById('view-forgot-password');
+        if (viewForgot) viewForgot.classList.add('hidden');
+        if (viewLogin) viewLogin.classList.remove('hidden');
+    });
+
+    const formForgotPassword = document.getElementById('form-forgot-password');
+    if (formForgotPassword) formForgotPassword.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('forgot-email').value.trim();
+        const errBox = document.getElementById('forgot-error');
+        const okBox = document.getElementById('forgot-success');
+        const emailErr = document.getElementById('forgot-email-error');
+        const btn = document.getElementById('btn-forgot-submit');
+        
+        if (errBox) errBox.classList.add('hidden');
+        if (okBox) okBox.classList.add('hidden');
+        if (emailErr) emailErr.classList.add('hidden');
+
+        if (!validarFormatoEmail(email)) {
+            if (emailErr) {
+                emailErr.textContent = 'Email inválido. Por favor, verifique o formato.';
+                emailErr.classList.remove('hidden');
+            }
+            return;
+        }
+
+        if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+        try {
+            // Firebase valida se o email existe ao tentar enviar
+            await sendPasswordResetEmail(auth, email);
+            if (okBox) {
+                okBox.textContent = 'Um link para redefinição de senha foi enviado para o seu email. Verifique sua caixa de entrada.';
+                okBox.classList.remove('hidden');
+            }
+            // Limpar campo após sucesso
+            const forgotEmailInput = document.getElementById('forgot-email');
+            if (forgotEmailInput) forgotEmailInput.value = '';
+        } catch (error) {
+            console.error('Erro ao enviar email de recuperação:', error);
+            const code = (error && error.code) ? String(error.code) : '';
+            let msg = 'Erro ao enviar email de recuperação. Tente novamente.';
+            if (code.includes('auth/user-not-found')) {
+                msg = 'E-mail não encontrado. Verifique o endereço informado.';
+            } else if (code.includes('auth/invalid-email')) {
+                msg = 'Email inválido.';
+            } else if (code.includes('auth/too-many-requests')) {
+                msg = 'Muitas tentativas. Tente novamente mais tarde.';
+            } else if (code.includes('auth/network-request-failed')) {
+                msg = 'Falha de rede. Verifique sua conexão.';
+            }
+            if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
+        }
+        if (btn) { btn.disabled = false; btn.textContent = 'Enviar link de recuperação'; }
+    });
+
+    // ===== Redefinição de Senha (quando usuário clica no link do email) =====
+    // Verificar se há código de redefinição na URL ao carregar a página
+    (() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const actionCode = urlParams.get('oobCode');
+        const mode = urlParams.get('mode');
+        
+        if (actionCode && mode === 'resetPassword') {
+            // Mostrar view de redefinição
+            const viewReset = document.getElementById('view-reset-password');
+            const viewLogin = document.getElementById('view-login');
+            const viewSignup = document.getElementById('view-signup');
+            const viewForgot = document.getElementById('view-forgot-password');
+            if (viewReset) viewReset.classList.remove('hidden');
+            if (viewLogin) viewLogin.classList.add('hidden');
+            if (viewSignup) viewSignup.classList.add('hidden');
+            if (viewForgot) viewForgot.classList.add('hidden');
+            
+            // Validar código
+            verifyPasswordResetCode(auth, actionCode).then(() => {
+                // Código válido, usuário pode redefinir senha
+                window.resetPasswordCode = actionCode;
+            }).catch((error) => {
+                console.error('Erro ao verificar código de redefinição:', error);
+                const resetErr = document.getElementById('reset-error');
+                if (resetErr) {
+                    resetErr.textContent = 'Link inválido ou expirado. Solicite um novo link de recuperação.';
+                    resetErr.classList.remove('hidden');
+                }
+            });
+        }
+    })();
+
+    // Função para validar senha na view de redefinição
+    const atualizarRegrasResetSenha = () => {
+        const pw = document.getElementById('reset-password')?.value || '';
+        const confirm = document.getElementById('reset-password-confirm')?.value || '';
+        const ruleLen = document.getElementById('reset-rule-length');
+        const ruleSpec = document.getElementById('reset-rule-special');
+        const ruleNum = document.getElementById('reset-rule-number');
+        const ruleLet = document.getElementById('reset-rule-letter');
+        const confirmHint = document.getElementById('reset-confirm-hint');
+        const btn = document.getElementById('btn-reset-submit');
+
+        const setClass = (el, ok) => {
+            if (!el) return;
+            el.classList.toggle('text-green-600', ok);
+            el.classList.toggle('text-gray-600', !ok);
+        };
+        setClass(ruleLen, pw.length >= 8);
+        setClass(ruleSpec, /[^A-Za-z0-9]/.test(pw));
+        setClass(ruleNum, /\d/.test(pw));
+        setClass(ruleLet, /[A-Za-z]/.test(pw));
+
+        const senhasIguais = confirm.length > 0 && pw === confirm;
+        if (confirmHint) {
+            const mostrar = confirm.length > 0 && pw !== confirm;
+            confirmHint.textContent = mostrar ? 'As senhas não conferem.' : '';
+            confirmHint.classList.toggle('hidden', !mostrar);
+        }
+        const ok = atendeRequisitos(pw) && senhasIguais;
+        if (btn) btn.disabled = !ok;
+    };
+
+    const resetPw = document.getElementById('reset-password');
+    const resetPwC = document.getElementById('reset-password-confirm');
+    if (resetPw) resetPw.addEventListener('input', atualizarRegrasResetSenha);
+    if (resetPwC) resetPwC.addEventListener('input', atualizarRegrasResetSenha);
+
+    document.getElementById('btn-reset-back').addEventListener('click', () => {
+        const viewReset = document.getElementById('view-reset-password');
+        const viewLogin = document.getElementById('view-login');
+        if (viewReset) viewReset.classList.add('hidden');
+        if (viewLogin) viewLogin.classList.remove('hidden');
+        // Limpar URL
+        window.history.replaceState({}, document.title, window.location.pathname);
+        window.resetPasswordCode = null;
+    });
+
+    const formResetPassword = document.getElementById('form-reset-password');
+    if (formResetPassword) formResetPassword.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const urlParamsSubmit = new URLSearchParams(window.location.search);
+        const code = window.resetPasswordCode || urlParamsSubmit.get('oobCode');
+        const pw = document.getElementById('reset-password').value;
+        const confirm = document.getElementById('reset-password-confirm').value;
+        const errBox = document.getElementById('reset-error');
+        const okBox = document.getElementById('reset-success');
+        const btn = document.getElementById('btn-reset-submit');
+
+        if (errBox) errBox.classList.add('hidden');
+        if (okBox) okBox.classList.add('hidden');
+
+        if (!code) {
+            if (errBox) {
+                errBox.textContent = 'Código de redefinição não encontrado. Solicite um novo link.';
+                errBox.classList.remove('hidden');
+            }
+            return;
+        }
+
+        if (pw !== confirm) {
+            if (errBox) {
+                errBox.textContent = 'As senhas não conferem.';
+                errBox.classList.remove('hidden');
+            }
+            return;
+        }
+
+        if (!atendeRequisitos(pw)) {
+            if (errBox) {
+                errBox.textContent = 'A senha não atende aos requisitos.';
+                errBox.classList.remove('hidden');
+            }
+            return;
+        }
+
+        if (btn) { btn.disabled = true; btn.textContent = 'Redefinindo...'; }
+        try {
+            await confirmPasswordReset(auth, code, pw);
+            if (okBox) {
+                okBox.textContent = 'Senha redefinida com sucesso! Redirecionando para login...';
+                okBox.classList.remove('hidden');
+            }
+            // Limpar URL e redirecionar após 2 segundos
+            setTimeout(() => {
+                window.history.replaceState({}, document.title, window.location.pathname);
+                const viewReset = document.getElementById('view-reset-password');
+                const viewLogin = document.getElementById('view-login');
+                if (viewReset) viewReset.classList.add('hidden');
+                if (viewLogin) viewLogin.classList.remove('hidden');
+                window.resetPasswordCode = null;
+            }, 2000);
+        } catch (error) {
+            console.error('Erro ao redefinir senha:', error);
+            const codeErr = (error && error.code) ? String(error.code) : '';
+            let msg = 'Erro ao redefinir senha. Tente novamente.';
+            if (codeErr.includes('auth/expired-action-code')) {
+                msg = 'Link expirado. Solicite um novo link de recuperação.';
+            } else if (codeErr.includes('auth/invalid-action-code')) {
+                msg = 'Link inválido. Solicite um novo link de recuperação.';
+            } else if (codeErr.includes('auth/weak-password')) {
+                msg = 'A senha não atende aos requisitos mínimos.';
+            }
+            if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
+        }
+        if (btn) { btn.disabled = false; btn.textContent = 'Redefinir senha'; }
+    });
+
+    // ===== Signup view: validação e submissão =====
+    const validarFormatoEmail = (email) => {
+        if (!email || email.trim() === '') return false;
+        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return regex.test(email.trim());
+    };
+
+    const atendeRequisitos = (s) => {
+        if (!s) return false;
+        const hasMin = s.length >= 8;
+        const hasLetter = /[A-Za-z]/.test(s);
+        const hasNumber = /\d/.test(s);
+        const hasSpecial = /[^A-Za-z0-9]/.test(s);
+        return hasMin && hasLetter && hasNumber && hasSpecial;
+    };
+
+    const atualizarRegrasSenha = () => {
+        const email = document.getElementById('signup-email')?.value?.trim() || '';
+        const pw = document.getElementById('signup-password')?.value || '';
+        const confirmInput = document.getElementById('signup-password-confirm');
+        const confirm = confirmInput?.value || '';
+        const emailError = document.getElementById('signup-email-error');
+        const emailInput = document.getElementById('signup-email');
+        const ruleLen = document.getElementById('rule-length');
+        const ruleSpec = document.getElementById('rule-special');
+        const ruleNum = document.getElementById('rule-number');
+        const ruleLet = document.getElementById('rule-letter');
+        const confirmHint = document.getElementById('signup-confirm-hint');
+        
+        // Validação de formato de email
+        const emailValido = email === '' || validarFormatoEmail(email);
+        if (emailInput) {
+            const invalido = email.length > 0 && !emailValido;
+            emailInput.setAttribute('aria-invalid', invalido ? 'true' : 'false');
+            emailInput.classList.toggle('border-red-500', invalido);
+        }
+        if (emailError) {
+            const mostrar = email.length > 0 && !emailValido;
+            emailError.textContent = mostrar ? 'Email inválido. Por favor, verifique o formato.' : '';
+            emailError.classList.toggle('hidden', !mostrar);
+        }
+
+        const setClass = (el, ok) => {
+            if (!el) return;
+            el.classList.toggle('text-green-600', ok);
+            el.classList.toggle('text-gray-600', !ok);
+        };
+        setClass(ruleLen, pw.length >= 8);
+        setClass(ruleSpec, /[^A-Za-z0-9]/.test(pw));
+        setClass(ruleNum, /\d/.test(pw));
+        setClass(ruleLet, /[A-Za-z]/.test(pw));
+
+        const btnCreate = document.getElementById('btn-signup-create');
+        const senhasIguais = confirm.length > 0 && pw === confirm;
+        if (confirmInput) {
+            const invalida = confirm.length > 0 && !senhasIguais;
+            confirmInput.setAttribute('aria-invalid', invalida ? 'true' : 'false');
+            confirmInput.classList.toggle('border-red-500', invalida);
+        }
+        if (confirmHint) {
+            const mostrar = confirm.length > 0 && pw !== confirm;
+            confirmHint.textContent = mostrar ? 'As senhas não conferem.' : '';
+            confirmHint.classList.toggle('hidden', !mostrar);
+        }
+        // Botão só habilita se email válido, senha atende requisitos e senhas conferem
+        const ok = emailValido && email.length > 0 && atendeRequisitos(pw) && senhasIguais;
+        if (btnCreate) btnCreate.disabled = !ok;
+    };
+
+    // Função auxiliar para limpar mensagens de erro e sucesso
+    const limparMensagensErro = () => {
+        const errBox = document.getElementById('signup-error');
+        const okBox = document.getElementById('signup-success');
+        if (errBox) errBox.classList.add('hidden');
+        if (okBox) okBox.classList.add('hidden');
+    };
+
+    // Limpar mensagens de erro quando usuário começar a digitar em qualquer campo
+    const signupEmail = document.getElementById('signup-email');
+    const signupPw = document.getElementById('signup-password');
+    const signupPwC = document.getElementById('signup-password-confirm');
+    
+    if (signupEmail) signupEmail.addEventListener('input', () => {
+        limparMensagensErro();
+        atualizarRegrasSenha();
+    });
+    if (signupPw) signupPw.addEventListener('input', () => {
+        limparMensagensErro();
+        atualizarRegrasSenha();
+    });
+    if (signupPwC) signupPwC.addEventListener('input', () => {
+        limparMensagensErro();
+        atualizarRegrasSenha();
+    });
+
+    const btnGoLogin = document.getElementById('btn-go-login');
+    if (btnGoLogin) btnGoLogin.addEventListener('click', () => {
+        const viewLogin = document.getElementById('view-login');
+        const viewSignup = document.getElementById('view-signup');
+        if (viewSignup) viewSignup.classList.add('hidden');
+        if (viewLogin) viewLogin.classList.remove('hidden');
+        const errBox = document.getElementById('signup-error');
+        const okBox = document.getElementById('signup-success');
+        if (errBox) errBox.classList.add('hidden');
+        if (okBox) okBox.classList.add('hidden');
+    });
+
+    const formSignup = document.getElementById('form-signup');
+    if (formSignup) formSignup.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('signup-email').value.trim();
+        const pw = document.getElementById('signup-password').value;
+        const confirm = document.getElementById('signup-password-confirm').value;
+        const errBox = document.getElementById('signup-error');
+        const okBox = document.getElementById('signup-success');
+        const btn = document.getElementById('btn-signup-create');
+        if (errBox) errBox.classList.add('hidden');
+        if (okBox) okBox.classList.add('hidden');
+
+        if (pw !== confirm) {
+            if (errBox) { errBox.textContent = 'As senhas não conferem.'; errBox.classList.remove('hidden'); }
+            return;
+        }
+        if (!atendeRequisitos(pw)) {
+            if (errBox) { errBox.textContent = 'A senha não atende aos requisitos.'; errBox.classList.remove('hidden'); }
+            return;
+        }
+        if (!validarFormatoEmail(email)) {
+            if (errBox) { errBox.textContent = 'Email inválido. Por favor, verifique o formato.'; errBox.classList.remove('hidden'); }
+            return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
+        // Verificar se email já existe antes de criar conta
+        try {
+            const methods = await fetchSignInMethodsForEmail(auth, email);
+            if (methods && methods.length > 0) {
+                if (errBox) {
+                    errBox.textContent = 'Este email já está cadastrado. Faça login para acessar sua conta.';
+                    errBox.classList.remove('hidden');
+                }
+                if (btn) { btn.disabled = false; btn.textContent = 'Criar conta'; }
+                return;
+            }
+        } catch (checkErr) {
+            // Se houver erro ao verificar, não criar conta (pode ser erro de rede ou email já existe)
+            console.warn('Erro ao verificar email existente:', checkErr);
+            if (errBox) {
+                errBox.textContent = 'Não foi possível verificar o email. Tente novamente ou faça login se já possui conta.';
+                errBox.classList.remove('hidden');
+            }
+            if (btn) { btn.disabled = false; btn.textContent = 'Criar conta'; }
+            return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = 'Criando...'; }
         try {
             const cred = await createUserWithEmailAndPassword(auth, email, pw);
             await ensureUserProfile(cred.user);
+            // Fazer signOut imediatamente após criação para garantir autenticação explícita
+            await signOut(auth);
+            if (okBox) { okBox.textContent = 'Conta criada com sucesso! Faça login para continuar.'; okBox.classList.remove('hidden'); }
+            // Limpar formulário de signup
+            const formSignup = document.getElementById('form-signup');
+            if (formSignup) formSignup.reset();
+            // Redirecionar para tela de login após breve delay
+            setTimeout(() => {
+                const viewSignup = document.getElementById('view-signup');
+                const viewLogin = document.getElementById('view-login');
+                if (viewSignup) viewSignup.classList.add('hidden');
+                if (viewLogin) viewLogin.classList.remove('hidden');
+                // Pré-preencher email no login
+                const loginEmail = document.getElementById('login-email');
+                if (loginEmail) loginEmail.value = email;
+                // Limpar mensagens de sucesso/erro
+                if (okBox) okBox.classList.add('hidden');
+                if (errBox) errBox.classList.add('hidden');
+            }, 1500);
         } catch (e) {
             console.error(e);
-            errBox.textContent = 'Falha ao criar conta.';
-            errBox.classList.remove('hidden');
+            const code = (e && e.code) ? String(e.code) : '';
+            let msg = 'Falha ao criar conta.';
+            if (code.includes('auth/invalid-email')) msg = 'Email inválido.';
+            else if (code.includes('auth/email-already-in-use')) {
+                msg = 'Este email já está cadastrado. Faça login para acessar sua conta.';
+            } else if (code.includes('auth/weak-password')) msg = 'A senha deve atender: mínimo 8, 1 letra, 1 número e 1 caractere especial.';
+            else if (code.includes('auth/operation-not-allowed')) msg = 'Operação não permitida para criação de conta.';
+            else if (code.includes('auth/network-request-failed')) msg = 'Falha de rede. Verifique sua conexão.';
+            if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
+            if (btn) { btn.disabled = false; btn.textContent = 'Criar conta'; }
         }
-        btnSignup.disabled = false; btnSignup.textContent = 'Criar conta';
+        if (btn) { btn.disabled = false; btn.textContent = 'Criar conta'; }
     });
     document.getElementById('btn-google').addEventListener('click', async () => {
         const errBox = document.getElementById('login-error');
+        if (errBox) errBox.classList.add('hidden');
         try {
             const provider = new GoogleAuthProvider();
             const cred = await signInWithPopup(auth, provider);
             await ensureUserProfile(cred.user);
         } catch (e) {
             console.error(e);
-            errBox.textContent = 'Falha no login com Google.';
-            errBox.classList.remove('hidden');
+            const code = (e && e.code) ? String(e.code) : '';
+            // Trata caso de email já existir com outro provedor
+            if (code.includes('auth/account-exists-with-different-credential')) {
+                const email = e && e.customData && e.customData.email ? e.customData.email : '';
+                const pendingCred = GoogleAuthProvider.credentialFromError ? GoogleAuthProvider.credentialFromError(e) : null;
+                try {
+                    if (!email) throw new Error('Email não disponível para resolver conflito de credenciais.');
+                    const methods = await fetchSignInMethodsForEmail(auth, email);
+                    if (methods && methods.includes('password')) {
+                        // Opção 1: orientar login por senha
+                        const desejaVincular = window.confirm('Já existe uma conta com este email usando senha.\nVocê deseja vincular sua conta Google a essa conta agora?');
+                        if (!desejaVincular) {
+                            if (errBox) {
+                                errBox.textContent = 'Faça login com email e senha para acessar. Você poderá vincular o Google depois nas configurações.';
+                                errBox.classList.remove('hidden');
+                            }
+                            return;
+                        }
+                        // Solicita a senha atual para autenticar e então vincular a credencial Google pendente
+                        const pw = window.prompt('Para vincular, digite sua senha atual:');
+                        if (!pw) {
+                            if (errBox) {
+                                errBox.textContent = 'Vinculação cancelada. Faça login com email e senha para continuar.';
+                                errBox.classList.remove('hidden');
+                            }
+                            return;
+                        }
+                        await signInWithEmailAndPassword(auth, email, pw);
+                        if (pendingCred) {
+                            await linkWithCredential(auth.currentUser, pendingCred);
+                        }
+                        if (errBox) errBox.classList.add('hidden');
+                        // Perfil garantido após linking
+                        if (auth.currentUser) await ensureUserProfile(auth.currentUser);
+                        return;
+                    } else {
+                        // Outro provedor: orientar usuário
+                        if (errBox) {
+                            errBox.textContent = 'Este email já está vinculado a outro provedor. Faça login com o provedor original e vincule o Google nas configurações.';
+                            errBox.classList.remove('hidden');
+                        }
+                        return;
+                    }
+                } catch (resolveErr) {
+                    console.error('Erro ao resolver conta existente:', resolveErr);
+                    if (errBox) {
+                        errBox.textContent = 'Não foi possível vincular sua conta Google. Faça login com email e senha e tente vincular nas configurações.';
+                        errBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+            }
+            if (errBox) {
+                errBox.textContent = 'Falha no login com Google.';
+                errBox.classList.remove('hidden');
+            }
         }
     });
     document.getElementById('btn-logout').addEventListener('click', async () => {
