@@ -161,6 +161,8 @@ import {
 // Usa o estado gerenciado pelo AppState
 // Mantém variáveis locais para compatibilidade com código existente
 let estado = []; // Array de Sprints sincronizado com o Firestore (alias para appState.sprints)
+let sprintsExcluidas = []; // Array de Sprints excluídas (soft delete)
+let mostrarLixeira = false; // Controla se está mostrando sprints ativas ou lixeira
 let sprintSelecionadaId = null; // Alias para appState.selectedSprintId
 let tarefaSelecionadaId = null; // Alias para appState.selectedTarefaId
 let currentUser = null; // Alias para appState.currentUser
@@ -223,18 +225,24 @@ const subscribeToSprints = () => {
         
         // Callback para processar dados das sprints
         const processSprints = (sprintsData) => {
-            // 1. Filtra sprints excluídas (soft delete)
-            let sprintsAtivas = sprintsData.filter(s => !s.excluida);
+            // 1. Separa sprints ativas e excluídas
+            // Verifica excluida de forma mais robusta (pode ser true, "true", ou undefined/null)
+            let sprintsAtivas = sprintsData.filter(s => !s.excluida || s.excluida === false);
+            let sprintsExcluidasTemp = sprintsData.filter(s => s.excluida === true || s.excluida === "true");
             
-            // 1.5. Filtra por permissões (owner ou compartilhado)
+            // 2. Filtra por permissões (owner ou compartilhado) - para sprints ativas
             sprintsAtivas = sprintsAtivas.filter(s => {
                 const ownerId = s.ownerId;
                 const sharedWithIds = s.sharedWithIds || [];
                 return ownerId === currentUser.uid || sharedWithIds.includes(currentUser.uid);
             });
+            
+            // 3. Filtra sprints excluídas por permissões (apenas owner pode ver suas sprints excluídas)
+            sprintsExcluidasTemp = sprintsExcluidasTemp.filter(s => {
+                return s.ownerId === currentUser.uid;
+            });
 
-            // 2. Filtro por permissões (owner ou compartilhado)
-            // Mostra sprints onde o usuário é owner OU está em sharedWithIds
+            // 4. Aplica filtro final por permissões para sprints ativas
             if (currentUserProfile !== null) {
                 estado = sprintsAtivas.filter(s => {
                     const isOwner = s.ownerId === currentUser.uid;
@@ -242,18 +250,40 @@ const subscribeToSprints = () => {
                     // Inclui se: é owner OU está compartilhada
                     return isOwner || isShared;
                 });
+                
+                // Armazena sprints excluídas na variável global
+                sprintsExcluidas = sprintsExcluidasTemp;
             } else {
                 // Perfil ainda não carregado - aguarda
                 estado = [];
+                sprintsExcluidas = [];
                 if (appState) {
                     appState.setSprints([]);
                 }
                 return;
             }
             
-            // Atualiza appState com as sprints filtradas
+            // Atualiza appState com as sprints filtradas (apenas ativas)
             if (appState) {
                 appState.setSprints(estado);
+            }
+            
+            // Atualiza badge de contador da lixeira (usa a variável global atualizada)
+            const badgeContador = document.getElementById('badge-lixeira-contador');
+            if (badgeContador) {
+                const count = sprintsExcluidas.length;
+                console.log('Atualizando badge com contagem:', count, 'sprints excluídas');
+                if (count > 0) {
+                    badgeContador.textContent = count > 99 ? '99+' : count;
+                    badgeContador.classList.remove('hidden');
+                } else {
+                    badgeContador.classList.add('hidden');
+                }
+            }
+            
+            // Se estiver na lixeira, atualiza a renderização
+            if (mostrarLixeira) {
+                renderizarSprints();
             }
             
             // 3. Garante que a Sprint/Tarefa selecionada ainda exista
@@ -425,14 +455,19 @@ const excluirSprint = async (sprintId) => {
         return;
     }
     
+    // Atualização otimista da UI (antes da chamada ao servidor)
+    atualizarUIOtimista('sprint', sprintId, 'excluir');
+    
     // Usa sprintService se disponível
     if (sprintService && sprintService.excluirSprint && currentUser) {
         try {
             await sprintService.excluirSprint(sprintId, currentUser.uid);
-            // onSnapshot cuidará da atualização da UI
+            // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
         } catch (e) {
             console.error("Erro ao excluir Sprint:", e);
             alert(e.message || "Não foi possível excluir a Sprint. Verifique a console.");
+            // Em caso de erro, força re-renderização para reverter estado otimista
+            renderizarUI();
         }
         return;
     }
@@ -486,15 +521,98 @@ const excluirSprint = async (sprintId) => {
         } catch (logError) {
             console.error("Erro ao criar log de exclusão:", logError);
         }
-
-        sprintSelecionadaId = null; 
-        tarefaSelecionadaId = null;
-        if (appState) {
-            appState.selectSprint(null);
-        }
+        // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
     } catch (e) {
         console.error("Erro ao excluir Sprint:", e);
         alert("Não foi possível excluir a Sprint. Verifique a console.");
+        // Em caso de erro, força re-renderização para reverter estado otimista
+        renderizarUI();
+    }
+};
+
+/**
+ * @function restaurarSprint
+ * Restaura uma Sprint excluída (reverte soft delete).
+ */
+const restaurarSprint = async (sprintId) => {
+    // Busca a sprint nas excluídas para verificar se existe
+    const sprint = sprintsExcluidas.find(s => s.id === sprintId);
+    if (!sprint) {
+        alert('Sprint não encontrada na lixeira.');
+        return;
+    }
+    
+    // Verifica se o usuário é o owner
+    if (!ehOwnerRecurso(sprint)) {
+        alert('Apenas o proprietário pode restaurar esta Sprint.');
+        return;
+    }
+    
+    if (!confirm(`Deseja restaurar a Sprint "${sprint.nome}"?`)) {
+        return;
+    }
+    
+    // Atualização otimista da UI (antes da chamada ao servidor)
+    atualizarUIOtimista('sprint', sprintId, 'restaurar');
+    
+    // Usa sprintService se disponível
+    if (sprintService && sprintService.restaurarSprint && currentUser) {
+        try {
+            await sprintService.restaurarSprint(sprintId, currentUser.uid);
+            // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
+        } catch (e) {
+            console.error("Erro ao restaurar Sprint:", e);
+            alert(e.message || "Não foi possível restaurar a Sprint. Verifique a console.");
+            // Em caso de erro, força re-renderização para reverter estado otimista
+            renderizarUI();
+        }
+        return;
+    }
+    
+    // Fallback para implementação legada
+    try {
+        if (firestoreService && firestoreService.update) {
+            await firestoreService.update(SPRINT_COLLECTION, sprintId, {
+                excluida: false,
+                excluidaEm: null,
+                excluidaPor: null
+            });
+        } else {
+            await updateDoc(doc(db, SPRINT_COLLECTION, sprintId), {
+                excluida: false,
+                excluidaEm: null,
+                excluidaPor: null
+            });
+        }
+        
+        // Cria log da restauração
+        try {
+            if (firestoreService && firestoreService.add) {
+                await firestoreService.add(LOGS_COLLECTION, {
+                    tipo: 'sprint_restaurada',
+                    sprintId: sprintId,
+                    sprintNome: sprint.nome,
+                    usuarioId: currentUser ? currentUser.uid : null,
+                    usuarioEmail: currentUser ? currentUser.email : null,
+                    timestamp: new Date().toISOString()
+                });
+            } else {
+                await addDoc(collection(db, LOGS_COLLECTION), {
+                    tipo: 'sprint_restaurada',
+                    sprintId: sprintId,
+                    sprintNome: sprint.nome,
+                    usuarioId: currentUser ? currentUser.uid : null,
+                    usuarioEmail: currentUser ? currentUser.email : null,
+                    timestamp: new Date().toISOString()
+                });
+            }
+        } catch (logError) {
+            console.error("Erro ao criar log de restauração:", logError);
+        }
+        // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
+    } catch (e) {
+        console.error("Erro ao restaurar Sprint:", e);
+        alert("Não foi possível restaurar a Sprint. Verifique a console.");
     }
 };
 
@@ -619,29 +737,36 @@ const excluirTarefa = async (sprintId, tarefaId) => {
         return;
     }
     
+    // Atualização otimista da UI (antes da chamada ao servidor)
+    atualizarUIOtimista('tarefa', tarefaId, 'excluir', { sprintId });
+    
     // Usa sprintService se disponível
     if (sprintService && sprintService.excluirTarefa) {
         try {
             await sprintService.excluirTarefa(sprintId, tarefaId);
-            tarefaSelecionadaId = null;
-            if (appState) {
-                appState.selectTarefa(null);
-            }
-            // onSnapshot cuidará da atualização da UI
+            // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
         } catch (e) {
             console.error("Erro ao excluir Tarefa:", e);
             alert("Não foi possível excluir a Tarefa. Verifique a console.");
+            // Em caso de erro, força re-renderização para reverter estado otimista
+            renderizarTarefas();
+            renderizarCenarios();
         }
         return;
     }
     
     // Fallback para implementação legada
-    const tarefasAtualizadas = sprint.tarefas.filter(t => t.id !== tarefaId);
-    tarefaSelecionadaId = null;
-    if (appState) {
-        appState.selectTarefa(null);
+    try {
+        const tarefasAtualizadas = sprint.tarefas.filter(t => t.id !== tarefaId);
+        await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
+        // A UI já foi atualizada otimisticamente
+    } catch (e) {
+        console.error("Erro ao excluir Tarefa:", e);
+        alert("Não foi possível excluir a Tarefa. Verifique a console.");
+        // Em caso de erro, força re-renderização para reverter estado otimista
+        renderizarTarefas();
+        renderizarCenarios();
     }
-    await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
 };
 
 /**
@@ -783,31 +908,55 @@ const excluirCenario = async (cenarioId) => {
         return;
     }
     
+    // Atualização otimista da UI (antes da chamada ao servidor)
+    atualizarUIOtimista('cenario', cenarioId, 'excluir', { 
+        sprintId: sprintSelecionadaId, 
+        tarefaId: tarefaSelecionadaId 
+    });
+    
+    // Fecha modal/view se estiver aberto
+    const modalCenario = document.getElementById('modal-cenario');
+    const viewCenario = document.getElementById('view-cenario');
+    if (modalCenario && !modalCenario.classList.contains('hidden')) {
+        fecharModalCenario();
+    }
+    if (viewCenario && !viewCenario.classList.contains('hidden')) {
+        fecharViewCenario(true); // Fecha sem confirmação
+    }
+    
     // Usa sprintService se disponível
     if (sprintService && sprintService.excluirCenario) {
         try {
             await sprintService.excluirCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioId);
-            fecharModalCenario();
-            // onSnapshot cuidará da atualização da UI
+            // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
         } catch (e) {
             console.error("Erro ao excluir Cenário:", e);
             alert("Não foi possível excluir o Cenário. Verifique a console.");
+            // Em caso de erro, força re-renderização para reverter estado otimista
+            renderizarCenarios();
         }
         return;
     }
     
     // Fallback para implementação legada
-    const tarefasAtualizadas = sprint.tarefas.map(tarefa => {
-        if (tarefa.id !== tarefaSelecionadaId) return tarefa;
-        
-        return { 
-            ...tarefa, 
-            cenarios: tarefa.cenarios.filter(c => c.id !== cenarioId)
-        };
-    });
+    try {
+        const tarefasAtualizadas = sprint.tarefas.map(tarefa => {
+            if (tarefa.id !== tarefaSelecionadaId) return tarefa;
+            
+            return { 
+                ...tarefa, 
+                cenarios: tarefa.cenarios.filter(c => c.id !== cenarioId)
+            };
+        });
 
-    await atualizarTarefasDaSprint(sprintSelecionadaId, tarefasAtualizadas);
-    fecharModalCenario();
+        await atualizarTarefasDaSprint(sprintSelecionadaId, tarefasAtualizadas);
+        // A UI já foi atualizada otimisticamente
+    } catch (e) {
+        console.error("Erro ao excluir Cenário:", e);
+        alert("Não foi possível excluir o Cenário. Verifique a console.");
+        // Em caso de erro, força re-renderização para reverter estado otimista
+        renderizarCenarios();
+    }
 };
 
 // =================================================================
@@ -884,8 +1033,45 @@ const renderizarGraficoResumo = (resumo) => {
 
 const renderizarSprints = () => {
     const lista = document.getElementById('lista-sprints');
+    const listaExcluidas = document.getElementById('lista-sprints-excluidas');
+    const secaoLixeira = document.getElementById('secao-lixeira');
+    const lixeiraVazia = document.getElementById('lixeira-vazia');
+    
     if (!lista) return;
     
+    // Mostra/oculta seções baseado no toggle
+    if (mostrarLixeira) {
+        // Oculta lista de sprints ativas (o próprio ul)
+        lista.classList.add('hidden');
+        
+        // Mostra seção de lixeira
+        if (secaoLixeira) secaoLixeira.classList.remove('hidden');
+        renderizarSprintsExcluidas(listaExcluidas, lixeiraVazia);
+        
+        // Desabilita botão de adicionar sprint quando na lixeira
+        const btnAdicionar = document.getElementById('btn-adicionar-sprint');
+        if (btnAdicionar) {
+            btnAdicionar.disabled = true;
+            btnAdicionar.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+    } else {
+        // Mostra lista de sprints ativas
+        lista.classList.remove('hidden');
+        
+        // Oculta seção de lixeira
+        if (secaoLixeira) secaoLixeira.classList.add('hidden');
+        renderizarSprintsAtivas(lista);
+        
+        // Habilita botão de adicionar sprint quando em sprints ativas
+        const btnAdicionar = document.getElementById('btn-adicionar-sprint');
+        if (btnAdicionar) {
+            btnAdicionar.disabled = false;
+            btnAdicionar.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+    }
+};
+
+const renderizarSprintsAtivas = (lista) => {
     // Remove listeners anteriores (usando clonagem para limpar)
     const newList = lista.cloneNode(false);
     lista.parentNode.replaceChild(newList, lista);
@@ -930,6 +1116,79 @@ const renderizarSprints = () => {
         item.dataset.sprintId = sprint.id;
         newList.appendChild(item);
     });
+};
+
+const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
+    if (!lista) {
+        console.warn('Lista de sprints excluídas não encontrada');
+        return;
+    }
+    
+    // Limpa lista anterior
+    lista.innerHTML = '';
+    
+    // Debug: verifica se há sprints excluídas
+    console.log('Renderizando sprints excluídas. Total:', sprintsExcluidas.length);
+    if (sprintsExcluidas.length > 0) {
+        console.log('Primeira sprint excluída:', sprintsExcluidas[0]);
+    }
+    
+    if (sprintsExcluidas.length === 0) {
+        if (lixeiraVazia) lixeiraVazia.classList.remove('hidden');
+        return;
+    }
+    
+    if (lixeiraVazia) lixeiraVazia.classList.add('hidden');
+    
+    sprintsExcluidas.forEach((sprint, index) => {
+        if (!sprint || !sprint.id) {
+            console.warn('Sprint inválida encontrada:', sprint);
+            return;
+        }
+        
+        const item = document.createElement('li');
+        const dataExclusao = sprint.excluidaEm ? new Date(sprint.excluidaEm).toLocaleDateString('pt-BR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        }) : 'Data desconhecida';
+        
+        item.className = 'p-4 rounded-xl bg-gray-50 border border-gray-200 opacity-75';
+        item.innerHTML = `
+            <div class="flex items-start justify-between mb-2">
+                <div class="flex items-center flex-1 min-w-0">
+                    <svg class="w-5 h-5 mr-2 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    <span class="font-medium text-gray-700 truncate">${sprint.nome || 'Sprint sem nome'}</span>
+                </div>
+                <button class="btn-restaurar-sprint ml-2 p-2 text-green-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition flex-shrink-0" 
+                        data-sprint-id="${sprint.id}" 
+                        title="Restaurar Sprint">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="text-xs text-gray-500 mt-2 space-y-1">
+                <p>Excluída em: ${dataExclusao}</p>
+                ${sprint.excluidaPor && sprint.excluidaPor === currentUser?.uid ? '<p class="text-gray-400">Excluída por você</p>' : ''}
+            </div>
+        `;
+        item.dataset.sprintId = sprint.id;
+        // Sprints excluídas não são selecionáveis
+        item.style.cursor = 'default';
+        
+        try {
+            lista.appendChild(item);
+        } catch (error) {
+            console.error('Erro ao adicionar sprint excluída à lista:', error, sprint);
+        }
+    });
+    
+    console.log('Total de itens adicionados à lista de excluídas:', lista.children.length);
 };
 
 const renderizarTarefas = () => {
@@ -1133,6 +1392,7 @@ const renderizarTarefas = () => {
 
         const card = document.createElement('div');
         card.className = 'bg-white rounded-xl shadow-lg p-6 border border-gray-100 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-200';
+        card.setAttribute('data-tarefa-id', tarefa.id);
         
         // Botões desabilitados se for apenas visualizador
         const disabledClass = apenasVisualizador ? 'opacity-50 cursor-not-allowed' : '';
@@ -1262,6 +1522,7 @@ const renderizarCenarios = () => {
     tarefa.cenarios.forEach(cenario => {
         const item = document.createElement('div');
         item.className = 'bg-white p-5 rounded-xl shadow-md border border-gray-200 hover:shadow-lg hover:border-indigo-300 transition-all duration-200 cursor-pointer';
+        item.setAttribute('data-cenario-id', cenario.id);
         
         // Botão excluir desabilitado se for apenas visualizador
         const excluirDisabled = apenasVisualizador ? 'opacity-50 cursor-not-allowed pointer-events-none' : '';
@@ -1301,6 +1562,186 @@ const renderizarCenarios = () => {
     });
 };
 
+
+/**
+ * @function atualizarUIOtimista
+ * Atualiza a UI imediatamente após exclusão ou restauração, antes da sincronização do Firestore
+ * @param {string} tipo - Tipo de item: 'sprint', 'tarefa', 'cenario'
+ * @param {string} itemId - ID do item
+ * @param {string} acao - Ação realizada: 'excluir' ou 'restaurar'
+ * @param {Object} opcoes - Opções adicionais (sprintId, tarefaId, etc)
+ */
+const atualizarUIOtimista = (tipo, itemId, acao, opcoes = {}) => {
+    const { sprintId, tarefaId } = opcoes;
+    
+    // Atualiza estado local baseado no tipo
+    if (tipo === 'sprint') {
+        if (acao === 'excluir') {
+            // Remove da lista de sprints ativas
+            if (appState) {
+                const sprints = appState.sprints || [];
+                const sprintsAtualizadas = sprints.filter(s => s.id !== itemId);
+                appState.setSprints(sprintsAtualizadas);
+                estado = sprintsAtualizadas;
+            }
+            
+            // Limpa seleção se a sprint excluída estava selecionada
+            if (sprintSelecionadaId === itemId) {
+                sprintSelecionadaId = null;
+                tarefaSelecionadaId = null;
+                if (appState) {
+                    appState.selectSprint(null);
+                    appState.selectTarefa(null);
+                }
+            }
+            
+            // Adiciona animação de fade-out no elemento se existir
+            const elemento = document.querySelector(`[data-sprint-id="${itemId}"]`);
+            if (elemento) {
+                elemento.style.transition = 'opacity 0.3s ease-out, transform 0.3s ease-out';
+                elemento.style.opacity = '0';
+                elemento.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    if (elemento.parentNode) {
+                        elemento.remove();
+                    }
+                }, 300);
+            }
+            
+            // Atualiza UI
+            renderizarSprints();
+            renderizarTarefas(); // Limpa área de tarefas se estava visualizando
+            renderizarCenarios(); // Limpa área de cenários se estava visualizando
+            
+            // Atualiza dashboard se estiver visível
+            const viewDashboard = document.getElementById('view-dashboard');
+            if (viewDashboard && !viewDashboard.classList.contains('hidden')) {
+                renderizarDashboard();
+            }
+            
+        } else if (acao === 'restaurar') {
+            // Remove da lista de excluídas e adiciona às ativas
+            const sprintRestaurada = sprintsExcluidas.find(s => s.id === itemId);
+            if (sprintRestaurada) {
+                sprintsExcluidas = sprintsExcluidas.filter(s => s.id !== itemId);
+                
+                // Adiciona às sprints ativas
+                const sprintAtiva = { ...sprintRestaurada, excluida: false, excluidaEm: null, excluidaPor: null };
+                if (appState) {
+                    const sprints = appState.sprints || [];
+                    appState.setSprints([...sprints, sprintAtiva]);
+                    estado = [...estado, sprintAtiva];
+                }
+                
+                // Atualiza badge de contador
+                const badgeContador = document.getElementById('badge-lixeira-contador');
+                if (badgeContador) {
+                    const count = sprintsExcluidas.length;
+                    if (count > 0) {
+                        badgeContador.textContent = count > 99 ? '99+' : count;
+                        badgeContador.classList.remove('hidden');
+                    } else {
+                        badgeContador.classList.add('hidden');
+                    }
+                }
+                
+                // Se a lixeira ficou vazia e estamos nela, volta para sprints ativas
+                if (mostrarLixeira && sprintsExcluidas.length === 0) {
+                    mostrarLixeira = false;
+                    const btnToggleAtivas = document.getElementById('btn-toggle-ativas');
+                    const btnToggleLixeira = document.getElementById('btn-toggle-lixeira');
+                    if (btnToggleAtivas && btnToggleLixeira) {
+                        btnToggleAtivas.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 bg-white text-indigo-700 shadow-sm';
+                        btnToggleLixeira.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 text-gray-600 hover:text-gray-800 relative';
+                    }
+                }
+            }
+            
+            // Atualiza UI
+            renderizarSprints();
+            
+            // Atualiza dashboard se estiver visível
+            const viewDashboard = document.getElementById('view-dashboard');
+            if (viewDashboard && !viewDashboard.classList.contains('hidden')) {
+                renderizarDashboard();
+            }
+        }
+        
+    } else if (tipo === 'tarefa' && sprintId) {
+        if (acao === 'excluir') {
+            // Remove tarefa do estado local
+            if (appState) {
+                const sprint = appState.getSprint(sprintId);
+                if (sprint) {
+                    const tarefasAtualizadas = (sprint.tarefas || []).filter(t => t.id !== itemId);
+                    sprint.tarefas = tarefasAtualizadas;
+                    appState.setSprints([...appState.sprints]);
+                }
+            }
+            
+            // Limpa seleção se a tarefa excluída estava selecionada
+            if (tarefaSelecionadaId === itemId) {
+                tarefaSelecionadaId = null;
+                if (appState) {
+                    appState.selectTarefa(null);
+                }
+            }
+            
+            // Adiciona animação de fade-out no elemento se existir
+            const elemento = document.querySelector(`[data-tarefa-id="${itemId}"]`);
+            if (elemento) {
+                elemento.style.transition = 'opacity 0.3s ease-out, transform 0.3s ease-out';
+                elemento.style.opacity = '0';
+                elemento.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    if (elemento.parentNode) {
+                        elemento.remove();
+                    }
+                }, 300);
+            }
+            
+            // Atualiza UI
+            renderizarTarefas();
+            renderizarCenarios(); // Limpa cenários da tarefa excluída
+        }
+        
+    } else if (tipo === 'cenario' && sprintId && tarefaId) {
+        if (acao === 'excluir') {
+            // Remove cenário do estado local
+            if (appState) {
+                const sprint = appState.getSprint(sprintId);
+                if (sprint) {
+                    const tarefa = appState.getTarefa(sprintId, tarefaId);
+                    if (tarefa) {
+                        const cenariosAtualizados = (tarefa.cenarios || []).filter(c => c.id !== itemId);
+                        tarefa.cenarios = cenariosAtualizados;
+                        const tarefasAtualizadas = (sprint.tarefas || []).map(t => 
+                            t.id === tarefaId ? tarefa : t
+                        );
+                        sprint.tarefas = tarefasAtualizadas;
+                        appState.setSprints([...appState.sprints]);
+                    }
+                }
+            }
+            
+            // Adiciona animação de fade-out no elemento se existir
+            const elemento = document.querySelector(`[data-cenario-id="${itemId}"]`);
+            if (elemento) {
+                elemento.style.transition = 'opacity 0.3s ease-out, transform 0.3s ease-out';
+                elemento.style.opacity = '0';
+                elemento.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    if (elemento.parentNode) {
+                        elemento.remove();
+                    }
+                }, 300);
+            }
+            
+            // Atualiza UI
+            renderizarCenarios();
+        }
+    }
+};
 
 const renderizarUI = () => {
     renderizarSprints();
@@ -5269,6 +5710,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3. Evento: Adicionar Sprint → abre modal
     document.getElementById('btn-adicionar-sprint').addEventListener('click', abrirModalSprint);
+    
+    // Toggle entre Sprints Ativas e Lixeira
+    const btnToggleAtivas = document.getElementById('btn-toggle-ativas');
+    const btnToggleLixeira = document.getElementById('btn-toggle-lixeira');
+    
+    if (btnToggleAtivas && btnToggleLixeira) {
+        btnToggleAtivas.addEventListener('click', () => {
+            mostrarLixeira = false;
+            btnToggleAtivas.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 bg-white text-indigo-700 shadow-sm';
+            btnToggleLixeira.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 text-gray-600 hover:text-gray-800 relative';
+            renderizarSprints();
+        });
+        
+        btnToggleLixeira.addEventListener('click', () => {
+            mostrarLixeira = true;
+            btnToggleLixeira.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 bg-white text-indigo-700 shadow-sm relative';
+            btnToggleAtivas.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 text-gray-600 hover:text-gray-800';
+            renderizarSprints();
+        });
+    }
+    
+    // Event delegation para botões de restaurar sprint na lixeira
+    const listaSprintsExcluidas = document.getElementById('lista-sprints-excluidas');
+    if (listaSprintsExcluidas) {
+        listaSprintsExcluidas.addEventListener('click', (e) => {
+            const btnRestaurar = e.target.closest('.btn-restaurar-sprint');
+            if (btnRestaurar && btnRestaurar.dataset.sprintId) {
+                e.stopPropagation();
+                restaurarSprint(btnRestaurar.dataset.sprintId);
+            }
+        });
+    }
 
     // 3.5. Eventos do Modal de Compartilhamento
     // Botão Adicionar Compartilhamento

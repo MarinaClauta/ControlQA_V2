@@ -89,6 +89,51 @@ export class SprintService {
     }
     
     /**
+     * Restaura uma sprint excluída (reverte soft delete)
+     * @param {string} sprintId - ID da sprint
+     * @param {string} userId - ID do usuário que está restaurando
+     * @returns {Promise<void>}
+     */
+    async restaurarSprint(sprintId, userId) {
+        // Busca a sprint excluída do Firestore para verificar ownerId
+        // (pode não estar no appState se estiver excluída)
+        const sprintDoc = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        
+        if (!sprintDoc) {
+            throw new Error('Sprint não encontrada.');
+        }
+        
+        // Verifica se a sprint está realmente excluída
+        if (!sprintDoc.excluida) {
+            throw new Error('Esta sprint não está excluída.');
+        }
+        
+        // Verifica se o usuário é o owner
+        if (sprintDoc.ownerId !== userId) {
+            throw new Error('Apenas o proprietário pode restaurar esta Sprint.');
+        }
+        
+        // Restaura a sprint (remove flags de exclusão)
+        await this.firestore.update(SPRINT_COLLECTION, sprintId, {
+            excluida: false,
+            excluidaEm: null,
+            excluidaPor: null
+        });
+        
+        // Cria log da restauração
+        try {
+            await this.firestore.createLog('sprint_restaurada', {
+                sprintId: sprintId,
+                sprintNome: sprintDoc.nome || 'Sprint desconhecida',
+                usuarioId: userId
+            });
+        } catch (logError) {
+            console.error("Erro ao criar log de restauração:", logError);
+            // Não bloqueia a restauração se o log falhar
+        }
+    }
+    
+    /**
      * Atualiza as tarefas de uma sprint
      * @param {string} sprintId - ID da sprint
      * @param {Array} tarefas - Array de tarefas atualizado
