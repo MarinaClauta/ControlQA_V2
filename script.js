@@ -4025,6 +4025,20 @@ const reautenticarUsuario = async (senha) => {
 // Alteração de Email e Senha
 // ===============================
 // Usa authService se disponível, senão usa implementação legada
+/**
+ * Verifica se o usuário fez login com Google
+ * @param {User} user - Usuário do Firebase Auth
+ * @returns {boolean} true se o usuário fez login com Google, false caso contrário
+ */
+const isGoogleUser = (user) => {
+    if (!user || !user.providerData) {
+        return false;
+    }
+    
+    // Verifica se há algum provider Google nos providerData
+    return user.providerData.some(provider => provider.providerId === 'google.com');
+};
+
 const alterarEmail = async (novoEmail, confirmacaoEmail, senhaAtual) => {
     if (authService && authService.updateEmail) {
         await authService.updateEmail(novoEmail, confirmacaoEmail, senhaAtual);
@@ -5628,6 +5642,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (emailAtualInput && currentUser) {
                     emailAtualInput.value = currentUser.email || '';
                 }
+                
+                // Verifica se usuário fez login com Google
+                const isGoogle = isGoogleUser(currentUser);
+                const sectionSenha = document.getElementById('settings-section-senha');
+                const sectionSenhaEmail = document.getElementById('settings-section-senha-email');
+                const googleMessage = document.getElementById('settings-google-message');
+                
+                if (isGoogle) {
+                    // Ocultar campos de senha para usuários Google
+                    if (sectionSenha) {
+                        sectionSenha.classList.add('hidden');
+                    }
+                    if (sectionSenhaEmail) {
+                        sectionSenhaEmail.classList.add('hidden');
+                    }
+                    // Mostrar mensagem informativa (se houver)
+                    if (googleMessage) {
+                        googleMessage.classList.remove('hidden');
+                    }
+                } else {
+                    // Mostrar campos de senha para usuários email/senha
+                    if (sectionSenha) {
+                        sectionSenha.classList.remove('hidden');
+                    }
+                    if (sectionSenhaEmail) {
+                        sectionSenhaEmail.classList.remove('hidden');
+                    }
+                    // Ocultar mensagem informativa
+                    if (googleMessage) {
+                        googleMessage.classList.add('hidden');
+                    }
+                }
+                
                 modal.classList.remove('hidden');
             }
             fecharMenuMobile();
@@ -6107,6 +6154,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (emailAtualInput && currentUser) {
                     emailAtualInput.value = currentUser.email || '';
                 }
+                
+                // Verifica se usuário fez login com Google
+                const isGoogle = isGoogleUser(currentUser);
+                const sectionSenha = document.getElementById('settings-section-senha');
+                const sectionSenhaEmail = document.getElementById('settings-section-senha-email');
+                const googleMessage = document.getElementById('settings-google-message');
+                
+                if (isGoogle) {
+                    // Ocultar campos de senha para usuários Google
+                    if (sectionSenha) {
+                        sectionSenha.classList.add('hidden');
+                    }
+                    if (sectionSenhaEmail) {
+                        sectionSenhaEmail.classList.add('hidden');
+                    }
+                    // Mostrar mensagem informativa (se houver)
+                    if (googleMessage) {
+                        googleMessage.classList.remove('hidden');
+                    }
+                } else {
+                    // Mostrar campos de senha para usuários email/senha
+                    if (sectionSenha) {
+                        sectionSenha.classList.remove('hidden');
+                    }
+                    if (sectionSenhaEmail) {
+                        sectionSenhaEmail.classList.remove('hidden');
+                    }
+                    // Ocultar mensagem informativa
+                    if (googleMessage) {
+                        googleMessage.classList.add('hidden');
+                    }
+                }
+                
                 modal.classList.remove('hidden');
             }
         });
@@ -6148,23 +6228,26 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
                 
-                // Alterar Senha
-                const senhaAtualInput = document.getElementById('settings-senha-atual');
-                const novaSenhaInput = document.getElementById('settings-nova-senha');
-                const confirmarSenhaInput = document.getElementById('settings-confirmar-senha');
-                
-                if (senhaAtualInput && novaSenhaInput && confirmarSenhaInput && 
-                    senhaAtualInput.value && novaSenhaInput.value && confirmarSenhaInput.value) {
+                // Alterar Senha (apenas para usuários email/senha)
+                const isGoogle = isGoogleUser(currentUser);
+                if (!isGoogle) {
+                    const senhaAtualInput = document.getElementById('settings-senha-atual');
+                    const novaSenhaInput = document.getElementById('settings-nova-senha');
+                    const confirmarSenhaInput = document.getElementById('settings-confirmar-senha');
                     
-                    if (novaSenhaInput.value !== confirmarSenhaInput.value) {
-                        throw new Error('As senhas não coincidem.');
-                    }
-                    
-                    const authSvc = window.authService || authService;
-                    if (authSvc && authSvc.updatePassword) {
-                        await authSvc.updatePassword(novaSenhaInput.value, confirmarSenhaInput.value, senhaAtualInput.value);
-                    } else {
-                        await alterarSenha(novaSenhaInput.value, confirmarSenhaInput.value, senhaAtualInput.value);
+                    if (senhaAtualInput && novaSenhaInput && confirmarSenhaInput && 
+                        senhaAtualInput.value && novaSenhaInput.value && confirmarSenhaInput.value) {
+                        
+                        if (novaSenhaInput.value !== confirmarSenhaInput.value) {
+                            throw new Error('As senhas não coincidem.');
+                        }
+                        
+                        const authSvc = window.authService || authService;
+                        if (authSvc && authSvc.updatePassword) {
+                            await authSvc.updatePassword(novaSenhaInput.value, confirmarSenhaInput.value, senhaAtualInput.value);
+                        } else {
+                            await alterarSenha(novaSenhaInput.value, confirmarSenhaInput.value, senhaAtualInput.value);
+                        }
                     }
                 }
                 

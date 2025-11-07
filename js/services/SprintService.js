@@ -164,11 +164,22 @@ export class SprintService {
             throw new Error('Tarefa não encontrada');
         }
         
+        // Gera ID obrigatoriamente - formato CT-YYYYMMDD-XXX
+        const cenarioId = gerarId('CT');
+        
+        // Remove id do cenarioData se existir (para garantir que o ID gerado seja usado)
+        const { id, ...dadosSemId } = cenarioData;
+        
         const novoCenario = {
-            id: gerarId('CT'),
-            ...cenarioData,
+            ...dadosSemId,
+            id: cenarioId, // ID gerado sempre tem prioridade
             criadoEm: new Date().toISOString()
         };
+        
+        // Valida que o ID foi gerado corretamente
+        if (!novoCenario.id || !novoCenario.id.startsWith('CT-')) {
+            throw new Error('Erro ao gerar ID do cenário. O ID é obrigatório.');
+        }
         
         const cenarios = tarefa.cenarios || [];
         cenarios.push(novoCenario);
@@ -200,12 +211,20 @@ export class SprintService {
             throw new Error('Tarefa não encontrada');
         }
         
+        // Valida que o cenarioId foi fornecido
+        if (!cenarioId || !cenarioId.trim()) {
+            throw new Error('ID do cenário é obrigatório para atualização.');
+        }
+        
         const cenarios = (tarefa.cenarios || []).map(c => {
             if (c.id !== cenarioId) return c;
             // Preserva ownerId, sharedWith e sharedWithIds se existirem
             const cenarioExistente = c;
+            // Remove id do cenarioData para garantir que o ID original seja preservado
+            const { id, ...dadosSemId } = cenarioData;
             return {
-                ...cenarioData,
+                ...dadosSemId,
+                id: cenarioId, // Preserva o ID original
                 ownerId: cenarioExistente.ownerId || currentUserId || null,
                 sharedWith: cenarioExistente.sharedWith || {},
                 sharedWithIds: cenarioExistente.sharedWithIds || []
@@ -228,13 +247,25 @@ export class SprintService {
      * @returns {Promise<void>}
      */
     async salvarCenario(sprintId, tarefaId, dadosCenario, currentUserId = null) {
-        if (dadosCenario.id) {
+        // Normaliza ID: remove null, undefined ou string vazia
+        const cenarioId = dadosCenario.id && typeof dadosCenario.id === 'string' 
+            ? dadosCenario.id.trim() 
+            : dadosCenario.id;
+        const temIdValido = cenarioId && 
+                           typeof cenarioId === 'string' && 
+                           cenarioId !== 'null' && 
+                           cenarioId !== '' &&
+                           cenarioId.startsWith('CT-');
+        
+        if (temIdValido) {
             // Atualiza cenário existente
-            await this.atualizarCenario(sprintId, tarefaId, dadosCenario.id, dadosCenario, currentUserId);
+            await this.atualizarCenario(sprintId, tarefaId, cenarioId, dadosCenario, currentUserId);
         } else {
-            // Adiciona novo cenário
+            // Adiciona novo cenário - ID será gerado automaticamente no formato CT-YYYYMMDD-XXX
+            // Remove id null/undefined/vazio dos dados para garantir que será gerado
+            const { id, ...dadosSemId } = dadosCenario;
             const novoCenario = {
-                ...dadosCenario,
+                ...dadosSemId,
                 ownerId: currentUserId || null,
                 sharedWith: {},
                 sharedWithIds: []

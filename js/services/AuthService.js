@@ -414,6 +414,16 @@ export class AuthService {
      * @param {string} senhaAtual - Senha atual
      */
     async alterarEmail(novoEmail, confirmacaoEmail, senhaAtual) {
+        const user = this.appState.currentUser;
+        
+        // Validação de segurança: usuários Google precisam de senha para alterar email
+        // (mesmo que a senha seja gerenciada pelo Google, ainda precisamos reautenticar)
+        if (this.isGoogleUser(user)) {
+            // Para usuários Google, não podemos usar senha para reautenticação
+            // O Firebase requer reautenticação com o provider original
+            throw new Error('Para alterar o email de uma conta Google, você precisa fazer login novamente com sua conta Google.');
+        }
+        
         if (!validarEmail(novoEmail)) {
             throw new Error('O novo email não é válido');
         }
@@ -443,12 +453,43 @@ export class AuthService {
     }
     
     /**
+     * Alias para alterarEmail (compatibilidade)
+     * @param {string} novoEmail - Novo email
+     * @param {string} confirmacaoEmail - Confirmação do novo email
+     * @param {string} senhaAtual - Senha atual
+     */
+    async updateEmail(novoEmail, confirmacaoEmail, senhaAtual) {
+        return await this.alterarEmail(novoEmail, confirmacaoEmail, senhaAtual);
+    }
+    
+    /**
+     * Verifica se o usuário fez login com Google
+     * @param {User} user - Usuário do Firebase Auth
+     * @returns {boolean} true se o usuário fez login com Google, false caso contrário
+     */
+    isGoogleUser(user) {
+        if (!user || !user.providerData) {
+            return false;
+        }
+        
+        // Verifica se há algum provider Google nos providerData
+        return user.providerData.some(provider => provider.providerId === 'google.com');
+    }
+    
+    /**
      * Altera a senha do usuário
      * @param {string} novaSenha - Nova senha
      * @param {string} confirmacaoSenha - Confirmação da nova senha
      * @param {string} senhaAtual - Senha atual
      */
     async alterarSenha(novaSenha, confirmacaoSenha, senhaAtual) {
+        const user = this.appState.currentUser;
+        
+        // Validação de segurança: usuários Google não podem alterar senha
+        if (this.isGoogleUser(user)) {
+            throw new Error('Usuários que fizeram login com Google não podem alterar a senha. A senha é gerenciada pela sua conta Google.');
+        }
+        
         if (!validarSenha(novaSenha)) {
             throw new Error('A nova senha deve ter pelo menos 6 caracteres');
         }
@@ -466,6 +507,16 @@ export class AuthService {
         
         // Atualizar senha
         await updatePassword(this.appState.currentUser, novaSenha);
+    }
+    
+    /**
+     * Alias para alterarSenha (compatibilidade)
+     * @param {string} novaSenha - Nova senha
+     * @param {string} confirmacaoSenha - Confirmação da nova senha
+     * @param {string} senhaAtual - Senha atual
+     */
+    async updatePassword(novaSenha, confirmacaoSenha, senhaAtual) {
+        return await this.alterarSenha(novaSenha, confirmacaoSenha, senhaAtual);
     }
     
     /**
