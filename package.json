@@ -4,8 +4,10 @@
   "description": "Sistema de Controle de Cenários de Teste",
   "type": "module",
   "scripts": {
-    "start": "npx http-server -p 5500 -o",
-    "dev": "npx http-server -p 5500 -o -c-1",
+    "build:css": "postcss src/input.css -o dist/output.css",
+    "build:css:watch": "postcss src/input.css -o dist/output.css --watch",
+    "start": "npm run build:css && npx http-server -p 5500 -o",
+    "dev": "npm run build:css && npx http-server -p 5500 -o -c-1",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
@@ -19,7 +21,11 @@
     "@playwright/test": "^1.56.1",
     "@vitest/coverage-v8": "^1.6.0",
     "@vitest/ui": "^1.6.0",
+    "autoprefixer": "^10.4.21",
     "jsdom": "^24.0.0",
+    "postcss": "^8.5.6",
+    "postcss-cli": "^11.0.1",
+    "tailwindcss": "^3.4.1",
     "vitest": "^1.6.0"
   }
 }

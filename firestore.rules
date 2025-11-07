@@ -1,39 +1,123 @@
 rules_version = '2';
 
-
-
 service cloud.firestore {
-
   match /databases/{database}/documents {
-
-
-
-    // This rule allows anyone with your Firestore database reference to view, edit,
-
-    // and delete all data in your Firestore database. It is useful for getting
-
-    // started, but it is configured to expire after 30 days because it
-
-    // leaves your app open to attackers. At that time, all client
-
-    // requests to your Firestore database will be denied.
-
-    //
-
-    // Make sure to write security rules for your app before that time, or else
-
-    // all client requests to your Firestore database will be denied until you Update
-
-    // your rules
-
-    match /{document=**} {
-
-      allow read, write: if request.time < timestamp.date(2025, 11, 29);
-
+    
+    // Helper functions para verificar propriedade e compartilhamento
+    function isOwner() {
+      return request.auth != null && request.auth.uid == resource.data.ownerId;
     }
-
+    
+    function isShared() {
+      return request.auth != null && 
+             request.auth.uid in resource.data.get('sharedWith', {});
+    }
+    
+    function isEditor() {
+      return request.auth != null && 
+             request.auth.uid in resource.data.get('sharedWith', {}) &&
+             resource.data.sharedWith[request.auth.uid] == 'editor';
+    }
+    
+    function canRead() {
+      return isOwner() || isShared();
+    }
+    
+    function canWrite() {
+      return isOwner() || isEditor();
+    }
+    
+    function canCreate() {
+      return request.auth != null && 
+             request.resource.data.ownerId == request.auth.uid;
+    }
+    
+    function isValidSharedWith() {
+      // Valida que sharedWith é um mapa e sharedWithIds é um array
+      return request.resource.data.sharedWith is map &&
+             request.resource.data.sharedWithIds is list &&
+             // Garante que sharedWithIds contém as chaves de sharedWith
+             request.resource.data.sharedWithIds.hasAll(request.resource.data.sharedWith.keys());
+    }
+    
+    // Regras para Sprints
+    match /sprints/{sprintId} {
+      allow read: if canRead();
+      allow create: if canCreate() && isValidSharedWith();
+      allow update: if canWrite() && 
+                       // Não permite alterar ownerId (apenas owner pode transferir)
+                       (request.resource.data.ownerId == resource.data.ownerId || isOwner()) &&
+                       isValidSharedWith();
+      allow delete: if isOwner();
+    }
+    
+    // Regras para Usuários (perfis)
+    match /users/{userId} {
+      allow read: if request.auth != null; // Qualquer usuário autenticado pode ler perfis
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Regras para Times
+    match /teams/{teamId} {
+      allow read: if request.auth != null; // Qualquer usuário autenticado pode ler times
+      allow create: if request.auth != null;
+      allow update: if request.auth != null; // Pode precisar de regras mais específicas baseadas em roles
+      allow delete: if request.auth != null; // Pode precisar de regras mais específicas
+    }
+    
+    // Regras para Documentos
+    match /documents/{documentId} {
+      allow read: if canRead();
+      allow create: if canCreate() && isValidSharedWith();
+      allow update: if canWrite() && 
+                       (request.resource.data.ownerId == resource.data.ownerId || isOwner()) &&
+                       isValidSharedWith();
+      allow delete: if isOwner();
+    }
+    
+    // Regras para Documentos TipTap
+    match /tiptap-documents/{documentId} {
+      allow read: if canRead();
+      allow create: if canCreate() && isValidSharedWith();
+      allow update: if canWrite() && 
+                       (request.resource.data.ownerId == resource.data.ownerId || isOwner()) &&
+                       isValidSharedWith();
+      allow delete: if isOwner();
+    }
+    
+    // Regras para Pastas TipTap
+    match /tiptap-folders/{folderId} {
+      allow read: if canRead();
+      allow create: if canCreate() && isValidSharedWith();
+      allow update: if canWrite() && 
+                       (request.resource.data.ownerId == resource.data.ownerId || isOwner()) &&
+                       isValidSharedWith();
+      allow delete: if isOwner();
+    }
+    
+    // Regras para Bibliotecas
+    match /bibliotecas/{bibliotecaId} {
+      allow read: if canRead();
+      allow create: if canCreate() && isValidSharedWith();
+      allow update: if canWrite() && 
+                       (request.resource.data.ownerId == resource.data.ownerId || isOwner()) &&
+                       isValidSharedWith();
+      allow delete: if isOwner();
+    }
+    
+    // Regras para Logs (apenas leitura para usuários autenticados)
+    match /logs/{logId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update: if false; // Logs não devem ser editados
+      allow delete: if false; // Logs não devem ser deletados
+    }
+    
+    // Regra padrão: nega acesso a qualquer outra coleção
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
-
 }
-
-

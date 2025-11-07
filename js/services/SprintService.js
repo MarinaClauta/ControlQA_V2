@@ -1,0 +1,286 @@
+// =================================================================
+// SERVIÇO DE OPERAÇÕES DE SPRINTS
+// =================================================================
+
+import { SPRINT_COLLECTION, LOGS_COLLECTION } from '../config/constants.js';
+import { gerarId } from '../utils/helpers.js';
+
+/**
+ * Serviço para operações relacionadas a sprints, tarefas e cenários
+ */
+export class SprintService {
+    constructor(appState, firestoreServiceInstance) {
+        this.appState = appState;
+        this.firestore = firestoreServiceInstance;
+    }
+    
+    /**
+     * Adiciona uma nova sprint
+     * @param {string} nome - Nome da sprint
+     * @param {string} ownerId - ID do usuário proprietário
+     * @returns {Promise<string>} ID da sprint criada
+     */
+    async adicionarSprint(nome, ownerId) {
+        if (!nome || !nome.trim()) {
+            throw new Error('Nome da sprint é obrigatório');
+        }
+        
+        if (!ownerId) {
+            throw new Error('ID do proprietário é obrigatório');
+        }
+        
+        const sprintData = {
+            nome: nome.trim(),
+            tarefas: [],
+            ownerId: ownerId,
+            sharedWith: {},
+            sharedWithIds: [],
+            criadaEm: new Date().toISOString()
+        };
+        
+        const sprintId = await this.firestore.add(SPRINT_COLLECTION, sprintData);
+        return sprintId;
+    }
+    
+    /**
+     * Exclui uma sprint (soft delete)
+     * @param {string} sprintId - ID da sprint
+     * @param {string} userId - ID do usuário que está excluindo
+     * @returns {Promise<void>}
+     */
+    async excluirSprint(sprintId, userId) {
+        const sprint = this.appState.getSprint(sprintId);
+        if (!sprint) {
+            throw new Error('Sprint não encontrada');
+        }
+        
+        // Verifica se o usuário é o owner
+        if (sprint.ownerId !== userId) {
+            throw new Error('Apenas o proprietário pode excluir esta Sprint.');
+        }
+        
+        // Soft delete
+        await this.firestore.update(SPRINT_COLLECTION, sprintId, {
+            excluida: true,
+            excluidaEm: new Date().toISOString(),
+            excluidaPor: userId
+        });
+        
+        // Cria log da exclusão
+        try {
+            await this.firestore.createLog('sprint_excluida', {
+                sprintId: sprintId,
+                sprintNome: sprint.nome,
+                usuarioId: userId,
+                dados: {
+                    totalTarefas: sprint.tarefas ? sprint.tarefas.length : 0,
+                    totalCenarios: sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios ? t.cenarios.length : 0), 0) : 0
+                }
+            });
+        } catch (logError) {
+            console.error("Erro ao criar log de exclusão:", logError);
+            // Não bloqueia a exclusão se o log falhar
+        }
+        
+        // Limpa seleção
+        if (this.appState.selectedSprintId === sprintId) {
+            this.appState.selectSprint(null);
+        }
+    }
+    
+    /**
+     * Atualiza as tarefas de uma sprint
+     * @param {string} sprintId - ID da sprint
+     * @param {Array} tarefas - Array de tarefas atualizado
+     * @returns {Promise<void>}
+     */
+    async atualizarTarefas(sprintId, tarefas) {
+        const sprint = this.appState.getSprint(sprintId);
+        if (!sprint) {
+            throw new Error('Sprint não encontrada');
+        }
+        
+        await this.firestore.update(SPRINT_COLLECTION, sprintId, {
+            tarefas: tarefas
+        });
+    }
+    
+    /**
+     * Adiciona uma tarefa a uma sprint
+     * @param {string} sprintId - ID da sprint
+     * @param {string} titulo - Título da tarefa
+     * @returns {Promise<void>}
+     */
+    async adicionarTarefa(sprintId, titulo) {
+        const sprint = this.appState.getSprint(sprintId);
+        if (!sprint) {
+            throw new Error('Sprint não encontrada');
+        }
+        
+        const novaTarefa = {
+            id: gerarId('T'),
+            titulo: titulo.trim(),
+            cenarios: [],
+            criadaEm: new Date().toISOString()
+        };
+        
+        const tarefas = sprint.tarefas || [];
+        tarefas.push(novaTarefa);
+        
+        await this.atualizarTarefas(sprintId, tarefas);
+    }
+    
+    /**
+     * Exclui uma tarefa de uma sprint
+     * @param {string} sprintId - ID da sprint
+     * @param {string} tarefaId - ID da tarefa
+     * @returns {Promise<void>}
+     */
+    async excluirTarefa(sprintId, tarefaId) {
+        const sprint = this.appState.getSprint(sprintId);
+        if (!sprint) {
+            throw new Error('Sprint não encontrada');
+        }
+        
+        const tarefas = (sprint.tarefas || []).filter(t => t.id !== tarefaId);
+        await this.atualizarTarefas(sprintId, tarefas);
+    }
+    
+    /**
+     * Adiciona um cenário a uma tarefa
+     * @param {string} sprintId - ID da sprint
+     * @param {string} tarefaId - ID da tarefa
+     * @param {Object} cenarioData - Dados do cenário
+     * @returns {Promise<void>}
+     */
+    async adicionarCenario(sprintId, tarefaId, cenarioData) {
+        const sprint = this.appState.getSprint(sprintId);
+        if (!sprint) {
+            throw new Error('Sprint não encontrada');
+        }
+        
+        const tarefa = (sprint.tarefas || []).find(t => t.id === tarefaId);
+        if (!tarefa) {
+            throw new Error('Tarefa não encontrada');
+        }
+        
+        const novoCenario = {
+            id: gerarId('CT'),
+            ...cenarioData,
+            criadoEm: new Date().toISOString()
+        };
+        
+        const cenarios = tarefa.cenarios || [];
+        cenarios.push(novoCenario);
+        
+        const tarefas = sprint.tarefas.map(t => 
+            t.id === tarefaId ? { ...t, cenarios } : t
+        );
+        
+        await this.atualizarTarefas(sprintId, tarefas);
+    }
+    
+    /**
+     * Atualiza um cenário
+     * @param {string} sprintId - ID da sprint
+     * @param {string} tarefaId - ID da tarefa
+     * @param {string} cenarioId - ID do cenário
+     * @param {Object} cenarioData - Dados atualizados do cenário
+     * @param {string|null} currentUserId - ID do usuário atual (para preservar ownerId se necessário)
+     * @returns {Promise<void>}
+     */
+    async atualizarCenario(sprintId, tarefaId, cenarioId, cenarioData, currentUserId = null) {
+        const sprint = this.appState.getSprint(sprintId);
+        if (!sprint) {
+            throw new Error('Sprint não encontrada');
+        }
+        
+        const tarefa = (sprint.tarefas || []).find(t => t.id === tarefaId);
+        if (!tarefa) {
+            throw new Error('Tarefa não encontrada');
+        }
+        
+        const cenarios = (tarefa.cenarios || []).map(c => {
+            if (c.id !== cenarioId) return c;
+            // Preserva ownerId, sharedWith e sharedWithIds se existirem
+            const cenarioExistente = c;
+            return {
+                ...cenarioData,
+                ownerId: cenarioExistente.ownerId || currentUserId || null,
+                sharedWith: cenarioExistente.sharedWith || {},
+                sharedWithIds: cenarioExistente.sharedWithIds || []
+            };
+        });
+        
+        const tarefas = sprint.tarefas.map(t => 
+            t.id === tarefaId ? { ...t, cenarios } : t
+        );
+        
+        await this.atualizarTarefas(sprintId, tarefas);
+    }
+    
+    /**
+     * Salva ou atualiza um cenário (adiciona se não tiver ID, atualiza se tiver)
+     * @param {string} sprintId - ID da sprint
+     * @param {string} tarefaId - ID da tarefa
+     * @param {Object} dadosCenario - Dados do cenário (com ou sem ID)
+     * @param {string|null} currentUserId - ID do usuário atual
+     * @returns {Promise<void>}
+     */
+    async salvarCenario(sprintId, tarefaId, dadosCenario, currentUserId = null) {
+        if (dadosCenario.id) {
+            // Atualiza cenário existente
+            await this.atualizarCenario(sprintId, tarefaId, dadosCenario.id, dadosCenario, currentUserId);
+        } else {
+            // Adiciona novo cenário
+            const novoCenario = {
+                ...dadosCenario,
+                ownerId: currentUserId || null,
+                sharedWith: {},
+                sharedWithIds: []
+            };
+            await this.adicionarCenario(sprintId, tarefaId, novoCenario);
+        }
+    }
+    
+    /**
+     * Exclui um cenário
+     * @param {string} sprintId - ID da sprint
+     * @param {string} tarefaId - ID da tarefa
+     * @param {string} cenarioId - ID do cenário
+     * @returns {Promise<void>}
+     */
+    async excluirCenario(sprintId, tarefaId, cenarioId) {
+        const sprint = this.appState.getSprint(sprintId);
+        if (!sprint) {
+            throw new Error('Sprint não encontrada');
+        }
+        
+        const tarefa = (sprint.tarefas || []).find(t => t.id === tarefaId);
+        if (!tarefa) {
+            throw new Error('Tarefa não encontrada');
+        }
+        
+        const cenarios = (tarefa.cenarios || []).filter(c => c.id !== cenarioId);
+        
+        const tarefas = sprint.tarefas.map(t => 
+            t.id === tarefaId ? { ...t, cenarios } : t
+        );
+        
+        await this.atualizarTarefas(sprintId, tarefas);
+    }
+}
+
+// Exporta uma instância singleton (será inicializada no main.js)
+export let sprintService = null;
+
+/**
+ * Inicializa o serviço de sprints
+ * @param {AppState} appState - Instância do AppState
+ * @param {FirestoreService} firestoreService - Instância do FirestoreService
+ */
+export function initSprintService(appStateInstance, firestoreServiceInstance) {
+    sprintService = new SprintService(appStateInstance, firestoreServiceInstance);
+    return sprintService;
+}
+

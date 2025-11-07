@@ -6,9 +6,46 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
+    <meta http-equiv="Permissions-Policy" content="unload=(self), unload=*">
     <title>Sistema de Controle de Cenários de Teste (v2)</title>
     <link rel="icon" type="image/svg+xml" href="2.svg">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="dist/output.css">
+    <script>
+        // Suprime avisos conhecidos do console
+        (function() {
+            const originalWarn = console.warn;
+            const originalError = console.error;
+            
+            console.warn = function(...args) {
+                const message = args.join(' ');
+                // Suprime aviso de deprecação do enableIndexedDbPersistence
+                if (message.includes('enableIndexedDbPersistence() will be deprecated') ||
+                    message.includes('use `FirestoreSettings.cache` instead') ||
+                    (args[0] && typeof args[0] === 'string' && args[0].includes('enableIndexedDbPersistence'))) {
+                    return;
+                }
+                // Suprime avisos de Cross-Origin-Opener-Policy do Firebase
+                if (message.includes('Cross-Origin-Opener-Policy') ||
+                    message.includes('window.closed') ||
+                    message.includes('policy would block the window.closed call')) {
+                    return;
+                }
+                originalWarn.apply(console, args);
+            };
+            
+            console.error = function(...args) {
+                const message = args.join(' ');
+                // Suprime erros do Chrome DevTools (.well-known)
+                if (message.includes('.well-known') ||
+                    message.includes('appspecific') ||
+                    message.includes('devtools.json') ||
+                    message.includes('GET /.well-known')) {
+                    return;
+                }
+                originalError.apply(console, args);
+            };
+        })();
+    </script>
     <style>
         .h-screen-minus-header {
             height: calc(100vh - 4rem);
@@ -182,6 +219,13 @@
                     <p class="text-sm text-gray-500">Gerencie tarefas e cenários de teste</p>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
+                    <button id="btn-compartilhar-sprint" 
+                            class="w-full sm:w-auto px-4 sm:px-5 py-2.5 text-white bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-xl hover:from-indigo-600 hover:to-indigo-700 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center justify-center text-sm sm:text-base"
+                            disabled>
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                        <span class="hidden sm:inline">Compartilhar</span>
+                        <span class="sm:hidden">Compartilhar</span>
+                    </button>
                     <button id="btn-excluir-sprint" 
                             class="w-full sm:w-auto px-4 sm:px-5 py-2.5 text-white bg-gradient-to-r from-red-500 to-red-600 rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center justify-center text-sm sm:text-base"
                             disabled>
@@ -604,7 +648,7 @@
                     <form id="form-login" class="space-y-4">
                         <div>
                             <label class="block text-sm text-gray-700" for="login-email">Email</label>
-                            <input id="login-email" type="email" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                            <input id="login-email" type="email" autocomplete="off" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
                         </div>
                         <div>
                             <div class="flex items-center justify-between">
@@ -612,7 +656,7 @@
                                 <button id="btn-forgot" type="button" class="text-xs text-indigo-600 hover:text-indigo-700">Esqueci minha senha</button>
                             </div>
                             <div class="relative mt-1">
-                                <input id="login-password" type="password" class="w-full border border-gray-300 rounded-lg p-2.5 pr-10 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                                <input id="login-password" type="password" autocomplete="off" class="w-full border border-gray-300 rounded-lg p-2.5 pr-10 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
                                 <button id="btn-toggle-password" type="button" class="absolute inset-y-0 right-0 px-3 text-gray-500 hover:text-gray-700">Mostrar</button>
                             </div>
                         </div>
@@ -623,12 +667,24 @@
                         </div>
                         <div id="login-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded p-2"></div>
                         <div class="flex space-x-2">
-                            <button id="btn-login" type="submit" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Entrar</button>
-                            <button id="btn-signup" type="button" class="px-4 py-2.5 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200">Criar conta</button>
+                            <button id="btn-login" type="submit" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center">
+                                <span id="btn-login-text">Entrar</span>
+                                <svg id="btn-login-spinner" class="hidden animate-spin -mr-1 ml-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            </button>
+                            <button id="btn-signup" type="button" class="px-4 py-2.5 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed">Criar conta</button>
                         </div>
                     </form>
                     <div class="mt-6">
-                        <button id="btn-google" class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Entrar com Google</button>
+                        <button id="btn-google" class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center">
+                            <span id="btn-google-text">Entrar com Google</span>
+                            <svg id="btn-google-spinner" class="hidden animate-spin -mr-1 ml-3 h-5 w-5 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1008,15 +1064,6 @@
                     </div>
                 </div>
 
-                <!-- Seção: Time (ID) -->
-                <div>
-                    <h4 class="text-lg font-semibold text-gray-800 mb-3">Configurações de Time</h4>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1" for="settings-team-id">Time (ID)</label>
-                        <input id="settings-team-id" class="w-full border border-gray-300 rounded p-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition" placeholder="Ex.: team-qa"/>
-                        <p class="text-xs text-gray-500 mt-1">Use o identificador do seu time; novas Sprints herdarão este time.</p>
-                    </div>
-                </div>
 
                 <div class="flex justify-end space-x-2 pt-4">
                     <button id="btn-cancelar-settings" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300 transition">Cancelar</button>
@@ -1029,38 +1076,293 @@
         </div>
     </div>
 
+    <!-- Modal: Compartilhar -->
+    <div id="modal-compartilhar" class="fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex justify-center items-center hidden p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                <h3 class="text-xl font-bold text-gray-800" id="modal-compartilhar-titulo">Compartilhar</h3>
+                <button id="btn-fechar-modal-compartilhar" class="text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+            </div>
+            <div class="px-6 py-4 overflow-y-auto flex-1">
+                <!-- Adicionar usuário por email -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Adicionar usuário por email</label>
+                    <div class="flex gap-2">
+                        <input 
+                            id="compartilhar-email-input" 
+                            type="email" 
+                            class="flex-1 border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                            placeholder="email@exemplo.com"
+                        />
+                        <select 
+                            id="compartilhar-role-select" 
+                            class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                        >
+                            <option value="viewer">Visualizador</option>
+                            <option value="editor">Editor</option>
+                        </select>
+                        <button 
+                            id="btn-adicionar-compartilhamento" 
+                            class="px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            Adicionar
+                        </button>
+                    </div>
+                    <div id="compartilhar-email-error" class="hidden text-sm text-red-600 mt-2"></div>
+                </div>
+
+                <!-- Informação do proprietário -->
+                <div id="compartilhar-proprietario-info" class="mb-4 p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
+                    <p class="text-xs font-semibold text-indigo-700 mb-1">Proprietário</p>
+                    <p id="compartilhar-proprietario-nome" class="text-sm text-gray-800">Carregando...</p>
+                </div>
+
+                <!-- Lista de usuários compartilhados -->
+                <div>
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3">Usuários com acesso</h4>
+                    <div id="compartilhar-lista-usuarios" class="space-y-2">
+                        <!-- Lista será preenchida dinamicamente -->
+                    </div>
+                    <div id="compartilhar-lista-vazia" class="text-sm text-gray-500 text-center py-4">
+                        Nenhum usuário compartilhado ainda.
+                    </div>
+                </div>
+
+                <!-- Transferir propriedade -->
+                <div id="compartilhar-transferir-section" class="mt-6 pt-6 border-t border-gray-200">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3">Transferir propriedade</h4>
+                    <p class="text-xs text-gray-500 mb-3">Transfira a propriedade deste recurso para outro usuário. Você se tornará um editor.</p>
+                    <div class="flex gap-2">
+                        <input 
+                            id="compartilhar-transferir-email" 
+                            type="email" 
+                            class="flex-1 border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                            placeholder="email@exemplo.com"
+                        />
+                        <button 
+                            id="btn-transferir-propriedade" 
+                            class="px-4 py-2.5 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            Transferir
+                        </button>
+                    </div>
+                    <div id="compartilhar-transferir-error" class="hidden text-sm text-red-600 mt-2"></div>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-200 flex justify-end">
+                <button id="btn-fechar-modal-compartilhar-footer" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast UI Editor (carregado apenas se necessário para compatibilidade) -->
-    <link rel="stylesheet" href="https://uicdn.toast.com/editor/latest/toastui-editor.min.css" />
+    <link rel="stylesheet" href="https://uicdn.toast.com/editor/latest/toastui-editor.min.css" 
+          onerror="console.warn('ToastUI Editor CSS não pôde ser carregado, mas o TipTap Editor está disponível.')" />
     <script>
         // Previne erros do ToastUI Editor durante carregamento
-        window.addEventListener('error', function(e) {
-            const source = e.filename || e.target?.src || '';
-            if (source.includes('toastui-editor') || (e.message && e.message.includes('PluginKey'))) {
-                e.preventDefault();
-                e.stopPropagation();
-                console.warn('ToastUI Editor teve um erro durante carregamento (pode ser ignorado se não estiver usando):', e.message);
-                return true;
-            }
-        }, true);
+        (function() {
+            const originalError = console.error;
+            const originalWarn = console.warn;
+            
+            // Intercepta erros do console antes de serem exibidos
+            const errorHandler = function(e) {
+                const source = e.filename || e.target?.src || '';
+                const message = e.message || '';
+                
+                if (source.includes('toastui-editor') || 
+                    message.includes('PluginKey') || 
+                    message.includes('toastui')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    // Suprime o erro silenciosamente
+                    return true;
+                }
+            };
+            
+            // Intercepta erros não capturados
+            window.addEventListener('error', errorHandler, true);
+            
+            // Intercepta promessas rejeitadas relacionadas ao ToastUI
+            window.addEventListener('unhandledrejection', function(e) {
+                const message = e.reason?.message || String(e.reason || '');
+                if (message.includes('PluginKey') || message.includes('toastui')) {
+                    e.preventDefault();
+                    return true;
+                }
+            });
+            
+            // Filtra mensagens de erro do console relacionadas ao ToastUI
+            console.error = function(...args) {
+                const message = args.join(' ');
+                if (message.includes('PluginKey') || 
+                    message.includes('toastui-editor') ||
+                    (args[0] && typeof args[0] === 'string' && args[0].includes('toastui'))) {
+                    // Suprime erros do ToastUI
+                    return;
+                }
+                originalError.apply(console, args);
+            };
+        })();
     </script>
-    <script src="https://uicdn.toast.com/editor/latest/toastui-editor.min.js" onerror="console.warn('ToastUI Editor não pôde ser carregado, mas o TipTap Editor está disponível.')"></script>
+    <script src="https://uicdn.toast.com/editor/latest/toastui-editor.min.js" 
+            onerror="console.warn('ToastUI Editor não pôde ser carregado, mas o TipTap Editor está disponível.')"
+            onload="console.log('ToastUI Editor carregado (compatibilidade)')"></script>
     
     <!-- TipTap Editor -->
     <script type="module">
-        import { Editor } from 'https://esm.sh/@tiptap/core@2.1.13';
-        import StarterKit from 'https://esm.sh/@tiptap/starter-kit@2.1.13';
-        import Blockquote from 'https://esm.sh/@tiptap/extension-blockquote@2.1.13';
-        import CodeBlock from 'https://esm.sh/@tiptap/extension-code-block@2.1.13';
-        
-        // Disponibiliza TipTap globalmente para script.js
-        window.TipTap = { Editor, StarterKit, Blockquote, CodeBlock };
+        (async () => {
+            try {
+                const [EditorModule, StarterKitModule, BlockquoteModule, CodeBlockModule] = await Promise.all([
+                    import('https://esm.sh/@tiptap/core@2.1.13'),
+                    import('https://esm.sh/@tiptap/starter-kit@2.1.13'),
+                    import('https://esm.sh/@tiptap/extension-blockquote@2.1.13'),
+                    import('https://esm.sh/@tiptap/extension-code-block@2.1.13')
+                ]);
+                
+                // Disponibiliza TipTap globalmente para script.js
+                window.TipTap = { 
+                    Editor: EditorModule.Editor || EditorModule.default || EditorModule, 
+                    StarterKit: StarterKitModule.default || StarterKitModule, 
+                    Blockquote: BlockquoteModule.default || BlockquoteModule, 
+                    CodeBlock: CodeBlockModule.default || CodeBlockModule 
+                };
+            } catch (error) {
+                console.warn('TipTap Editor não pôde ser carregado:', error);
+            }
+        })();
     </script>
     
+    <script type="module" src="js/main.js?v=2.0.0"></script>
     <script type="module" src="script.js?v=2.0.0"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" 
+            onerror="console.warn('Marked não pôde ser carregado. Funcionalidades de exportação podem estar limitadas.')"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" 
+            onerror="console.warn('JSZip não pôde ser carregado. Exportação ZIP pode não funcionar.')"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" 
+            onerror="console.warn('jsPDF não pôde ser carregado. Exportação PDF pode não funcionar.')"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js" 
+            onerror="console.warn('docx não pôde ser carregado. Exportação DOCX pode não funcionar.')"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" 
+            onerror="console.warn('Chart.js não pôde ser carregado. Gráficos podem não funcionar.')"></script>
+    
+    <!-- Tratamento global de erros de recursos -->
+    <script>
+        // Intercepta requisições 404 do Chrome DevTools
+        const originalFetch = window.fetch;
+        window.fetch = function(...args) {
+            const url = args[0];
+            if (typeof url === 'string' && (
+                url.includes('.well-known') ||
+                url.includes('appspecific') ||
+                url.includes('devtools.json')
+            )) {
+                // Suprime requisições do Chrome DevTools
+                return Promise.reject(new Error('Chrome DevTools request suppressed'));
+            }
+            return originalFetch.apply(this, args);
+        };
+        
+        // Intercepta erros de carregamento de recursos
+        window.addEventListener('error', function(e) {
+            // Ignora erros de recursos externos que não são críticos
+            if (e.target && e.target.tagName) {
+                const tagName = e.target.tagName.toLowerCase();
+                const src = e.target.src || e.target.href || '';
+                
+                // Suprime erros de recursos externos conhecidos
+                if (tagName === 'script' || tagName === 'link') {
+                    if (src.includes('cdn.tailwindcss.com') ||
+                        src.includes('uicdn.toast.com') ||
+                        src.includes('esm.sh') ||
+                        src.includes('cdn.jsdelivr.net') ||
+                        src.includes('cdnjs.cloudflare.com') ||
+                        src.includes('gstatic.com/firebasejs')) {
+                        // Loga como warning em vez de error
+                        console.warn(`Recurso externo não pôde ser carregado: ${src}`);
+                        e.preventDefault();
+                        e.stopPropagation();
+                        return true;
+                    }
+                }
+            }
+            
+            // Trata erros de conexão resetada
+            const message = e.message || '';
+            if (message.includes('ERR_CONNECTION_RESET') || 
+                message.includes('Failed to load resource') ||
+                message.includes('net::ERR_CONNECTION_RESET')) {
+                // Loga como warning em vez de error
+                console.warn('Erro de conexão ao carregar recurso. Verifique sua conexão com a internet.');
+                e.preventDefault();
+                e.stopPropagation();
+                return true;
+            }
+            
+            // Trata erros bloqueados por cliente (bloqueadores de anúncios, extensões)
+            if (message.includes('ERR_BLOCKED_BY_CLIENT') || 
+                message.includes('net::ERR_BLOCKED_BY_CLIENT')) {
+                const src = e.target?.src || e.target?.href || '';
+                // Se for do Firestore, é crítico
+                if (src.includes('firestore.googleapis.com') || src.includes('firebase')) {
+                    console.error('⚠️ Firestore está sendo bloqueado! Isso pode ser causado por:');
+                    console.error('1. Bloqueador de anúncios (AdBlock, uBlock Origin, etc.)');
+                    console.error('2. Extensões de privacidade do navegador');
+                    console.error('3. Configurações de segurança do navegador');
+                    console.error('Solução: Desabilite bloqueadores para este site ou adicione uma exceção para firestore.googleapis.com');
+                    // Não previne o erro para que o usuário veja a mensagem
+                    return false;
+                } else {
+                    // Para outros recursos, apenas suprime
+                    console.warn(`Recurso bloqueado por extensão do navegador: ${src}`);
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return true;
+                }
+            }
+            
+            // Suprime erros do Chrome DevTools (.well-known)
+            const targetUrl = e.target?.src || e.target?.href || e.filename || '';
+            if (targetUrl.includes('.well-known') || 
+                targetUrl.includes('appspecific') ||
+                targetUrl.includes('devtools.json') ||
+                message.includes('.well-known') ||
+                message.includes('appspecific') ||
+                message.includes('devtools.json')) {
+                // Erro do Chrome DevTools - não é crítico, apenas suprime
+                e.preventDefault();
+                e.stopPropagation();
+                return true;
+            }
+        }, true);
+        
+        // Intercepta promessas rejeitadas relacionadas a recursos
+        window.addEventListener('unhandledrejection', function(e) {
+            const message = e.reason?.message || String(e.reason || '');
+            if (message.includes('ERR_CONNECTION_RESET') || 
+                message.includes('Failed to load resource') ||
+                message.includes('net::ERR_CONNECTION_RESET')) {
+                console.warn('Erro de conexão ao carregar recurso (promessa rejeitada).');
+                e.preventDefault();
+                return true;
+            }
+            
+            // Trata erros bloqueados por cliente em promessas
+            if (message.includes('ERR_BLOCKED_BY_CLIENT') || 
+                message.includes('net::ERR_BLOCKED_BY_CLIENT')) {
+                if (message.includes('firestore') || message.includes('firebase')) {
+                    console.error('⚠️ Firestore está sendo bloqueado por extensão do navegador!');
+                    console.error('Desabilite bloqueadores de anúncios para este site.');
+                    // Não previne para que o usuário veja a mensagem
+                    return false;
+                } else {
+                    console.warn('Recurso bloqueado (promessa rejeitada):', message);
+                    e.preventDefault();
+                    return true;
+                }
+            }
+        });
+    </script>
 </body>
 </html>

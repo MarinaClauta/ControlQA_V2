@@ -2,22 +2,27 @@
 // 1. CONFIGURAÇÃO E INICIALIZAÇÃO DO FIREBASE
 // =================================================================
 
-// *** SUBSTITUA ESTE OBJETO PELA SUA CONFIGURAÇÃO REAL DO FIREBASE ***
-const firebaseConfig = {
-    apiKey: "AIzaSyB565n7VYwyQfOOePqH4Hc02VE5u8NhHZg",
-    authDomain: "controlqa-b59fb.firebaseapp.com",
-    projectId: "controlqa-b59fb",
-    storageBucket: "controlqa-b59fb.firebasestorage.app",
-    messagingSenderId: "700814975009",
-    appId: "1:700814975009:web:cba2363018515e0c8d8360",
-    measurementId: "G-131TRD08BY"
-};
-// ******************************************************************
+// Importa módulos refatorados (disponibilizados via main.js)
+// Estes serviços são inicializados em js/main.js e disponibilizados via window
+let appState, firestoreService, authService, sprintService, sharingService;
+if (window.appState) {
+    appState = window.appState;
+    firestoreService = window.firestoreService;
+    authService = window.authService;
+    sprintService = window.sprintService;
+    sharingService = window.sharingService;
+}
 
-// Importa os módulos do Firebase (precisa do type="module" no script tag)
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+// Importa constantes e utilitários dos módulos refatorados
+import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField } from './js/utils/helpers.js';
+import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from './js/utils/validators.js';
+import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP } from './js/config/constants.js';
+
+// Importa db e auth do módulo de configuração do Firebase (já inicializado)
+import { db, auth } from './js/config/firebase.js';
+
+// Importa funções do Firestore
 import {
-    getFirestore, 
     collection, 
     onSnapshot, 
     query, 
@@ -26,14 +31,16 @@ import {
     updateDoc, 
     deleteDoc,
     getDoc,
+    getDocs,
     setDoc,
     enableNetwork,
     where,
     Timestamp,
     disableNetwork
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Importa funções do Auth
 import {
-    getAuth,
     onAuthStateChanged,
     onIdTokenChanged,
     signInWithEmailAndPassword,
@@ -55,77 +62,109 @@ import {
     verifyPasswordResetCode
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-// Inicializa o Firebase
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
-const SPRINT_COLLECTION = 'sprints'; // Nome da coleção principal no Firestore
-const USERS_COLLECTION = 'users';
-const TEAMS_COLLECTION = 'teams';
-const LOGS_COLLECTION = 'logs'; // Logs de exclusões
-const TIPTAP_DOCUMENTS_COLLECTION = 'tiptap-documents'; // Documentos do editor TipTap
-const TIPTAP_FOLDERS_COLLECTION = 'tiptap-folders'; // Pastas para organizar documentos TipTap
+// Suprime erros do console relacionados a domínio não autorizado do Firebase
+(function() {
+    const originalError = console.error;
+    console.error = function(...args) {
+        const message = args.join(' ');
+        // Suprime erros de domínio não autorizado do Firebase
+        if (message.includes('auth/unauthorized-domain') || 
+            message.includes('Firebase: Error (auth/unauthorized-domain)') ||
+            (args[0] && typeof args[0] === 'string' && args[0].includes('unauthorized-domain'))) {
+            // Suprime silenciosamente ou mostra warning menos intrusivo
+            console.warn('Firebase OAuth: Domínio não autorizado. Use email/senha para login ou configure o domínio no Firebase Console.');
+            return;
+        }
+        // Suprime erros de Cross-Origin-Opener-Policy do Firebase OAuth
+        if (message.includes('Cross-Origin-Opener-Policy') || 
+            message.includes('window.closed') ||
+            message.includes('policy would block') ||
+            (args[0] && typeof args[0] === 'string' && 
+             (args[0].includes('popup.ts') || args[0].includes('Cross-Origin')))) {
+            // Suprime silenciosamente - é um erro conhecido do Firebase OAuth em alguns ambientes
+            return;
+        }
+        originalError.apply(console, args);
+    };
+    
+    // Intercepta erros não capturados relacionados ao Firebase OAuth
+    window.addEventListener('error', function(e) {
+        const message = e.message || '';
+        const source = e.filename || e.target?.src || '';
+        
+        // Suprime erros de domínio não autorizado
+        if (message.includes('auth/unauthorized-domain') || 
+            message.includes('unauthorized-domain')) {
+            e.preventDefault();
+            e.stopPropagation();
+            return true;
+        }
+        
+        // Suprime erros de Cross-Origin-Opener-Policy do Firebase OAuth
+        if (message.includes('Cross-Origin-Opener-Policy') || 
+            message.includes('window.closed') ||
+            message.includes('policy would block') ||
+            source.includes('popup.ts') ||
+            (source.includes('firebase') && message.includes('Cross-Origin'))) {
+            e.preventDefault();
+            e.stopPropagation();
+            return true;
+        }
+        
+        // Suprime violações de Permissions Policy
+        if (message.includes('Permissions policy violation') ||
+            message.includes('[Violation] Permissions policy violation')) {
+            e.preventDefault();
+            e.stopPropagation();
+            return true;
+        }
+    }, true);
+    
+    // Intercepta promessas rejeitadas relacionadas ao Firebase OAuth
+    window.addEventListener('unhandledrejection', function(e) {
+        const message = e.reason?.message || String(e.reason || '');
+        if (message.includes('Cross-Origin-Opener-Policy') || 
+            message.includes('window.closed')) {
+            e.preventDefault();
+            return true;
+        }
+    });
+    
+    // Suprime violações de permissões no console
+    const originalWarn = console.warn;
+    console.warn = function(...args) {
+        const message = args.join(' ');
+        // Suprime violações de permissões relacionadas a unload
+        if ((message.includes('Permissions policy violation') && 
+             message.includes('unload')) ||
+            message.includes('[Violation] Permissions policy violation: unload')) {
+            // Suprime silenciosamente - já tratado via meta tag
+            return;
+        }
+        // Suprime avisos de Cross-Origin-Opener-Policy do Firebase
+        if (message.includes('Cross-Origin-Opener-Policy') ||
+            message.includes('window.closed')) {
+            // Suprime silenciosamente - é um aviso conhecido do Firebase OAuth
+            return;
+        }
+        originalWarn.apply(console, args);
+    };
+})();
+
+// Constantes agora importadas de js/config/constants.js
+// (SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, etc.)
 
 // =================================================================
 // 2. GERENCIAMENTO DE ESTADO LOCAL E UTILS
 // =================================================================
 
-// Sistema de geração de IDs mais organizado
-let idCounters = { T: 0, CT: 0 }; // Contadores locais por tipo
-let lastDateStr = ''; // Para resetar contadores quando mudar o dia
-
-const gerarId = (prefixo = 'ID') => {
-    const hoje = new Date();
-    const dataStr = hoje.toISOString().slice(0, 10).replace(/-/g, ''); // YYYYMMDD
-    const horaMin = hoje.toTimeString().slice(0, 5).replace(':', ''); // HHMM
-    
-    // Reseta contadores se mudou o dia
-    if (dataStr !== lastDateStr) {
-        idCounters = { T: 0, CT: 0 };
-        lastDateStr = dataStr;
-    }
-    
-    // Incrementa contador para o prefixo
-    if (!idCounters[prefixo]) idCounters[prefixo] = 0;
-    idCounters[prefixo]++;
-    
-    // Formato: PREFIXO-YYYYMMDD-XXX (onde XXX é sequencial do dia)
-    const sequencial = String(idCounters[prefixo]).padStart(3, '0');
-    return `${prefixo}-${dataStr}-${sequencial}`;
-};
-
-// Função helper para sanitizar nomes de arquivo
-const escapeHtml = (text) => {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-};
-
-const sanitizeFileName = (texto) => {
-    if (!texto) return '';
-    return texto
-        .trim()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '') // Remove acentos
-        .replace(/[^a-z0-9\s-]/gi, '') // Remove caracteres especiais
-        .replace(/\s+/g, '-') // Substitui espaços por hífens
-        .replace(/-+/g, '-') // Remove hífens duplicados
-        .replace(/^-|-$/g, '') // Remove hífens no início/fim
-        .toLowerCase();
-};
-
-const STATUS_MAP = {
-    'Pendente': { label: 'Pendente', color: 'bg-gray-400', text: 'text-gray-800', border: 'border-gray-500' },
-    'Aprovado': { label: 'Aprovado', color: 'bg-green-500', text: 'text-green-800', border: 'border-green-500' },
-    'Falhou':   { label: 'Falhou',   color: 'bg-red-500',   text: 'text-red-800',   border: 'border-red-500' },
-};
-
-let estado = []; // Array de Sprints sincronizado com o Firestore
-let sprintSelecionadaId = null;
-let tarefaSelecionadaId = null;
-let currentUser = null;
-let currentUserProfile = null; // { uid, displayName, email, teamId, roles[] }
+// Usa o estado gerenciado pelo AppState
+// Mantém variáveis locais para compatibilidade com código existente
+let estado = []; // Array de Sprints sincronizado com o Firestore (alias para appState.sprints)
+let sprintSelecionadaId = null; // Alias para appState.selectedSprintId
+let tarefaSelecionadaId = null; // Alias para appState.selectedTarefaId
+let currentUser = null; // Alias para appState.currentUser
+let currentUserProfile = null; // Alias para appState.currentUserProfile
 let chartStatus = null;
 let cenarioFormInitialState = null; // Estado inicial do formulário de cenário para detectar mudanças
 let chartSprints = null;
@@ -138,15 +177,10 @@ let tiptapFoldersList = []; // Lista de pastas TipTap do usuário
 let unsubscribeTipTapFolders = null; // Unsubscribe listener de pastas
 let pastaAtualId = null; // ID da pasta atual sendo visualizada (null = raiz)
 
-const getSprint = (id) => estado.find(s => s.id === id);
-const getTarefa = (sprintId, tarefaId) => {
-    const sprint = getSprint(sprintId);
-    return sprint ? sprint.tarefas.find(t => t.id === tarefaId) : null;
-};
-const getCenario = (sprintId, tarefaId, cenarioId) => {
-    const tarefa = getTarefa(sprintId, tarefaId);
-    return tarefa ? tarefa.cenarios.find(c => c.id === cenarioId) : null;
-};
+// Funções helper que usam appState internamente
+const getSprint = (id) => appState.getSprint(id);
+const getTarefa = (sprintId, tarefaId) => appState.getTarefa(sprintId, tarefaId);
+const getCenario = (sprintId, tarefaId, cenarioId) => appState.getCenario(sprintId, tarefaId, cenarioId);
 
 // =================================================================
 // 3. FUNÇÕES DE SINCRONIZAÇÃO COM O FIRESTORE
@@ -159,53 +193,158 @@ const getCenario = (sprintId, tarefaId, cenarioId) => {
 let unsubscribeSprints = null; // Guarda a função de unsubscribe
 
 const subscribeToSprints = () => {
-    // Remove listener anterior se existir
+    // Remove listener anterior se existir e aguarda um pouco para garantir que foi limpo
     if (unsubscribeSprints) {
-        unsubscribeSprints();
+        try {
+            unsubscribeSprints();
+        } catch (e) {
+            // Ignora erros ao fazer unsubscribe
+        }
+        unsubscribeSprints = null;
     }
     
-    const q = query(collection(db, SPRINT_COLLECTION));
+    // Se não há usuário autenticado, não faz query
+    if (!currentUser || !currentUser.uid) {
+        estado = [];
+        renderizarUI();
+        return;
+    }
     
-    // onSnapshot: sempre que o banco de dados mudar, esta função é executada
-    unsubscribeSprints = onSnapshot(q, (snapshot) => {
-        const sprintsData = snapshot.docs.map(doc => ({
-            id: doc.id, // O ID do documento Firestore é usado como ID da Sprint
-            ...doc.data()
-        }));
-
-        // 1. Filtra sprints excluídas (soft delete)
-        let sprintsAtivas = sprintsData.filter(s => !s.excluida);
-
-        // 2. Filtro por time (apenas se o perfil estiver carregado)
-        if (currentUserProfile && currentUserProfile.teamId) {
-            estado = sprintsAtivas.filter(s => s.teamId === currentUserProfile.teamId);
-        } else if (currentUserProfile !== null) {
-            // Perfil carregado mas sem teamId - mostra todas as sprints ativas do usuário sem time
-            estado = sprintsAtivas.filter(s => !s.teamId);
-        } else {
-            // Perfil ainda não carregado - aguarda
-            estado = [];
+    // Pequeno delay para garantir que a subscription anterior foi completamente removida
+    setTimeout(() => {
+        // Verifica novamente se ainda há usuário autenticado (pode ter mudado durante o delay)
+        if (!currentUser || !currentUser.uid) {
             return;
         }
         
-        // 3. Garante que a Sprint/Tarefa selecionada ainda exista
-        if (sprintSelecionadaId && !getSprint(sprintSelecionadaId)) {
-            sprintSelecionadaId = null;
-            tarefaSelecionadaId = null;
-        }
-        if (sprintSelecionadaId && tarefaSelecionadaId && !getTarefa(sprintSelecionadaId, tarefaSelecionadaId)) {
-            tarefaSelecionadaId = null;
-        }
+        // Query para buscar sprints onde o usuário é owner OU está em sharedWithIds
+        // Usamos query simples - as regras de segurança do Firestore já filtram no servidor
+        // e fazemos filtro adicional no cliente para garantir
+        
+        // Callback para processar dados das sprints
+        const processSprints = (sprintsData) => {
+            // 1. Filtra sprints excluídas (soft delete)
+            let sprintsAtivas = sprintsData.filter(s => !s.excluida);
+            
+            // 1.5. Filtra por permissões (owner ou compartilhado)
+            sprintsAtivas = sprintsAtivas.filter(s => {
+                const ownerId = s.ownerId;
+                const sharedWithIds = s.sharedWithIds || [];
+                return ownerId === currentUser.uid || sharedWithIds.includes(currentUser.uid);
+            });
 
-        // 4. Re-renderiza a UI
-        renderizarUI();
-        if (!document.getElementById('view-dashboard').classList.contains('hidden')) {
-            renderizarDashboard();
+            // 2. Filtro por permissões (owner ou compartilhado)
+            // Mostra sprints onde o usuário é owner OU está em sharedWithIds
+            if (currentUserProfile !== null) {
+                estado = sprintsAtivas.filter(s => {
+                    const isOwner = s.ownerId === currentUser.uid;
+                    const isShared = (s.sharedWithIds || []).includes(currentUser.uid);
+                    // Inclui se: é owner OU está compartilhada
+                    return isOwner || isShared;
+                });
+            } else {
+                // Perfil ainda não carregado - aguarda
+                estado = [];
+                if (appState) {
+                    appState.setSprints([]);
+                }
+                return;
+            }
+            
+            // Atualiza appState com as sprints filtradas
+            if (appState) {
+                appState.setSprints(estado);
+            }
+            
+            // 3. Garante que a Sprint/Tarefa selecionada ainda exista
+            if (sprintSelecionadaId && !getSprint(sprintSelecionadaId)) {
+                sprintSelecionadaId = null;
+                tarefaSelecionadaId = null;
+                if (appState) {
+                    appState.selectSprint(null);
+                }
+            }
+            if (sprintSelecionadaId && tarefaSelecionadaId && !getTarefa(sprintSelecionadaId, tarefaSelecionadaId)) {
+                tarefaSelecionadaId = null;
+                if (appState) {
+                    appState.selectTarefa(null);
+                }
+            }
+
+            // 4. Re-renderiza a UI
+            renderizarUI();
+            if (!document.getElementById('view-dashboard').classList.contains('hidden')) {
+                renderizarDashboard();
+            }
+        };
+        
+        // Error callback
+        const handleError = (error) => {
+            // Trata erros específicos
+            if (error.code === 'failed-precondition' || 
+                error.message?.includes('Target ID already exists')) {
+                // Erro de múltiplas subscriptions - tenta recriar após um delay
+                // Log apenas em modo debug (comentado para produção)
+                // console.warn('Firestore: Subscription duplicada detectada, recriando...');
+                unsubscribeSprints = null;
+                setTimeout(() => {
+                    if (currentUser && currentUser.uid) {
+                        subscribeToSprints();
+                    }
+                }, 1000);
+                return;
+            }
+            
+            // Trata erros offline
+            if (error.code === 'unavailable' || 
+                error.message?.includes('client is offline') ||
+                error.message?.includes('Failed to get document because the client is offline')) {
+                // Cliente offline - não é um erro crítico, apenas avisa
+                // Log apenas em modo debug (comentado para produção)
+                // console.warn('Firestore: Cliente offline. Dados serão sincronizados quando a conexão voltar.');
+                return;
+            }
+            
+            // Outros erros são logados apenas se forem críticos
+            // Log apenas em modo debug (comentado para produção)
+            // console.error("Erro ao sincronizar com Firestore:", error);
+        };
+        
+        try {
+            // Usa firestoreService se disponível, senão usa implementação legada
+            if (firestoreService && firestoreService.subscribe) {
+                unsubscribeSprints = firestoreService.subscribe(
+                    SPRINT_COLLECTION,
+                    processSprints,
+                    handleError
+                );
+            } else {
+                // Fallback para implementação legada
+                const q = query(collection(db, SPRINT_COLLECTION));
+                unsubscribeSprints = onSnapshot(q, (snapshot) => {
+                    const sprintsData = snapshot.docs.map(doc => ({
+                        id: doc.id,
+                        ...doc.data()
+                    }));
+                    processSprints(sprintsData);
+                }, handleError);
+            }
+        } catch (error) {
+            // Erro ao criar subscription
+            if (error.message?.includes('Target ID already exists')) {
+                // Log apenas em modo debug (comentado para produção)
+                // console.warn('Firestore: Tentando recriar subscription após erro de ID duplicado...');
+                setTimeout(() => {
+                    if (currentUser && currentUser.uid) {
+                        subscribeToSprints();
+                    }
+                }, 2000);
+            } else {
+                // Log apenas erros críticos
+                // console.error('Erro ao criar subscription do Firestore:', error);
+            }
         }
-    }, (error) => {
-        console.error("Erro ao sincronizar com Firestore:", error);
-        alert("Erro ao conectar com o banco de dados. Verifique a console.");
-    });
+    }, 100); // Delay de 100ms para garantir que unsubscribe anterior foi processado
 };
 
 
@@ -213,24 +352,57 @@ const subscribeToSprints = () => {
  * @function adicionarSprint
  * Adiciona uma nova Sprint ao Firestore.
  */
+// Usa sprintService se disponível, senão usa implementação legada
 const adicionarSprint = async (nome, askUser = true) => {
     let nomeSprint = nome;
     if (askUser) {
         // Modal passa askUser=false; mantido apenas por compatibilidade
     }
     
-    if (nomeSprint && nomeSprint.trim()) {
+    if (!nomeSprint || !nomeSprint.trim()) {
+        return;
+    }
+    
+    if (!currentUser || !currentUser.uid) {
+        alert("Você precisa estar autenticado para criar uma Sprint.");
+        return;
+    }
+    
+    // Usa sprintService se disponível
+    if (sprintService && sprintService.adicionarSprint) {
         try {
-            await addDoc(collection(db, SPRINT_COLLECTION), {
-                nome: nomeSprint.trim(),
-                tarefas: [], // As tarefas são armazenadas como um array dentro do documento da Sprint
-                teamId: currentUserProfile ? currentUserProfile.teamId || null : null
-            });
+            await sprintService.adicionarSprint(nomeSprint.trim(), currentUser.uid);
             // onSnapshot cuidará da atualização do estado local e da UI
         } catch (e) {
             console.error("Erro ao adicionar Sprint:", e);
-            alert("Não foi possível adicionar a Sprint. Verifique a console.");
+            alert("Não foi possível adicionar a Sprint. Tente novamente.");
         }
+        return;
+    }
+    
+    // Fallback para implementação legada
+    try {
+        // Usa firestoreService mesmo no fallback se disponível
+        if (firestoreService && firestoreService.add) {
+            await firestoreService.add(SPRINT_COLLECTION, {
+                nome: nomeSprint.trim(),
+                tarefas: [],
+                ownerId: currentUser.uid,
+                sharedWith: {},
+                sharedWithIds: []
+            });
+        } else {
+            await addDoc(collection(db, SPRINT_COLLECTION), {
+                nome: nomeSprint.trim(),
+                tarefas: [],
+                ownerId: currentUser.uid,
+                sharedWith: {},
+                sharedWithIds: []
+            });
+        }
+    } catch (e) {
+        console.error("Erro ao adicionar Sprint:", e);
+        alert("Não foi possível adicionar a Sprint. Tente novamente.");
     }
 };
 
@@ -238,21 +410,66 @@ const adicionarSprint = async (nome, askUser = true) => {
  * @function excluirSprint
  * Exclui uma Sprint usando soft delete e cria log da exclusão.
  */
+// Usa sprintService se disponível, senão usa implementação legada
 const excluirSprint = async (sprintId) => {
     const sprint = getSprint(sprintId);
     if (!sprint) return;
+    
+    // Verifica se o usuário é o owner (apenas owner pode excluir)
+    if (!ehOwnerRecurso(sprint)) {
+        alert('Apenas o proprietário pode excluir esta Sprint.');
+        return;
+    }
 
-    if (confirm(`Tem certeza que deseja EXCLUIR a Sprint "${sprint.nome}" e todas as suas Tarefas/Cenários? A Sprint será marcada como excluída e não aparecerá mais no dashboard.`)) {
+    if (!confirm(`Tem certeza que deseja EXCLUIR a Sprint "${sprint.nome}" e todas as suas Tarefas/Cenários? A Sprint será marcada como excluída e não aparecerá mais no dashboard.`)) {
+        return;
+    }
+    
+    // Usa sprintService se disponível
+    if (sprintService && sprintService.excluirSprint && currentUser) {
         try {
-            // Soft delete: marca como excluída ao invés de deletar
+            await sprintService.excluirSprint(sprintId, currentUser.uid);
+            // onSnapshot cuidará da atualização da UI
+        } catch (e) {
+            console.error("Erro ao excluir Sprint:", e);
+            alert(e.message || "Não foi possível excluir a Sprint. Verifique a console.");
+        }
+        return;
+    }
+    
+    // Fallback para implementação legada
+    try {
+        // Usa firestoreService mesmo no fallback se disponível
+        if (firestoreService && firestoreService.update) {
+            await firestoreService.update(SPRINT_COLLECTION, sprintId, {
+                excluida: true,
+                excluidaEm: new Date().toISOString(),
+                excluidaPor: currentUser ? currentUser.uid : null
+            });
+        } else {
             await updateDoc(doc(db, SPRINT_COLLECTION, sprintId), {
                 excluida: true,
                 excluidaEm: new Date().toISOString(),
                 excluidaPor: currentUser ? currentUser.uid : null
             });
+        }
 
-            // Cria log da exclusão
-            try {
+        try {
+            // Usa firestoreService para criar log se disponível
+            if (firestoreService && firestoreService.add) {
+                await firestoreService.add(LOGS_COLLECTION, {
+                    tipo: 'sprint_excluida',
+                    sprintId: sprintId,
+                    sprintNome: sprint.nome,
+                    usuarioId: currentUser ? currentUser.uid : null,
+                    usuarioEmail: currentUser ? currentUser.email : null,
+                    timestamp: new Date().toISOString(),
+                    dados: {
+                        totalTarefas: sprint.tarefas ? sprint.tarefas.length : 0,
+                        totalCenarios: sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios ? t.cenarios.length : 0), 0) : 0
+                    }
+                });
+            } else {
                 await addDoc(collection(db, LOGS_COLLECTION), {
                     tipo: 'sprint_excluida',
                     sprintId: sprintId,
@@ -265,18 +482,19 @@ const excluirSprint = async (sprintId) => {
                         totalCenarios: sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios ? t.cenarios.length : 0), 0) : 0
                     }
                 });
-            } catch (logError) {
-                console.error("Erro ao criar log de exclusão:", logError);
-                // Não bloqueia a exclusão se o log falhar
             }
-
-            sprintSelecionadaId = null; 
-            tarefaSelecionadaId = null; 
-            // onSnapshot cuidará da atualização da UI
-        } catch (e) {
-            console.error("Erro ao excluir Sprint:", e);
-            alert("Não foi possível excluir a Sprint. Verifique a console.");
+        } catch (logError) {
+            console.error("Erro ao criar log de exclusão:", logError);
         }
+
+        sprintSelecionadaId = null; 
+        tarefaSelecionadaId = null;
+        if (appState) {
+            appState.selectSprint(null);
+        }
+    } catch (e) {
+        console.error("Erro ao excluir Sprint:", e);
+        alert("Não foi possível excluir a Sprint. Verifique a console.");
     }
 };
 
@@ -284,12 +502,44 @@ const excluirSprint = async (sprintId) => {
  * @function atualizarTarefasDaSprint
  * Função genérica para modificar o array de tarefas de uma Sprint e salvar no Firestore.
  */
+// Usa sprintService se disponível, senão usa implementação legada
 const atualizarTarefasDaSprint = async (sprintId, tarefasAtualizadas) => {
+    const sprint = getSprint(sprintId);
+    if (!sprint) {
+        alert('Sprint não encontrada.');
+        return;
+    }
+    
+    // Verifica se o usuário pode editar a sprint
+    if (!podeEditarRecurso(sprint)) {
+        alert('Você não tem permissão para editar esta Sprint.');
+        return;
+    }
+    
+    // Usa sprintService se disponível
+    if (sprintService && sprintService.atualizarTarefas) {
+        try {
+            await sprintService.atualizarTarefas(sprintId, tarefasAtualizadas);
+            // onSnapshot cuidará da atualização da UI
+        } catch (e) {
+            console.error("Erro ao atualizar Tarefas da Sprint:", e);
+            alert("Não foi possível salvar as alterações. Verifique a console.");
+        }
+        return;
+    }
+    
+    // Fallback para implementação legada
     try {
-        await updateDoc(doc(db, SPRINT_COLLECTION, sprintId), {
-            tarefas: tarefasAtualizadas
-        });
-        // onSnapshot cuidará da atualização da UI
+        // Usa firestoreService mesmo no fallback se disponível
+        if (firestoreService && firestoreService.update) {
+            await firestoreService.update(SPRINT_COLLECTION, sprintId, {
+                tarefas: tarefasAtualizadas
+            });
+        } else {
+            await updateDoc(doc(db, SPRINT_COLLECTION, sprintId), {
+                tarefas: tarefasAtualizadas
+            });
+        }
     } catch (e) {
         console.error("Erro ao atualizar Tarefas da Sprint:", e);
         alert("Não foi possível salvar as alterações. Verifique a console.");
@@ -300,37 +550,98 @@ const atualizarTarefasDaSprint = async (sprintId, tarefasAtualizadas) => {
 /**
  * @function adicionarTarefa
  * Adiciona uma nova Tarefa (objeto) ao array de tarefas da Sprint.
+ * Usa sprintService se disponível, senão usa implementação legada
  */
-const adicionarTarefa = (sprintId, titulo) => {
+const adicionarTarefa = async (sprintId, titulo) => {
     const sprint = getSprint(sprintId);
     if (!sprint) return;
+    
+    if (!currentUser || !currentUser.uid) {
+        alert("Você precisa estar autenticado para criar uma Tarefa.");
+        return;
+    }
+    
+    // Verifica se o usuário pode editar a sprint
+    if (!podeEditarRecurso(sprint)) {
+        alert('Você não tem permissão para adicionar tarefas nesta Sprint.');
+        return;
+    }
 
+    // Usa sprintService se disponível
+    if (sprintService && sprintService.adicionarTarefa) {
+        try {
+            await sprintService.adicionarTarefa(sprintId, titulo);
+            // onSnapshot cuidará da atualização da UI
+        } catch (e) {
+            console.error("Erro ao adicionar Tarefa:", e);
+            alert("Não foi possível adicionar a Tarefa. Verifique a console.");
+        }
+        return;
+    }
+    
+    // Fallback para implementação legada
     const novaTarefa = { 
         id: gerarId('T'), 
         titulo: titulo.trim(), 
-        cenarios: [] 
+        cenarios: [],
+        ownerId: currentUser.uid,
+        sharedWith: {},
+        sharedWithIds: []
     };
 
     const tarefasAtualizadas = [...sprint.tarefas, novaTarefa];
-    atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
+    await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
 };
 
 /**
  * @function excluirTarefa
  * Remove uma Tarefa do array de tarefas da Sprint.
+ * Usa sprintService se disponível, senão usa implementação legada
  */
-const excluirTarefa = (sprintId, tarefaId) => {
+const excluirTarefa = async (sprintId, tarefaId) => {
     const sprint = getSprint(sprintId);
     if (!sprint) return;
     
     const tarefa = getTarefa(sprintId, tarefaId);
     if (!tarefa) return;
-
-    if (confirm(`Tem certeza que deseja EXCLUIR a Tarefa "${tarefa.titulo}" e seus ${tarefa.cenarios.length} Cenários?`)) {
-        const tarefasAtualizadas = sprint.tarefas.filter(t => t.id !== tarefaId);
-        tarefaSelecionadaId = null; // Desseleciona a tarefa excluída
-        atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
+    
+    // Verifica permissões: owner da sprint OU owner da tarefa OU editor da sprint
+    const podeExcluir = ehOwnerRecurso(sprint) || 
+                        (tarefa.ownerId === currentUser?.uid) || 
+                        podeEditarRecurso(sprint);
+    
+    if (!podeExcluir) {
+        alert('Você não tem permissão para excluir esta Tarefa.');
+        return;
     }
+
+    if (!confirm(`Tem certeza que deseja EXCLUIR a Tarefa "${tarefa.titulo}" e seus ${tarefa.cenarios.length} Cenários?`)) {
+        return;
+    }
+    
+    // Usa sprintService se disponível
+    if (sprintService && sprintService.excluirTarefa) {
+        try {
+            await sprintService.excluirTarefa(sprintId, tarefaId);
+            tarefaSelecionadaId = null;
+            if (appState) {
+                appState.selectTarefa(null);
+            }
+            // onSnapshot cuidará da atualização da UI
+        } catch (e) {
+            console.error("Erro ao excluir Tarefa:", e);
+            alert("Não foi possível excluir a Tarefa. Verifique a console.");
+        }
+        return;
+    }
+    
+    // Fallback para implementação legada
+    const tarefasAtualizadas = sprint.tarefas.filter(t => t.id !== tarefaId);
+    tarefaSelecionadaId = null;
+    if (appState) {
+        appState.selectTarefa(null);
+    }
+    await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
 };
 
 /**
@@ -350,22 +661,82 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
         alert('Erro: Tarefa não selecionada.');
         throw new Error('Tarefa não selecionada');
     }
+    
+    const tarefa = getTarefa(sprintId, tarefaId);
+    if (!tarefa) {
+        alert('Erro: Tarefa não encontrada.');
+        throw new Error('Tarefa não encontrada');
+    }
+    
+    // Verifica permissões: owner da sprint OU owner da tarefa OU editor da sprint OU editor da tarefa
+    const podeEditar = ehOwnerRecurso(sprint) || 
+                       (tarefa.ownerId === currentUser?.uid) || 
+                       podeEditarRecurso(sprint) ||
+                       (tarefa.sharedWith && tarefa.sharedWith[currentUser?.uid] === 'editor');
+    
+    // Se é edição, verifica também se é owner do cenário
+    if (dadosCenario.id) {
+        const cenario = tarefa.cenarios.find(c => c.id === dadosCenario.id);
+        if (cenario) {
+            const podeEditarCenario = podeEditar || 
+                                     (cenario.ownerId === currentUser?.uid) ||
+                                     (cenario.sharedWith && cenario.sharedWith[currentUser?.uid] === 'editor');
+            if (!podeEditarCenario) {
+                alert('Você não tem permissão para editar este Cenário.');
+                throw new Error('Sem permissão para editar cenário');
+            }
+        }
+    } else {
+        // Novo cenário: precisa de permissão de edição na tarefa/sprint
+        if (!podeEditar) {
+            alert('Você não tem permissão para criar cenários nesta Tarefa.');
+            throw new Error('Sem permissão para criar cenário');
+        }
+    }
 
+    // Usa sprintService se disponível
+    if (sprintService && sprintService.salvarCenario) {
+        try {
+            await sprintService.salvarCenario(sprintId, tarefaId, dadosCenario, currentUser?.uid);
+            // onSnapshot cuidará da atualização da UI
+        } catch (e) {
+            console.error('Erro ao salvar cenário:', e);
+            alert('Não foi possível salvar o cenário. Verifique a console para mais detalhes.');
+            throw e;
+        }
+        return;
+    }
+    
+    // Fallback para implementação legada
     try {
         const tarefasAtualizadas = sprint.tarefas.map(tarefa => {
-            if (tarefa.id !== tarefaId) return tarefa; // Retorna tarefa inalterada se não for a selecionada
+            if (tarefa.id !== tarefaId) return tarefa;
 
             let cenariosAtualizados;
             
-            // Verifica se é edição (id existe e não é null/undefined)
             if (dadosCenario.id) {
-                // Edição: Mapeia e substitui o cenário existente
-                cenariosAtualizados = tarefa.cenarios.map(cenario => 
-                    cenario.id === dadosCenario.id ? dadosCenario : cenario
-                );
+                cenariosAtualizados = tarefa.cenarios.map(cenario => {
+                    if (cenario.id !== dadosCenario.id) return cenario;
+                    const cenarioExistente = cenario;
+                    return {
+                        ...dadosCenario,
+                        ownerId: cenarioExistente.ownerId || currentUser?.uid || null,
+                        sharedWith: cenarioExistente.sharedWith || {},
+                        sharedWithIds: cenarioExistente.sharedWithIds || []
+                    };
+                });
             } else {
-                // Novo Cenário: Adiciona no final do array
-                const novoCenario = { ...dadosCenario, id: gerarId('CT') };
+                if (!currentUser || !currentUser.uid) {
+                    alert("Você precisa estar autenticado para criar um Cenário.");
+                    throw new Error('Usuário não autenticado');
+                }
+                const novoCenario = { 
+                    ...dadosCenario, 
+                    id: gerarId('CT'),
+                    ownerId: currentUser.uid,
+                    sharedWith: {},
+                    sharedWithIds: []
+                };
                 cenariosAtualizados = [...(tarefa.cenarios || []), novoCenario];
             }
             
@@ -376,33 +747,67 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
     } catch (e) {
         console.error('Erro ao salvar cenário:', e);
         alert('Não foi possível salvar o cenário. Verifique a console para mais detalhes.');
-        throw e; // Re-lança o erro para que o .catch() no evento possa tratá-lo
+        throw e;
     }
 };
 
 /**
  * @function excluirCenario
  * Exclui um Cenário da Tarefa.
+ * Usa sprintService se disponível, senão usa implementação legada
  */
-const excluirCenario = (cenarioId) => {
+const excluirCenario = async (cenarioId) => {
     const cenario = getCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioId);
     if (!cenario) return;
-
-    if (confirm(`Tem certeza que deseja EXCLUIR o Cenário: ${cenario.id} - ${cenario.titulo}?`)) {
-        const sprint = getSprint(sprintSelecionadaId);
-        
-        const tarefasAtualizadas = sprint.tarefas.map(tarefa => {
-            if (tarefa.id !== tarefaSelecionadaId) return tarefa;
-            
-            return { 
-                ...tarefa, 
-                cenarios: tarefa.cenarios.filter(c => c.id !== cenarioId)
-            };
-        });
-
-        atualizarTarefasDaSprint(sprintSelecionadaId, tarefasAtualizadas);
-        fecharModalCenario();
+    
+    const sprint = getSprint(sprintSelecionadaId);
+    if (!sprint) return;
+    
+    const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+    if (!tarefa) return;
+    
+    // Verifica permissões: owner da sprint OU owner da tarefa OU owner do cenário OU editor
+    const podeExcluir = ehOwnerRecurso(sprint) || 
+                       (tarefa.ownerId === currentUser?.uid) || 
+                       (cenario.ownerId === currentUser?.uid) ||
+                       podeEditarRecurso(sprint) ||
+                       (tarefa.sharedWith && tarefa.sharedWith[currentUser?.uid] === 'editor') ||
+                       (cenario.sharedWith && cenario.sharedWith[currentUser?.uid] === 'editor');
+    
+    if (!podeExcluir) {
+        alert('Você não tem permissão para excluir este Cenário.');
+        return;
     }
+
+    if (!confirm(`Tem certeza que deseja EXCLUIR o Cenário: ${cenario.id} - ${cenario.titulo}?`)) {
+        return;
+    }
+    
+    // Usa sprintService se disponível
+    if (sprintService && sprintService.excluirCenario) {
+        try {
+            await sprintService.excluirCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioId);
+            fecharModalCenario();
+            // onSnapshot cuidará da atualização da UI
+        } catch (e) {
+            console.error("Erro ao excluir Cenário:", e);
+            alert("Não foi possível excluir o Cenário. Verifique a console.");
+        }
+        return;
+    }
+    
+    // Fallback para implementação legada
+    const tarefasAtualizadas = sprint.tarefas.map(tarefa => {
+        if (tarefa.id !== tarefaSelecionadaId) return tarefa;
+        
+        return { 
+            ...tarefa, 
+            cenarios: tarefa.cenarios.filter(c => c.id !== cenarioId)
+        };
+    });
+
+    await atualizarTarefasDaSprint(sprintSelecionadaId, tarefasAtualizadas);
+    fecharModalCenario();
 };
 
 // =================================================================
@@ -544,6 +949,11 @@ const renderizarTarefas = () => {
         btnAddTarefa.classList.add('opacity-50');
         btnExcluirSprint.disabled = true;
         btnExcluirSprint.classList.add('opacity-50');
+        const btnCompartilharSprint = document.getElementById('btn-compartilhar-sprint');
+        if (btnCompartilharSprint) {
+            btnCompartilharSprint.disabled = true;
+            btnCompartilharSprint.classList.add('opacity-50');
+        }
         document.getElementById('resumo-sprint').classList.add('hidden');
         grid.innerHTML = `
             <div class="col-span-full bg-white rounded-xl shadow-lg p-12 text-center border border-gray-200">
@@ -560,14 +970,143 @@ const renderizarTarefas = () => {
     const sprint = getSprint(sprintSelecionadaId);
     if (!sprint) return;
 
+    // Verifica permissões
+    const isOwner = sprint.ownerId === currentUser?.uid;
+    const podeEditar = podeEditarRecurso(sprint);
+    const apenasVisualizador = ehApenasVisualizador(sprint);
+    const isShared = !isOwner && (sprint.sharedWithIds || []).includes(currentUser?.uid);
+
+    // Atualiza título e descrição
     const tituloEl = document.querySelector('#titulo-sprint-selecionada');
     const descricaoEl = tituloEl?.nextElementSibling;
     if (tituloEl) tituloEl.textContent = sprint.nome;
-    if (descricaoEl && descricaoEl.tagName === 'P') descricaoEl.textContent = 'Gerencie tarefas e cenários de teste';
-    btnAddTarefa.disabled = false;
-    btnAddTarefa.classList.remove('opacity-50');
-    btnExcluirSprint.disabled = false;
-    btnExcluirSprint.classList.remove('opacity-50');
+    
+    // Carrega informações do proprietário se for sprint compartilhada
+    let descricaoTexto = 'Gerencie tarefas e cenários de teste';
+    if (isShared && sprint.ownerId) {
+        // Carrega informações do proprietário de forma assíncrona
+        (async () => {
+            try {
+                let ownerData = null;
+                if (firestoreService && firestoreService.get) {
+                    ownerData = await firestoreService.get(USERS_COLLECTION, sprint.ownerId);
+                } else {
+                    const ownerDoc = await getDoc(doc(db, USERS_COLLECTION, sprint.ownerId));
+                    ownerData = ownerDoc.exists() ? ownerDoc.data() : null;
+                }
+                
+                if (ownerData && descricaoEl) {
+                    const ownerName = ownerData.displayName || ownerData.email || 'Proprietário';
+                    const ownerEmail = ownerData.email || '';
+                    const permissaoTexto = apenasVisualizador ? 'Visualizar' : 'Editar';
+                    const permissaoBadge = apenasVisualizador 
+                        ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>Visualizar</span>'
+                        : '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>Editar</span>';
+                    
+                    descricaoEl.innerHTML = `
+                        <div class="flex flex-wrap items-center gap-2 text-sm">
+                            <span class="flex items-center text-gray-600">
+                                <svg class="w-4 h-4 mr-1.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                </svg>
+                                <span class="font-medium text-gray-700">${escapeHtml(ownerName)}</span>
+                                ${ownerEmail ? `<span class="text-gray-500 ml-1">(${escapeHtml(ownerEmail)})</span>` : ''}
+                            </span>
+                            <span class="text-gray-300">•</span>
+                            <span class="flex items-center text-gray-600">
+                                <span class="mr-1.5">Permissão:</span>
+                                ${permissaoBadge}
+                            </span>
+                        </div>
+                    `;
+                } else if (descricaoEl) {
+                    const permissaoTexto = apenasVisualizador ? 'Visualizar' : 'Editar';
+                    const permissaoBadge = apenasVisualizador 
+                        ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>Visualizar</span>'
+                        : '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>Editar</span>';
+                    
+                    descricaoEl.innerHTML = `
+                        <div class="flex flex-wrap items-center gap-2 text-sm">
+                            <span class="flex items-center text-gray-600">
+                                <svg class="w-4 h-4 mr-1.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                </svg>
+                                <span class="font-medium text-gray-700">Proprietário</span>
+                                <span class="text-gray-500 ml-1">(ID: ${sprint.ownerId.substring(0, 8)}...)</span>
+                            </span>
+                            <span class="text-gray-300">•</span>
+                            <span class="flex items-center text-gray-600">
+                                <span class="mr-1.5">Permissão:</span>
+                                ${permissaoBadge}
+                            </span>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.warn('Erro ao carregar informações do proprietário:', error);
+                if (descricaoEl) {
+                    const permissaoTexto = apenasVisualizador ? 'Visualizar' : 'Editar';
+                    const permissaoBadge = apenasVisualizador 
+                        ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>Visualizar</span>'
+                        : '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>Editar</span>';
+                    
+                    descricaoEl.innerHTML = `
+                        <div class="flex flex-wrap items-center gap-2 text-sm">
+                            <span class="flex items-center text-gray-600">
+                                <svg class="w-4 h-4 mr-1.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                </svg>
+                                <span class="font-medium text-gray-700">Proprietário</span>
+                                <span class="text-gray-500 ml-1">(ID: ${sprint.ownerId.substring(0, 8)}...)</span>
+                            </span>
+                            <span class="text-gray-300">•</span>
+                            <span class="flex items-center text-gray-600">
+                                <span class="mr-1.5">Permissão:</span>
+                                ${permissaoBadge}
+                            </span>
+                        </div>
+                    `;
+                }
+            }
+        })();
+    } else if (descricaoEl) {
+        descricaoEl.textContent = descricaoTexto;
+    }
+    
+    // Desabilita botões se for apenas visualizador
+    if (apenasVisualizador) {
+        btnAddTarefa.disabled = true;
+        btnAddTarefa.classList.add('opacity-50');
+        btnExcluirSprint.disabled = true;
+        btnExcluirSprint.classList.add('opacity-50');
+    } else {
+        // Habilita botões baseado em permissões
+        btnAddTarefa.disabled = !podeEditar;
+        if (podeEditar) {
+            btnAddTarefa.classList.remove('opacity-50');
+        } else {
+            btnAddTarefa.classList.add('opacity-50');
+        }
+        
+        // Excluir só se for owner
+        btnExcluirSprint.disabled = !isOwner;
+        if (isOwner) {
+            btnExcluirSprint.classList.remove('opacity-50');
+        } else {
+            btnExcluirSprint.classList.add('opacity-50');
+        }
+    }
+    
+    const btnCompartilharSprint = document.getElementById('btn-compartilhar-sprint');
+    if (btnCompartilharSprint) {
+        // Só habilita se o usuário for o owner da sprint
+        btnCompartilharSprint.disabled = !isOwner;
+        if (isOwner) {
+            btnCompartilharSprint.classList.remove('opacity-50');
+        } else {
+            btnCompartilharSprint.classList.add('opacity-50');
+        }
+    }
     
     let cenariosDaSprint = [];
     sprint.tarefas.forEach(t => cenariosDaSprint.push(...t.cenarios));
@@ -594,6 +1133,11 @@ const renderizarTarefas = () => {
 
         const card = document.createElement('div');
         card.className = 'bg-white rounded-xl shadow-lg p-6 border border-gray-100 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-200';
+        
+        // Botões desabilitados se for apenas visualizador
+        const disabledClass = apenasVisualizador ? 'opacity-50 cursor-not-allowed' : '';
+        const disabledAttr = apenasVisualizador ? 'disabled' : '';
+        
         card.innerHTML = `
             <div class="flex items-start justify-between mb-4">
                 <div class="flex-1 min-w-0">
@@ -628,23 +1172,26 @@ const renderizarTarefas = () => {
                 </div>
             </div>
             <div class="flex items-center gap-2 pt-4 border-t border-gray-100">
-                <button class="px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 text-xs font-medium shadow-md hover:shadow-lg transition-all flex items-center justify-center" data-export-azure-tarefa-id="${tarefa.id}" title="Exportar para Azure DevOps">
+                <button class="px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 text-xs font-medium shadow-md hover:shadow-lg transition-all flex items-center justify-center ${disabledClass}" data-export-azure-tarefa-id="${tarefa.id}" title="Exportar para Azure DevOps" ${disabledAttr}>
                     <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                     Azure
                 </button>
-                <button class="px-3 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 text-xs font-medium shadow-md hover:shadow-lg transition-all flex items-center justify-center" data-export-tarefa-id="${tarefa.id}" title="Exportar Cenários">
+                <button class="px-3 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 text-xs font-medium shadow-md hover:shadow-lg transition-all flex items-center justify-center ${disabledClass}" data-export-tarefa-id="${tarefa.id}" title="Exportar Cenários" ${disabledAttr}>
                     <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                     Exportar
                 </button>
             </div>
         `;
         card.addEventListener('click', () => selecionarTarefa(tarefa.id, tarefa.titulo));
-        card.querySelector('[data-export-tarefa-id]').addEventListener('click', (e) => {
-            e.stopPropagation();
-            exportarTarefa(sprintSelecionadaId, tarefa.id);
-        });
+        const btnExport = card.querySelector('[data-export-tarefa-id]');
+        if (btnExport && !apenasVisualizador) {
+            btnExport.addEventListener('click', (e) => {
+                e.stopPropagation();
+                exportarTarefa(sprintSelecionadaId, tarefa.id);
+            });
+        }
         const btnAzure = card.querySelector('[data-export-azure-tarefa-id]');
-        if (btnAzure) {
+        if (btnAzure && !apenasVisualizador) {
             btnAzure.addEventListener('click', (e) => {
                 e.stopPropagation();
                 exportarCenariosParaAzureDevOps(sprintSelecionadaId, tarefa.id);
@@ -657,6 +1204,8 @@ const renderizarTarefas = () => {
 const renderizarCenarios = () => {
     const painelCenarios = document.getElementById('painel-cenarios');
     const listaCenarios = document.getElementById('lista-cenarios');
+    const btnNovoCenario = document.getElementById('btn-novo-cenario');
+    const btnExcluirTarefa = document.getElementById('btn-excluir-tarefa');
     listaCenarios.innerHTML = '';
 
     if (!tarefaSelecionadaId) {
@@ -667,8 +1216,43 @@ const renderizarCenarios = () => {
     painelCenarios.classList.remove('hidden');
 
     const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+    const sprint = getSprint(sprintSelecionadaId);
 
-    if (!tarefa) return;
+    if (!tarefa || !sprint) return;
+
+    // Verifica permissões
+    const apenasVisualizador = ehApenasVisualizador(sprint);
+    const podeEditar = podeEditarRecurso(sprint);
+
+    // Desabilita botões se for apenas visualizador
+    if (apenasVisualizador) {
+        if (btnNovoCenario) {
+            btnNovoCenario.disabled = true;
+            btnNovoCenario.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+        if (btnExcluirTarefa) {
+            btnExcluirTarefa.disabled = true;
+            btnExcluirTarefa.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+    } else {
+        if (btnNovoCenario) {
+            btnNovoCenario.disabled = !podeEditar;
+            if (podeEditar) {
+                btnNovoCenario.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                btnNovoCenario.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+        if (btnExcluirTarefa) {
+            const isOwner = sprint.ownerId === currentUser?.uid;
+            btnExcluirTarefa.disabled = !isOwner;
+            if (isOwner) {
+                btnExcluirTarefa.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                btnExcluirTarefa.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+    }
 
     if (tarefa.cenarios.length === 0) {
         listaCenarios.innerHTML = '<p class="text-gray-500 text-center mt-8">Nenhum Cenário de Teste registrado nesta Tarefa.</p>';
@@ -678,11 +1262,16 @@ const renderizarCenarios = () => {
     tarefa.cenarios.forEach(cenario => {
         const item = document.createElement('div');
         item.className = 'bg-white p-5 rounded-xl shadow-md border border-gray-200 hover:shadow-lg hover:border-indigo-300 transition-all duration-200 cursor-pointer';
+        
+        // Botão excluir desabilitado se for apenas visualizador
+        const excluirDisabled = apenasVisualizador ? 'opacity-50 cursor-not-allowed pointer-events-none' : '';
+        const detalhesTexto = apenasVisualizador ? 'Visualizar' : 'Detalhes/Editar';
+        
         item.innerHTML = `
             <div class="flex justify-between items-start mb-3">
                 <p class="font-bold text-xs text-indigo-600 bg-indigo-50 px-2 py-1 rounded-lg">${cenario.id}</p>
                 <div class="flex space-x-2 items-center">
-                    <button data-id="${cenario.id}" class="btn-excluir-cenario-lista p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Excluir Cenário">
+                    <button data-id="${cenario.id}" class="btn-excluir-cenario-lista p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition ${excluirDisabled}" title="Excluir Cenário" ${apenasVisualizador ? 'disabled' : ''}>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                     </button>
                     ${getStatusBadge(cenario.status)}
@@ -691,20 +1280,23 @@ const renderizarCenarios = () => {
             <p class="font-semibold text-gray-800 mb-2 leading-tight">${cenario.titulo}</p>
             <p class="text-xs text-gray-500 truncate mb-3">${cenario.funcionalidade || 'Sem funcionalidade'}</p>
             <button class="w-full text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-medium btn-detalhes-cenario py-2 rounded-lg transition" data-id="${cenario.id}">
-                Detalhes/Editar →
+                ${detalhesTexto} →
             </button>
         `;
-        // Abrir modal ao clicar em qualquer área do item (exceto no botão excluir)
+        // Abrir modal ao clicar em qualquer área do item (exceto no botão excluir) - sempre permitido para visualização
         item.addEventListener('click', () => abrirModalCenario(cenario.id));
-        // Botão "Detalhes/Editar"
+        // Botão "Detalhes/Editar" ou "Visualizar"
         item.querySelector('.btn-detalhes-cenario').addEventListener('click', (e) => {
             e.stopPropagation();
             abrirModalCenario(e.currentTarget.dataset.id);
         });
-        item.querySelector('.btn-excluir-cenario-lista').addEventListener('click', (e) => {
-            e.stopPropagation();
-            excluirCenario(e.currentTarget.dataset.id);
-        });
+        // Botão excluir só funciona se não for visualizador
+        if (!apenasVisualizador) {
+            item.querySelector('.btn-excluir-cenario-lista').addEventListener('click', (e) => {
+                e.stopPropagation();
+                excluirCenario(e.currentTarget.dataset.id);
+            });
+        }
         listaCenarios.appendChild(item);
     });
 };
@@ -714,6 +1306,808 @@ const renderizarUI = () => {
     renderizarSprints();
     renderizarTarefas();
     renderizarCenarios();
+};
+
+// =================================================================
+// FUNÇÕES DE COMPARTILHAMENTO
+// =================================================================
+
+// Variável para armazenar o contexto atual de compartilhamento (sprint, tarefa, etc.)
+let compartilhamentoContexto = null; // { tipo: 'sprint' | 'tarefa' | 'cenario' | 'documento', id: string, dados: object }
+
+/**
+ * Verifica se o usuário atual pode ler um recurso
+ */
+const podeLerRecurso = (recurso) => {
+    if (!currentUser || !currentUser.uid) return false;
+    if (!recurso) return false;
+    
+    const ownerId = recurso.ownerId;
+    const sharedWithIds = recurso.sharedWithIds || [];
+    
+    return ownerId === currentUser.uid || sharedWithIds.includes(currentUser.uid);
+};
+
+/**
+ * Verifica se o usuário atual pode editar um recurso
+ */
+// Usa sharingService se disponível, senão usa implementação legada
+const podeEditarRecurso = (recurso) => {
+    if (!currentUser || !currentUser.uid) return false;
+    if (!recurso) return false;
+    
+    // Usa sharingService se disponível
+    if (sharingService && sharingService.podeEditar) {
+        return sharingService.podeEditar(recurso, currentUser.uid);
+    }
+    
+    // Fallback para implementação legada
+    const ownerId = recurso.ownerId;
+    const sharedWith = recurso.sharedWith || {};
+    
+    if (ownerId === currentUser.uid) return true;
+    return sharedWith[currentUser.uid] === 'editor';
+};
+
+/**
+ * Verifica se o usuário atual é apenas visualizador (não pode editar)
+ */
+const ehApenasVisualizador = (recurso) => {
+    if (!currentUser || !currentUser.uid) return false;
+    if (!recurso) return false;
+    
+    // Se é owner, não é apenas visualizador
+    if (recurso.ownerId === currentUser.uid) return false;
+    
+    // Se pode editar, não é apenas visualizador
+    if (podeEditarRecurso(recurso)) return false;
+    
+    // Se está compartilhado, verifica se é viewer
+    const sharedWith = recurso.sharedWith || {};
+    const sharedWithIds = recurso.sharedWithIds || [];
+    
+    // Se está na lista de compartilhados mas não é editor, é apenas visualizador
+    if (sharedWithIds.includes(currentUser.uid)) {
+        return sharedWith[currentUser.uid] === 'viewer' || !sharedWith[currentUser.uid];
+    }
+    
+    return false;
+};
+
+/**
+ * Verifica se o usuário atual é o owner de um recurso
+ */
+const ehOwnerRecurso = (recurso) => {
+    if (!currentUser || !currentUser.uid) return false;
+    if (!recurso) return false;
+    
+    return recurso.ownerId === currentUser.uid;
+};
+
+/**
+ * Resolve email para UID consultando a coleção de usuários
+ * Usa authService se disponível, senão usa implementação legada
+ */
+const resolverEmailParaUid = async (email) => {
+    // Usa authService se disponível
+    if (authService && authService.resolveEmailToUid) {
+        return await authService.resolveEmailToUid(email);
+    }
+    
+    // Fallback para implementação legada (mantido para compatibilidade)
+    if (!email || !email.trim()) {
+        throw new Error('Email não fornecido');
+    }
+    
+    const normalizedEmail = email.trim().toLowerCase();
+    
+    try {
+        let usersQuery = query(
+            collection(db, USERS_COLLECTION),
+            where('email', '==', normalizedEmail)
+        );
+        let snapshot = await getDocs(usersQuery);
+        
+        if (snapshot.empty) {
+            usersQuery = query(
+                collection(db, USERS_COLLECTION),
+                where('email', '==', email.trim())
+            );
+            snapshot = await getDocs(usersQuery);
+            
+            if (!snapshot.empty) {
+                const userDoc = snapshot.docs[0];
+                const userData = userDoc.data();
+                if (userData.email && userData.email !== userData.email.toLowerCase()) {
+                    // Usa firestoreService se disponível
+                    if (firestoreService && firestoreService.update) {
+                        await firestoreService.update(USERS_COLLECTION, userDoc.id, {
+                            email: normalizedEmail
+                        });
+                    } else {
+                        // Fallback para implementação legada
+                        await updateDoc(doc(db, USERS_COLLECTION, userDoc.id), {
+                            email: normalizedEmail
+                        });
+                    }
+                }
+            }
+        }
+        
+        if (snapshot.empty) {
+            try {
+                const signInMethods = await fetchSignInMethodsForEmail(auth, normalizedEmail);
+                if (signInMethods && signInMethods.length > 0) {
+                    throw new Error(`O email ${normalizedEmail} existe no sistema, mas o perfil ainda não foi criado. O usuário precisa fazer login pelo menos uma vez para que o perfil seja criado automaticamente.`);
+                } else {
+                    throw new Error(`Usuário não encontrado com este email (${normalizedEmail}). Certifique-se de que o usuário já criou uma conta no sistema e fez login pelo menos uma vez.`);
+                }
+            } catch (authError) {
+                if (authError.message.includes('existe no sistema') || authError.message.includes('não encontrado')) {
+                    throw authError;
+                }
+                throw new Error(`Usuário não encontrado com este email (${normalizedEmail}). Certifique-se de que o usuário já criou uma conta e fez login pelo menos uma vez.`);
+            }
+        }
+        
+        const userDoc = snapshot.docs[0];
+        const userData = userDoc.data();
+        return {
+            uid: userDoc.id,
+            email: userData.email || normalizedEmail,
+            displayName: userData.displayName || email
+        };
+    } catch (error) {
+        if (!error.message.includes('não encontrado') && !error.message.includes('existe no sistema')) {
+            console.error('[DEBUG] Erro ao resolver email para UID:', error);
+        }
+        throw error;
+    }
+};
+
+/**
+ * Abre o modal de compartilhamento para um recurso (sprint, tarefa, etc.)
+ */
+const abrirModalCompartilhar = async (tipo, id, dados) => {
+    compartilhamentoContexto = { tipo, id, dados };
+    
+    const modal = document.getElementById('modal-compartilhar');
+    const titulo = document.getElementById('modal-compartilhar-titulo');
+    const emailInput = document.getElementById('compartilhar-email-input');
+    const roleSelect = document.getElementById('compartilhar-role-select');
+    const listaUsuarios = document.getElementById('compartilhar-lista-usuarios');
+    const listaVazia = document.getElementById('compartilhar-lista-vazia');
+    const proprietarioInfo = document.getElementById('compartilhar-proprietario-nome');
+    const transferirSection = document.getElementById('compartilhar-transferir-section');
+    const transferirEmail = document.getElementById('compartilhar-transferir-email');
+    
+    if (!modal || !titulo) return;
+    
+    // Define título baseado no tipo
+    const titulos = {
+        sprint: 'Compartilhar Sprint',
+        tarefa: 'Compartilhar Tarefa',
+        cenario: 'Compartilhar Cenário',
+        documento: 'Compartilhar Documento'
+    };
+    titulo.textContent = titulos[tipo] || 'Compartilhar';
+    
+    // Limpa campos
+    if (emailInput) emailInput.value = '';
+    if (roleSelect) roleSelect.value = 'viewer';
+    if (transferirEmail) transferirEmail.value = '';
+    
+    // Carrega informações do proprietário
+    if (dados && dados.ownerId) {
+        try {
+            // Usa firestoreService se disponível
+            let ownerData = null;
+            if (firestoreService && firestoreService.get) {
+                ownerData = await firestoreService.get(USERS_COLLECTION, dados.ownerId);
+            } else {
+                // Fallback para implementação legada
+                const ownerDoc = await getDoc(doc(db, USERS_COLLECTION, dados.ownerId));
+                ownerData = ownerDoc.exists() ? ownerDoc.data() : null;
+            }
+            
+            if (ownerData) {
+                const ownerName = ownerData.displayName || ownerData.email || dados.ownerId;
+                const ownerEmail = ownerData.email || 'Email não disponível';
+                if (proprietarioInfo) {
+                    proprietarioInfo.textContent = `${ownerName} (${ownerEmail})`;
+                }
+            } else {
+                if (proprietarioInfo) {
+                    proprietarioInfo.textContent = `Usuário ID: ${dados.ownerId}`;
+                }
+            }
+        } catch (error) {
+            // Não loga como erro se for problema de conexão offline
+            if (error.code === 'unavailable' || 
+                error.message?.includes('client is offline') ||
+                error.message?.includes('Failed to get document because the client is offline')) {
+                console.warn('Firestore: Cliente offline ao carregar informações do proprietário');
+            } else {
+                console.error('Erro ao carregar informações do proprietário:', error);
+            }
+            if (proprietarioInfo) {
+                proprietarioInfo.textContent = `Usuário ID: ${dados.ownerId}`;
+            }
+        }
+    } else {
+        if (proprietarioInfo) {
+            proprietarioInfo.textContent = 'Proprietário não definido';
+        }
+    }
+    
+    // Mostra/oculta seção de transferir propriedade (apenas se for owner)
+    const isOwner = dados && dados.ownerId === currentUser?.uid;
+    if (transferirSection) {
+        transferirSection.style.display = isOwner ? 'block' : 'none';
+    }
+    
+    // Carrega lista de usuários compartilhados
+    await renderizarListaCompartilhamento(listaUsuarios, listaVazia, dados);
+    
+    modal.classList.remove('hidden');
+};
+
+/**
+ * Renderiza a lista de usuários compartilhados
+ */
+const renderizarListaCompartilhamento = async (listaContainer, listaVazia, dados) => {
+    if (!listaContainer) return;
+    
+    listaContainer.innerHTML = '';
+    
+    const sharedWith = dados?.sharedWith || {};
+    const sharedWithIds = dados?.sharedWithIds || [];
+    
+    if (Object.keys(sharedWith).length === 0) {
+        if (listaVazia) listaVazia.classList.remove('hidden');
+        return;
+    }
+    
+    if (listaVazia) listaVazia.classList.add('hidden');
+    
+    // Busca informações dos usuários compartilhados
+    for (const userId of sharedWithIds) {
+        const role = sharedWith[userId] || 'viewer';
+        try {
+            // Usa firestoreService se disponível
+            let userData = null;
+            if (firestoreService && firestoreService.get) {
+                userData = await firestoreService.get(USERS_COLLECTION, userId);
+            } else {
+                // Fallback para implementação legada
+                const userDoc = await getDoc(doc(db, USERS_COLLECTION, userId));
+                userData = userDoc.exists() ? userDoc.data() : null;
+            }
+            const userEmail = userData?.email || userId;
+            const userName = userData?.displayName || userEmail;
+            
+            const item = document.createElement('div');
+            item.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200';
+            item.innerHTML = `
+                <div class="flex-1">
+                    <p class="font-medium text-gray-800">${userName}</p>
+                    <p class="text-xs text-gray-500">${userEmail}</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <select class="compartilhar-role-select-user border border-gray-300 rounded px-2 py-1 text-sm" data-user-id="${userId}">
+                        <option value="viewer" ${role === 'viewer' ? 'selected' : ''}>Visualizador</option>
+                        <option value="editor" ${role === 'editor' ? 'selected' : ''}>Editor</option>
+                    </select>
+                    <button class="btn-remover-compartilhamento text-red-500 hover:text-red-700 p-1" data-user-id="${userId}" title="Remover acesso">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            `;
+            
+            // Event listeners
+            const roleSelect = item.querySelector('.compartilhar-role-select-user');
+            roleSelect.addEventListener('change', async (e) => {
+                await atualizarRoleCompartilhamento(userId, e.target.value);
+            });
+            
+            const btnRemover = item.querySelector('.btn-remover-compartilhamento');
+            btnRemover.addEventListener('click', async () => {
+                await removerCompartilhamento(userId);
+            });
+            
+            listaContainer.appendChild(item);
+        } catch (error) {
+            // Não loga como erro se for problema de conexão offline
+            if (error.code === 'unavailable' || 
+                error.message?.includes('client is offline') ||
+                error.message?.includes('Failed to get document because the client is offline')) {
+                console.warn(`Firestore: Cliente offline ao carregar usuário ${userId}`);
+            } else {
+                console.error(`Erro ao carregar usuário ${userId}:`, error);
+            }
+        }
+    }
+};
+
+/**
+ * Adiciona um novo compartilhamento
+ */
+const adicionarCompartilhamento = async () => {
+    if (!compartilhamentoContexto) return;
+    
+    const emailInput = document.getElementById('compartilhar-email-input');
+    const roleSelect = document.getElementById('compartilhar-role-select');
+    const errorDiv = document.getElementById('compartilhar-email-error');
+    const btnAdicionar = document.getElementById('btn-adicionar-compartilhamento');
+    
+    if (!emailInput || !roleSelect) return;
+    
+    const email = emailInput.value.trim();
+    const role = roleSelect.value;
+    
+    // Validação
+    if (!email) {
+        if (errorDiv) {
+            errorDiv.textContent = 'Por favor, digite um email.';
+            errorDiv.classList.remove('hidden');
+        }
+        return;
+    }
+    
+    // Limpa erro anterior
+    if (errorDiv) errorDiv.classList.add('hidden');
+    
+    // Verifica se não é o próprio usuário
+    if (email.toLowerCase() === currentUser?.email?.toLowerCase()) {
+        if (errorDiv) {
+            errorDiv.textContent = 'Você não pode compartilhar com você mesmo.';
+            errorDiv.classList.remove('hidden');
+        }
+        return;
+    }
+    
+    try {
+        btnAdicionar.disabled = true;
+        btnAdicionar.textContent = 'Adicionando...';
+        
+        // Resolve email para UID
+        const userInfo = await resolverEmailParaUid(email);
+        
+        // Atualiza o recurso com o novo compartilhamento
+        await atualizarCompartilhamentoRecurso(compartilhamentoContexto, userInfo.uid, role, 'add');
+        
+        // Atualiza a lista
+        const listaUsuarios = document.getElementById('compartilhar-lista-usuarios');
+        const listaVazia = document.getElementById('compartilhar-lista-vazia');
+        const dadosAtualizados = await obterDadosRecurso(compartilhamentoContexto);
+        await renderizarListaCompartilhamento(listaUsuarios, listaVazia, dadosAtualizados);
+        
+        // Limpa campo
+        emailInput.value = '';
+        
+        // Atualiza contexto
+        compartilhamentoContexto.dados = dadosAtualizados;
+        
+    } catch (error) {
+        // Não loga como erro no console se for erro esperado (usuário não encontrado)
+        // Apenas mostra mensagem amigável ao usuário
+        const isExpectedError = error.message && error.message.includes('não encontrado');
+        if (!isExpectedError) {
+            console.error('Erro ao adicionar compartilhamento:', error);
+        }
+        if (errorDiv) {
+            errorDiv.textContent = error.message || 'Erro ao adicionar compartilhamento.';
+            errorDiv.classList.remove('hidden');
+        }
+    } finally {
+        btnAdicionar.disabled = false;
+        btnAdicionar.textContent = 'Adicionar';
+    }
+};
+
+/**
+ * Remove um compartilhamento
+ */
+const removerCompartilhamento = async (userId) => {
+    if (!compartilhamentoContexto) return;
+    
+    if (!confirm('Tem certeza que deseja remover o acesso deste usuário?')) {
+        return;
+    }
+    
+    try {
+        await atualizarCompartilhamentoRecurso(compartilhamentoContexto, userId, null, 'remove');
+        
+        // Atualiza a lista
+        const listaUsuarios = document.getElementById('compartilhar-lista-usuarios');
+        const listaVazia = document.getElementById('compartilhar-lista-vazia');
+        const dadosAtualizados = await obterDadosRecurso(compartilhamentoContexto);
+        await renderizarListaCompartilhamento(listaUsuarios, listaVazia, dadosAtualizados);
+        
+        // Atualiza contexto
+        compartilhamentoContexto.dados = dadosAtualizados;
+    } catch (error) {
+        console.error('Erro ao remover compartilhamento:', error);
+        alert('Erro ao remover compartilhamento. Tente novamente.');
+    }
+};
+
+/**
+ * Atualiza o role de um compartilhamento
+ */
+const atualizarRoleCompartilhamento = async (userId, newRole) => {
+    if (!compartilhamentoContexto) return;
+    
+    try {
+        await atualizarCompartilhamentoRecurso(compartilhamentoContexto, userId, newRole, 'update');
+        
+        // Atualiza contexto
+        const dadosAtualizados = await obterDadosRecurso(compartilhamentoContexto);
+        compartilhamentoContexto.dados = dadosAtualizados;
+    } catch (error) {
+        console.error('Erro ao atualizar role:', error);
+        alert('Erro ao atualizar permissão. Tente novamente.');
+    }
+};
+
+/**
+ * Atualiza o recurso no Firestore com as mudanças de compartilhamento
+ */
+// Usa sharingService se disponível, senão usa implementação legada
+const atualizarCompartilhamentoRecurso = async (contexto, userId, role, action) => {
+    const { tipo, id } = contexto;
+    
+    if (!currentUser || !currentUser.uid) {
+        throw new Error('Usuário não autenticado');
+    }
+    
+    // Usa sharingService se disponível
+    if (sharingService && tipo === 'sprint') {
+        try {
+            if (action === 'add') {
+                await sharingService.adicionarCompartilhamento(tipo, id, userId, role, currentUser.uid);
+            } else if (action === 'remove') {
+                await sharingService.removerCompartilhamento(tipo, id, userId, currentUser.uid);
+            } else if (action === 'update') {
+                await sharingService.atualizarRoleCompartilhamento(tipo, id, userId, role, currentUser.uid);
+            }
+            return;
+        } catch (e) {
+            throw e;
+        }
+    }
+    
+    // Fallback para implementação legada
+    if (tipo === 'sprint') {
+        const sprintRef = doc(db, SPRINT_COLLECTION, id);
+        const sprintDoc = await getDoc(sprintRef);
+        if (!sprintDoc.exists()) throw new Error('Sprint não encontrada');
+        
+        const sprintData = sprintDoc.data();
+        
+        if (sprintData.ownerId !== currentUser.uid) {
+            throw new Error('Apenas o proprietário pode gerenciar compartilhamentos');
+        }
+        
+        const sharedWith = { ...(sprintData.sharedWith || {}) };
+        let sharedWithIds = [...(sprintData.sharedWithIds || [])];
+        
+        if (action === 'add') {
+            if (userId === sprintData.ownerId) {
+                throw new Error('O proprietário já tem acesso total');
+            }
+            sharedWith[userId] = role;
+            if (!sharedWithIds.includes(userId)) {
+                sharedWithIds.push(userId);
+            }
+        } else if (action === 'remove') {
+            delete sharedWith[userId];
+            sharedWithIds = sharedWithIds.filter(uid => uid !== userId);
+        } else if (action === 'update') {
+            sharedWith[userId] = role;
+        }
+        
+        await updateDoc(sprintRef, {
+            sharedWith,
+            sharedWithIds,
+            updatedAt: new Date().toISOString(),
+            updatedBy: currentUser.uid
+        });
+    }
+};
+
+/**
+ * Transfere a propriedade de um recurso para outro usuário
+ */
+// Usa sharingService se disponível, senão usa implementação legada
+const transferirPropriedade = async (tipo, id, novoOwnerEmail) => {
+    if (!currentUser || !currentUser.uid) {
+        throw new Error('Usuário não autenticado');
+    }
+    
+    // Resolve email para UID
+    const userInfo = await resolverEmailParaUid(novoOwnerEmail);
+    const novoOwnerId = userInfo.uid;
+    
+    if (novoOwnerId === currentUser.uid) {
+        throw new Error('Você já é o proprietário deste recurso');
+    }
+    
+    // Confirmação adicional
+    if (!confirm(`Tem certeza que deseja transferir a propriedade desta Sprint para ${userInfo.displayName} (${userInfo.email})?\n\nVocê perderá o acesso como proprietário e se tornará um editor.`)) {
+        return;
+    }
+    
+    // Usa sharingService se disponível
+    if (sharingService && sharingService.transferirPropriedade && tipo === 'sprint') {
+        try {
+            await sharingService.transferirPropriedade(tipo, id, novoOwnerId, currentUser.uid);
+            alert(`Propriedade transferida com sucesso para ${userInfo.displayName}!`);
+            return;
+        } catch (e) {
+            throw e;
+        }
+    }
+    
+    // Fallback para implementação legada
+    if (tipo === 'sprint') {
+        const sprintRef = doc(db, SPRINT_COLLECTION, id);
+        const sprintDoc = await getDoc(sprintRef);
+        if (!sprintDoc.exists()) throw new Error('Sprint não encontrada');
+        
+        const sprintData = sprintDoc.data();
+        
+        if (sprintData.ownerId !== currentUser.uid) {
+            throw new Error('Apenas o proprietário pode transferir a propriedade');
+        }
+        
+        const sharedWith = { ...(sprintData.sharedWith || {}) };
+        let sharedWithIds = [...(sprintData.sharedWithIds || [])];
+        
+        delete sharedWith[currentUser.uid];
+        sharedWithIds = sharedWithIds.filter(uid => uid !== currentUser.uid);
+        
+        sharedWith[currentUser.uid] = 'editor';
+        sharedWithIds.push(currentUser.uid);
+        
+        await updateDoc(sprintRef, {
+            ownerId: novoOwnerId,
+            sharedWith: sharedWith,
+            sharedWithIds: sharedWithIds,
+            updatedAt: new Date().toISOString(),
+            updatedBy: currentUser.uid
+        });
+        
+        alert(`Propriedade transferida com sucesso para ${userInfo.displayName}!`);
+    }
+};
+
+/**
+ * Obtém os dados atualizados do recurso
+ */
+// Usa firestoreService se disponível, senão usa implementação legada
+const obterDadosRecurso = async (contexto) => {
+    const { tipo, id } = contexto;
+    
+    if (tipo === 'sprint') {
+        // Usa firestoreService se disponível
+        if (firestoreService && firestoreService.get) {
+            try {
+                const data = await firestoreService.get(SPRINT_COLLECTION, id);
+                return data;
+            } catch (e) {
+                console.error('Erro ao obter dados do recurso:', e);
+                return null;
+            }
+        }
+        
+        // Fallback para implementação legada
+        const sprintDoc = await getDoc(doc(db, SPRINT_COLLECTION, id));
+        if (!sprintDoc.exists()) return null;
+        return sprintDoc.data();
+    }
+    // Adicionar outros tipos conforme necessário
+    
+    return null;
+};
+
+/**
+ * Migra dados existentes para o sistema de compartilhamento
+ * Adiciona ownerId, sharedWith e sharedWithIds em recursos que não os possuem
+ */
+const migrarDadosParaSistemaCompartilhamento = async (user) => {
+    if (!user || !user.uid) return;
+    
+    try {
+        // Verifica se já executou a migração (marca no perfil do usuário)
+        let userProfile = null;
+        if (firestoreService && firestoreService.get) {
+            userProfile = await firestoreService.get(USERS_COLLECTION, user.uid);
+        } else {
+            const userProfileRef = doc(db, USERS_COLLECTION, user.uid);
+            const userProfileDoc = await getDoc(userProfileRef);
+            userProfile = userProfileDoc.exists() ? userProfileDoc.data() : null;
+        }
+        
+        // Se já migrou, não executa novamente
+        if (userProfile?.migracaoCompartilhamentoExecutada) {
+            return;
+        }
+        
+        console.log('Iniciando migração de dados para sistema de compartilhamento...');
+        
+        // 1. Migrar Sprints
+        let sprintsSnapshot;
+        if (firestoreService && firestoreService.getAll) {
+            const sprints = await firestoreService.getAll(SPRINT_COLLECTION);
+            sprintsSnapshot = { docs: sprints.map(s => ({ id: s.id, data: () => ({ ...s, id: undefined }) })) };
+        } else {
+            const sprintsQuery = query(collection(db, SPRINT_COLLECTION));
+            sprintsSnapshot = await getDocs(sprintsQuery);
+        }
+        let sprintsMigradas = 0;
+        
+        for (const sprintDoc of sprintsSnapshot.docs) {
+            const sprintData = sprintDoc.data();
+            
+            // Se já tem ownerId, pula
+            if (sprintData.ownerId) continue;
+            
+            // Determina ownerId: usa excluidaPor, criadoPor (se existir), ou usuário atual
+            let ownerId = sprintData.excluidaPor || sprintData.criadoPor || user.uid;
+            
+            // Se não tem sharedWith ou sharedWithIds, inicializa
+            const sharedWith = sprintData.sharedWith || {};
+            const sharedWithIds = sprintData.sharedWithIds || [];
+            
+            try {
+                const sprintId = sprintDoc.id;
+                if (firestoreService && firestoreService.update) {
+                    await firestoreService.update(SPRINT_COLLECTION, sprintId, {
+                        ownerId: ownerId,
+                        sharedWith: sharedWith,
+                        sharedWithIds: sharedWithIds
+                    });
+                } else {
+                    await updateDoc(doc(db, SPRINT_COLLECTION, sprintId), {
+                        ownerId: ownerId,
+                        sharedWith: sharedWith,
+                        sharedWithIds: sharedWithIds
+                    });
+                }
+                sprintsMigradas++;
+            } catch (error) {
+                console.error(`Erro ao migrar sprint ${sprintDoc.id}:`, error);
+            }
+        }
+        
+        // 2. Migrar tarefas dentro das sprints (atualiza tarefas que não têm ownerId)
+        for (const sprintDoc of sprintsSnapshot.docs) {
+            const sprintData = sprintDoc.data();
+            const tarefas = sprintData.tarefas || [];
+            let tarefasAtualizadas = false;
+            
+            const tarefasMigradas = tarefas.map(tarefa => {
+                // Se já tem ownerId, mantém
+                if (tarefa.ownerId) return tarefa;
+                
+                tarefasAtualizadas = true;
+                const ownerIdTarefa = tarefa.criadoPor || sprintData.ownerId || user.uid;
+                
+                // Migra também os cenários dentro da tarefa
+                const cenariosMigrados = (tarefa.cenarios || []).map(cenario => {
+                    if (cenario.ownerId) return cenario;
+                    return {
+                        ...cenario,
+                        ownerId: cenario.criadoPor || ownerIdTarefa,
+                        sharedWith: cenario.sharedWith || {},
+                        sharedWithIds: cenario.sharedWithIds || []
+                    };
+                });
+                
+                return {
+                    ...tarefa,
+                    ownerId: ownerIdTarefa,
+                    sharedWith: tarefa.sharedWith || {},
+                    sharedWithIds: tarefa.sharedWithIds || [],
+                    cenarios: cenariosMigrados
+                };
+            });
+            
+            if (tarefasAtualizadas) {
+                try {
+                    const sprintId = sprintDoc.id;
+                    if (firestoreService && firestoreService.update) {
+                        await firestoreService.update(SPRINT_COLLECTION, sprintId, {
+                            tarefas: tarefasMigradas
+                        });
+                    } else {
+                        await updateDoc(doc(db, SPRINT_COLLECTION, sprintId), {
+                            tarefas: tarefasMigradas
+                        });
+                    }
+                } catch (error) {
+                    console.error(`Erro ao migrar tarefas da sprint ${sprintDoc.id}:`, error);
+                }
+            }
+        }
+        
+        // 3-6. Migrar outros recursos (Documentos, TipTap, Pastas, Bibliotecas)
+        const collectionsToMigrate = [
+            { name: DOCUMENTS_COLLECTION, label: 'documentos' },
+            { name: TIPTAP_DOCUMENTS_COLLECTION, label: 'documentos TipTap' },
+            { name: TIPTAP_FOLDERS_COLLECTION, label: 'pastas' },
+            { name: BIBLIOTECAS_COLLECTION, label: 'bibliotecas' }
+        ];
+        
+        const migrationResults = {};
+        
+        for (const collectionInfo of collectionsToMigrate) {
+            let snapshot;
+            if (firestoreService && firestoreService.getAll) {
+                const docs = await firestoreService.getAll(collectionInfo.name);
+                snapshot = { docs: docs.map(d => ({ id: d.id, data: () => ({ ...d, id: undefined }) })) };
+            } else {
+                const queryRef = query(collection(db, collectionInfo.name));
+                snapshot = await getDocs(queryRef);
+            }
+            
+            let migrated = 0;
+            
+            for (const docSnap of snapshot.docs) {
+                const docData = docSnap.data();
+                const docId = docSnap.id;
+                
+                if (docData.ownerId) continue;
+                
+                const ownerId = docData.criadoPor || user.uid;
+                const sharedWith = docData.sharedWith || {};
+                const sharedWithIds = docData.sharedWithIds || [];
+                
+                try {
+                    if (firestoreService && firestoreService.update) {
+                        await firestoreService.update(collectionInfo.name, docId, {
+                            ownerId: ownerId,
+                            sharedWith: sharedWith,
+                            sharedWithIds: sharedWithIds
+                        });
+                    } else {
+                        await updateDoc(doc(db, collectionInfo.name, docId), {
+                            ownerId: ownerId,
+                            sharedWith: sharedWith,
+                            sharedWithIds: sharedWithIds
+                        });
+                    }
+                    migrated++;
+                } catch (error) {
+                    console.error(`Erro ao migrar ${collectionInfo.label} ${docId}:`, error);
+                }
+            }
+            
+            migrationResults[collectionInfo.label] = migrated;
+        }
+        
+        // Marca migração como executada no perfil do usuário
+        const migrationData = {
+            migracaoCompartilhamentoExecutada: true,
+            migracaoCompartilhamentoData: new Date().toISOString()
+        };
+        
+        if (firestoreService && firestoreService.update) {
+            await firestoreService.update(USERS_COLLECTION, user.uid, migrationData);
+        } else {
+            const userProfileRef = doc(db, USERS_COLLECTION, user.uid);
+            await updateDoc(userProfileRef, migrationData);
+        }
+        
+        console.log(`Migração concluída: ${sprintsMigradas} sprints, ${migrationResults['documentos']} documentos, ${migrationResults['documentos TipTap']} documentos TipTap, ${migrationResults['pastas']} pastas, ${migrationResults['bibliotecas']} bibliotecas`);
+        
+    } catch (error) {
+        console.error('Erro durante migração de dados:', error);
+        // Não bloqueia o login se a migração falhar
+    }
 };
 
 // ===============================
@@ -1082,6 +2476,7 @@ function saveDocument() {
 }
 
 // Salva documento no Firestore
+// Usa firestoreService se disponível, senão usa implementação legada
 async function salvarTipTapDocumento() {
     if (!currentUser || !currentUser.uid) {
         alert('Você precisa estar autenticado para salvar documentos.');
@@ -1103,28 +2498,49 @@ async function salvarTipTapDocumento() {
         const pastaSelect = document.getElementById('document-pasta-select');
         const pastaId = pastaSelect && pastaSelect.value ? (pastaSelect.value === 'root' ? null : pastaSelect.value) : null;
         
-        const dadosDocumento = {
-            titulo: title,
-            conteudoJSON: jsonContent,
-            conteudoHTML: htmlContent,
-            criadoPor: currentUser.uid,
-            pastaId: pastaId, // null para documentos na raiz
-            criadoEm: Timestamp.now(),
-            atualizadoEm: Timestamp.now()
-        };
-
         if (tiptapDocumentId) {
             // Atualiza documento existente
-            const docRef = doc(db, TIPTAP_DOCUMENTS_COLLECTION, tiptapDocumentId);
-            await updateDoc(docRef, {
-                ...dadosDocumento,
+            const dadosDocumento = {
+                titulo: title,
+                conteudoJSON: jsonContent,
+                conteudoHTML: htmlContent,
+                pastaId: pastaId,
                 atualizadoEm: Timestamp.now()
-            });
+            };
+            
+            // Usa firestoreService se disponível
+            if (firestoreService && firestoreService.update) {
+                await firestoreService.update(TIPTAP_DOCUMENTS_COLLECTION, tiptapDocumentId, dadosDocumento);
+            } else {
+                // Fallback para implementação legada
+                const docRef = doc(db, TIPTAP_DOCUMENTS_COLLECTION, tiptapDocumentId);
+                await updateDoc(docRef, dadosDocumento);
+            }
             alert(`Documento "${title}" atualizado com sucesso!`);
         } else {
             // Cria novo documento
-            const docRef = await addDoc(collection(db, TIPTAP_DOCUMENTS_COLLECTION), dadosDocumento);
-            tiptapDocumentId = docRef.id;
+            const dadosDocumento = {
+                titulo: title,
+                conteudoJSON: jsonContent,
+                conteudoHTML: htmlContent,
+                criadoPor: currentUser.uid,
+                ownerId: currentUser.uid,
+                sharedWith: {},
+                sharedWithIds: [],
+                pastaId: pastaId,
+                criadoEm: Timestamp.now(),
+                atualizadoEm: Timestamp.now()
+            };
+            
+            // Usa firestoreService se disponível
+            if (firestoreService && firestoreService.add) {
+                const docId = await firestoreService.add(TIPTAP_DOCUMENTS_COLLECTION, dadosDocumento);
+                tiptapDocumentId = docId;
+            } else {
+                // Fallback para implementação legada
+                const docRef = await addDoc(collection(db, TIPTAP_DOCUMENTS_COLLECTION), dadosDocumento);
+                tiptapDocumentId = docRef.id;
+            }
             alert(`Documento "${title}" salvo com sucesso!`);
         }
     } catch (error) {
@@ -1931,6 +3347,7 @@ const mostrarView = (view) => {
 // ===============================
 // Biblioteca de Documentos (TipTap)
 // ===============================
+// Usa firestoreService se disponível, senão usa implementação legada
 function subscribeToTipTapDocuments() {
     if (unsubscribeTipTapDocuments) {
         unsubscribeTipTapDocuments();
@@ -1941,19 +3358,37 @@ function subscribeToTipTapDocuments() {
         renderizarBibliotecaDocumentos();
         return;
     }
-    const q = query(
-        collection(db, TIPTAP_DOCUMENTS_COLLECTION),
-        where('criadoPor', '==', currentUser.uid)
-    );
-    unsubscribeTipTapDocuments = onSnapshot(q, (snapshot) => {
-        tiptapDocumentsList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    
+    // Callback para processar documentos
+    const processDocuments = (docs) => {
+        tiptapDocumentsList = docs;
         renderizarBibliotecaDocumentos();
-    }, (err) => {
+    };
+    
+    // Error callback
+    const handleError = (err) => {
         console.error('Erro no listener da biblioteca:', err);
-    });
+    };
+    
+    // Usa firestoreService se disponível
+    if (firestoreService && firestoreService.subscribe) {
+        unsubscribeTipTapDocuments = firestoreService.subscribe(
+            TIPTAP_DOCUMENTS_COLLECTION,
+            processDocuments,
+            handleError
+        );
+    } else {
+        // Fallback para implementação legada
+        const q = query(collection(db, TIPTAP_DOCUMENTS_COLLECTION));
+        unsubscribeTipTapDocuments = onSnapshot(q, (snapshot) => {
+            const docs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            processDocuments(docs);
+        }, handleError);
+    }
 }
 
 // Listener para pastas TipTap
+// Usa firestoreService se disponível, senão usa implementação legada
 function subscribeToTipTapFolders() {
     if (unsubscribeTipTapFolders) {
         unsubscribeTipTapFolders();
@@ -1963,12 +3398,10 @@ function subscribeToTipTapFolders() {
         tiptapFoldersList = [];
         return;
     }
-    const q = query(
-        collection(db, TIPTAP_FOLDERS_COLLECTION),
-        where('criadoPor', '==', currentUser.uid)
-    );
-    unsubscribeTipTapFolders = onSnapshot(q, (snapshot) => {
-        tiptapFoldersList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    
+    // Callback para processar pastas
+    const processFolders = (folders) => {
+        tiptapFoldersList = folders;
         // Atualizar seletor de pastas se existir
         atualizarSeletorPastas();
         // Atualizar renderização da biblioteca se estiver aberta
@@ -1976,17 +3409,43 @@ function subscribeToTipTapFolders() {
         if (bibliotecaView && !bibliotecaView.classList.contains('hidden')) {
             renderizarBibliotecaDocumentos();
         }
-    }, (err) => {
+    };
+    
+    // Error callback
+    const handleError = (err) => {
         console.error('Erro no listener de pastas:', err);
-    });
+    };
+    
+    // Usa firestoreService se disponível
+    if (firestoreService && firestoreService.subscribe) {
+        unsubscribeTipTapFolders = firestoreService.subscribe(
+            TIPTAP_FOLDERS_COLLECTION,
+            processFolders,
+            handleError
+        );
+    } else {
+        // Fallback para implementação legada
+        const q = query(collection(db, TIPTAP_FOLDERS_COLLECTION));
+        unsubscribeTipTapFolders = onSnapshot(q, (snapshot) => {
+            const folders = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            processFolders(folders);
+        }, handleError);
+    }
 }
 
 
+// Usa firestoreService se disponível, senão usa implementação legada
 async function excluirTipTapDocumento(documentId) {
     if (!documentId) return;
     if (!confirm('Tem certeza que deseja excluir este documento?')) return;
     try {
-        await deleteDoc(doc(db, TIPTAP_DOCUMENTS_COLLECTION, documentId));
+        // Usa firestoreService se disponível
+        if (firestoreService && firestoreService.delete) {
+            await firestoreService.delete(TIPTAP_DOCUMENTS_COLLECTION, documentId);
+        } else {
+            // Fallback para implementação legada
+            await deleteDoc(doc(db, TIPTAP_DOCUMENTS_COLLECTION, documentId));
+        }
     } catch (e) {
         console.error('Erro ao excluir documento:', e);
         alert('Erro ao excluir documento.');
@@ -2022,6 +3481,7 @@ function abrirBibliotecaDocumentos() {
 // Funções CRUD de Pastas
 // ===============================
 
+// Usa firestoreService se disponível, senão usa implementação legada
 async function criarPasta(nome, pastaIdPai = null) {
     if (!currentUser || !currentUser.uid) {
         alert('Você precisa estar autenticado para criar pastas.');
@@ -2034,12 +3494,22 @@ async function criarPasta(nome, pastaIdPai = null) {
     try {
         const dadosPasta = {
             nome: nome.trim(),
-            pastaId: pastaIdPai, // null para pasta raiz
+            pastaId: pastaIdPai,
             criadoPor: currentUser.uid,
+            ownerId: currentUser.uid,
+            sharedWith: {},
+            sharedWithIds: [],
             criadoEm: Timestamp.now(),
             atualizadoEm: Timestamp.now()
         };
-        await addDoc(collection(db, TIPTAP_FOLDERS_COLLECTION), dadosPasta);
+        
+        // Usa firestoreService se disponível
+        if (firestoreService && firestoreService.add) {
+            await firestoreService.add(TIPTAP_FOLDERS_COLLECTION, dadosPasta);
+        } else {
+            // Fallback para implementação legada
+            await addDoc(collection(db, TIPTAP_FOLDERS_COLLECTION), dadosPasta);
+        }
         alert(`Pasta "${nome}" criada com sucesso!`);
     } catch (error) {
         console.error('Erro ao criar pasta:', error);
@@ -2047,6 +3517,7 @@ async function criarPasta(nome, pastaIdPai = null) {
     }
 }
 
+// Usa firestoreService se disponível, senão usa implementação legada
 async function excluirPasta(pastaId) {
     if (!pastaId) return;
     if (!confirm('Tem certeza que deseja excluir esta pasta? Os documentos dentro dela serão movidos para a raiz.')) return;
@@ -2054,12 +3525,25 @@ async function excluirPasta(pastaId) {
         // Move documentos filhos para a raiz
         const docsNaPasta = tiptapDocumentsList.filter(d => d.pastaId === pastaId);
         for (const docItem of docsNaPasta) {
-            await updateDoc(doc(db, TIPTAP_DOCUMENTS_COLLECTION, docItem.id), {
-                pastaId: null
-            });
+            // Usa firestoreService se disponível
+            if (firestoreService && firestoreService.update) {
+                await firestoreService.update(TIPTAP_DOCUMENTS_COLLECTION, docItem.id, {
+                    pastaId: null
+                });
+            } else {
+                // Fallback para implementação legada
+                await updateDoc(doc(db, TIPTAP_DOCUMENTS_COLLECTION, docItem.id), {
+                    pastaId: null
+                });
+            }
         }
         // Exclui a pasta
-        await deleteDoc(doc(db, TIPTAP_FOLDERS_COLLECTION, pastaId));
+        if (firestoreService && firestoreService.delete) {
+            await firestoreService.delete(TIPTAP_FOLDERS_COLLECTION, pastaId);
+        } else {
+            // Fallback para implementação legada
+            await deleteDoc(doc(db, TIPTAP_FOLDERS_COLLECTION, pastaId));
+        }
         alert('Pasta excluída com sucesso!');
     } catch (error) {
         console.error('Erro ao excluir pasta:', error);
@@ -2067,16 +3551,26 @@ async function excluirPasta(pastaId) {
     }
 }
 
+// Usa firestoreService se disponível, senão usa implementação legada
 async function renomearPasta(pastaId, novoNome) {
     if (!pastaId || !novoNome || !novoNome.trim()) {
         alert('Nome inválido.');
         return;
     }
     try {
-        await updateDoc(doc(db, TIPTAP_FOLDERS_COLLECTION, pastaId), {
-            nome: novoNome.trim(),
-            atualizadoEm: Timestamp.now()
-        });
+        // Usa firestoreService se disponível
+        if (firestoreService && firestoreService.update) {
+            await firestoreService.update(TIPTAP_FOLDERS_COLLECTION, pastaId, {
+                nome: novoNome.trim(),
+                atualizadoEm: Timestamp.now()
+            });
+        } else {
+            // Fallback para implementação legada
+            await updateDoc(doc(db, TIPTAP_FOLDERS_COLLECTION, pastaId), {
+                nome: novoNome.trim(),
+                atualizadoEm: Timestamp.now()
+            });
+        }
         alert('Pasta renomeada com sucesso!');
     } catch (error) {
         console.error('Erro ao renomear pasta:', error);
@@ -2084,10 +3578,21 @@ async function renomearPasta(pastaId, novoNome) {
     }
 }
 
+// Usa firestoreService se disponível, senão usa implementação legada
 async function moverDocumentoParaPasta(documentId, pastaId) {
     if (!documentId) return;
     try {
         const pastaIdValue = pastaId === 'root' ? null : pastaId;
+        
+        // Usa firestoreService se disponível
+        if (firestoreService && firestoreService.update) {
+            await firestoreService.update(TIPTAP_DOCUMENTS_COLLECTION, documentId, {
+                pastaId: pastaIdValue
+            });
+            return;
+        }
+        
+        // Fallback para implementação legada
         await updateDoc(doc(db, TIPTAP_DOCUMENTS_COLLECTION, documentId), {
             pastaId: pastaIdValue,
             atualizadoEm: Timestamp.now()
@@ -2432,55 +3937,78 @@ function renderizarBibliotecaDocumentos() {
 // ===============================
 // Auth e perfil de usuário
 // ===============================
+// Usa authService se disponível, senão usa implementação legada
 const ensureUserProfile = async (user) => {
+    if (authService && authService.ensureUserProfile) {
+        await authService.ensureUserProfile(user);
+        return;
+    }
+    
+    // Fallback para implementação legada
     const ref = doc(db, USERS_COLLECTION, user.uid);
     const snap = await getDoc(ref);
     if (!snap.exists()) {
+        const normalizedEmail = user.email ? user.email.trim().toLowerCase() : '';
         await setDoc(ref, {
             uid: user.uid,
             displayName: user.displayName || '',
-            email: user.email || '',
-            teamId: null,
+            email: normalizedEmail,
             roles: ['user']
         });
+    } else {
+        const currentData = snap.data();
+        if (currentData.email && currentData.email !== currentData.email.toLowerCase()) {
+            const normalizedEmail = currentData.email.trim().toLowerCase();
+            await updateDoc(ref, {
+                email: normalizedEmail
+            });
+        }
     }
 };
 
 const loadCurrentUserProfile = async () => {
-    if (!currentUser) { currentUserProfile = null; return; }
+    if (authService && authService.loadCurrentUserProfile) {
+        const profile = await authService.loadCurrentUserProfile();
+        currentUserProfile = profile;
+        if (appState) {
+            appState.setCurrentUserProfile(profile);
+        }
+        return;
+    }
+    
+    // Fallback para implementação legada
+    if (!currentUser) { 
+        currentUserProfile = null; 
+        if (appState) {
+            appState.setCurrentUserProfile(null);
+        }
+        return; 
+    }
     const ref = doc(db, USERS_COLLECTION, currentUser.uid);
     const snap = await getDoc(ref);
     currentUserProfile = snap.exists() ? snap.data() : null;
+    if (appState) {
+        appState.setCurrentUserProfile(currentUserProfile);
+    }
 };
 
 // ===============================
 // Validações para Configurações
 // ===============================
-const validarEmail = (email) => {
-    if (!email || !email.trim()) return false;
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email.trim());
-};
-
-const validarSenha = (senha) => {
-    if (!senha) return false;
-    return senha.length >= 6;
-};
-
-const validarConfirmacaoEmail = (email, confirmacao) => {
-    if (!email || !confirmacao) return false;
-    return email.trim().toLowerCase() === confirmacao.trim().toLowerCase();
-};
-
-const validarConfirmacaoSenha = (senha, confirmacao) => {
-    if (!senha || !confirmacao) return false;
-    return senha === confirmacao;
-};
+// Funções de validação agora importadas de js/utils/validators.js
+// (validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha)
 
 // ===============================
 // Reautenticação
 // ===============================
+// Usa authService se disponível, senão usa implementação legada
 const reautenticarUsuario = async (senha) => {
+    if (authService && authService.reauthenticate) {
+        await authService.reauthenticate(senha);
+        return;
+    }
+    
+    // Fallback para implementação legada
     if (!currentUser) {
         throw new Error('Usuário não autenticado');
     }
@@ -2496,8 +4024,16 @@ const reautenticarUsuario = async (senha) => {
 // ===============================
 // Alteração de Email e Senha
 // ===============================
+// Usa authService se disponível, senão usa implementação legada
 const alterarEmail = async (novoEmail, confirmacaoEmail, senhaAtual) => {
-    // Validações
+    if (authService && authService.updateEmail) {
+        await authService.updateEmail(novoEmail, confirmacaoEmail, senhaAtual);
+        // Atualiza variáveis locais para compatibilidade
+        await loadCurrentUserProfile();
+        return;
+    }
+    
+    // Fallback para implementação legada
     if (!validarEmail(novoEmail)) {
         throw new Error('O novo email não é válido');
     }
@@ -2510,24 +4046,27 @@ const alterarEmail = async (novoEmail, confirmacaoEmail, senhaAtual) => {
         throw new Error('A senha atual é obrigatória');
     }
     
-    // Reautenticação
     await reautenticarUsuario(senhaAtual);
     
-    // Atualizar email
-    await updateEmail(currentUser, novoEmail.trim());
+    const normalizedEmail = novoEmail.trim().toLowerCase();
+    await updateEmail(currentUser, normalizedEmail);
     
-    // Atualizar perfil no Firestore
     if (currentUserProfile) {
         const ref = doc(db, USERS_COLLECTION, currentUser.uid);
         await updateDoc(ref, {
-            email: novoEmail.trim()
+            email: normalizedEmail
         });
         await loadCurrentUserProfile();
     }
 };
 
 const alterarSenha = async (novaSenha, confirmacaoSenha, senhaAtual) => {
-    // Validações
+    if (authService && authService.updatePassword) {
+        await authService.updatePassword(novaSenha, confirmacaoSenha, senhaAtual);
+        return;
+    }
+    
+    // Fallback para implementação legada
     if (!validarSenha(novaSenha)) {
         throw new Error('A nova senha deve ter pelo menos 6 caracteres');
     }
@@ -2540,10 +4079,7 @@ const alterarSenha = async (novaSenha, confirmacaoSenha, senhaAtual) => {
         throw new Error('A senha atual é obrigatória');
     }
     
-    // Reautenticação
     await reautenticarUsuario(senhaAtual);
-    
-    // Atualizar senha
     await updatePassword(currentUser, novaSenha);
 };
 
@@ -2586,7 +4122,12 @@ const setupActivityTracker = () => {
         if (inactivityTime >= INACTIVITY_THRESHOLD) {
             console.log('Logout automático por inatividade (20 minutos)');
             try {
-                await signOut(auth);
+                // Usa authService se disponível, senão usa implementação legada
+                if (authService && authService.logout) {
+                    await authService.logout();
+                } else {
+                    await signOut(auth);
+                }
                 // Mostra mensagem ao usuário
                 alert('Sua sessão foi encerrada automaticamente por inatividade. Por favor, faça login novamente.');
             } catch (e) {
@@ -2615,9 +4156,35 @@ const setupActivityTracker = () => {
     }, 1 * 60 * 1000); // Verifica a cada 1 minuto
 };
 
+// Configura listener de mudanças de autenticação
+// O authService já tem seu próprio listener, mas mantemos este para lógica específica do script.js
+// Flag para rastrear se já inicializamos para evitar redirecionamentos desnecessários
+let authInitialized = false;
+let lastAuthUserId = null;
+
 onAuthStateChanged(auth, async (user) => {
+    // Verifica se o usuário realmente mudou
+    const userIdChanged = lastAuthUserId !== (user?.uid || null);
+    lastAuthUserId = user?.uid || null;
+    
     currentUser = user;
+    
+    // Atualiza appState se disponível
+    if (appState) {
+        appState.setCurrentUser(user);
+    }
+    
+    // Log apenas quando o usuário realmente muda (evita logs duplicados)
+    if (userIdChanged) {
+        if (user) {
+            console.log('Usuário autenticado:', user.email);
+        } else {
+            console.log('Usuário desautenticado');
+        }
+    }
+    
     if (!user) {
+        authInitialized = false;
         // Remove listener ao fazer logout
         if (unsubscribeSprints) {
             unsubscribeSprints();
@@ -2627,6 +4194,20 @@ onAuthStateChanged(auth, async (user) => {
             clearInterval(keepAliveInterval);
             keepAliveInterval = null;
         }
+        
+        // Limpa campos do formulário de login
+        const loginEmail = document.getElementById('login-email');
+        const loginPassword = document.getElementById('login-password');
+        const loginRemember = document.getElementById('login-remember');
+        if (loginEmail) loginEmail.value = '';
+        if (loginPassword) loginPassword.value = '';
+        if (loginRemember) loginRemember.checked = false;
+        
+        // Limpa appState
+        if (appState) {
+            appState.clear();
+        }
+        
         // Não mostrar login se estiver na tela de reset de senha
         const urlParams = new URLSearchParams(window.location.search);
         const actionCode = urlParams.get('oobCode');
@@ -2639,21 +4220,64 @@ onAuthStateChanged(auth, async (user) => {
         return;
     }
     
+    // Se o usuário não mudou e já inicializamos, não faz nada
+    if (authInitialized && !userIdChanged) {
+        return;
+    }
+    
     // Configura keep-alive quando usuário está autenticado
-    setupActivityTracker();
+    // Nota: authService já tem seu próprio setupActivityTracker, mas mantemos este para compatibilidade
+    if (typeof setupActivityTracker === 'function') {
+        setupActivityTracker();
+    }
     
     await ensureUserProfile(user);
     await loadCurrentUserProfile();
+    
+    // Executa migração de dados uma vez (migra sprints sem ownerId)
+    if (typeof migrarDadosParaSistemaCompartilhamento === 'function') {
+        await migrarDadosParaSistemaCompartilhamento(user);
+    }
+    
     // Inicia/recarrega a sincronização após o perfil estar carregado
     subscribeToSprints();
-    mostrarView('dashboard');
+    
+    // Verifica a view atual para determinar se precisa redirecionar
+    const currentView = document.querySelector('[id^="view-"]:not(.hidden)');
+    const isAuthView = currentView && (
+        currentView.id === 'view-login' || 
+        currentView.id === 'view-signup' || 
+        currentView.id === 'view-forgot-password' || 
+        currentView.id === 'view-reset-password'
+    );
+    
+    // Redireciona se:
+    // 1. É a primeira inicialização (não autenticado antes)
+    // 2. O usuário mudou (novo login)
+    // 3. Está em uma tela de autenticação
+    if (!authInitialized || userIdChanged || isAuthView) {
+        // Sempre redireciona para dashboard após login bem-sucedido
+        if (isAuthView || !authInitialized || userIdChanged) {
+            mostrarView('dashboard');
+        }
+        authInitialized = true;
+    }
+    
     // Re-render já ocorre via onSnapshot; força render do dashboard se aberto
-    renderizarDashboard();
+    if (typeof renderizarDashboard === 'function') {
+        renderizarDashboard();
+    }
 });
 
 const selecionarSprint = (sprintId) => {
     sprintSelecionadaId = sprintId;
-    tarefaSelecionadaId = null; 
+    tarefaSelecionadaId = null;
+    
+    // Atualiza appState se disponível
+    if (appState) {
+        appState.selectSprint(sprintId);
+    }
+    
     fecharPainelCenarios();
     // Em mobile, fechar sidebar após selecionar
     if (window.innerWidth < 1024 && window.fecharSidebarMobile) {
@@ -2664,6 +4288,12 @@ const selecionarSprint = (sprintId) => {
 
 const selecionarTarefa = (tarefaId, titulo) => {
     tarefaSelecionadaId = tarefaId;
+    
+    // Atualiza appState se disponível
+    if (appState) {
+        appState.selectTarefa(tarefaId);
+    }
+    
     document.getElementById('titulo-tarefa-selecionada').textContent = titulo;
     const painelCenarios = document.getElementById('painel-cenarios');
     painelCenarios.classList.remove('hidden');
@@ -2751,6 +4381,10 @@ const abrirViewCenario = (cenarioId = null) => {
     if (sprint) document.getElementById('breadcrumb-sprint').textContent = sprint.nome;
     if (tarefa) document.getElementById('breadcrumb-tarefa').textContent = tarefa.titulo;
     
+    // Verifica permissões
+    const apenasVisualizador = sprint ? ehApenasVisualizador(sprint) : false;
+    const podeEditar = sprint ? podeEditarRecurso(sprint) : false;
+    
     // Limpa formulário
     form.reset();
     document.getElementById('cenario-id-view').value = '';
@@ -2761,6 +4395,28 @@ const abrirViewCenario = (cenarioId = null) => {
     videoPreview.src = '';
     videoPreview.classList.add('hidden');
     
+    // Desabilita campos se for apenas visualizador
+    const campos = form.querySelectorAll('input, textarea, select, button[type="submit"]');
+    campos.forEach(campo => {
+        if (campo.id !== 'btn-voltar-cenarios' && campo.id !== 'btn-excluir-cenario-view') {
+            campo.disabled = apenasVisualizador;
+            if (apenasVisualizador) {
+                campo.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+    });
+    
+    // Desabilita botão de remover evidência se for apenas visualizador
+    const btnRemoverEvidencia = document.getElementById('btn-remover-evidencia');
+    if (btnRemoverEvidencia) {
+        btnRemoverEvidencia.disabled = apenasVisualizador;
+        if (apenasVisualizador) {
+            btnRemoverEvidencia.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+            btnRemoverEvidencia.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+    }
+    
     // Garante que o botão excluir está escondido inicialmente
     if (btnExcluir) {
         btnExcluir.dataset.cenarioId = '';
@@ -2769,7 +4425,7 @@ const abrirViewCenario = (cenarioId = null) => {
     }
 
     if (cenarioId) {
-        document.getElementById('view-cenario-titulo').textContent = 'Editar Cenário de Teste';
+        document.getElementById('view-cenario-titulo').textContent = apenasVisualizador ? 'Visualizar Cenário de Teste' : 'Editar Cenário de Teste';
         const cenario = getCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioId);
         if (!cenario) return;
 
@@ -2797,8 +4453,8 @@ const abrirViewCenario = (cenarioId = null) => {
             previewDiv.classList.remove('hidden');
         }
 
-        // Mostra e habilita o botão excluir quando estiver editando
-        if (btnExcluir) {
+        // Mostra e habilita o botão excluir quando estiver editando (apenas se não for visualizador)
+        if (btnExcluir && !apenasVisualizador) {
             btnExcluir.dataset.cenarioId = cenario.id;
             btnExcluir.classList.remove('hidden');
             btnExcluir.disabled = false;
@@ -3408,20 +5064,6 @@ async function exportarTodosCenariosSprint(sprintId) {
     }
 }
 
-// Função auxiliar para escapar campos CSV
-function escapeCsvField(field) {
-    if (field === null || field === undefined) return '';
-    const str = String(field);
-    // Se contém vírgula, aspas ou quebra de linha, precisa ser escapado
-    if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
-        // Substitui aspas duplas por duas aspas duplas (padrão RFC 4180) e envolve em aspas
-        const escaped = str.replace(/"/g, '""');
-        return `"${escaped}"`;
-    }
-    // Campos simples não precisam de aspas
-    return str;
-}
-
 // ===============================
 // Event Listeners
 // ===============================
@@ -3431,30 +5073,240 @@ document.addEventListener('DOMContentLoaded', () => {
     // 1. INICIALIZAÇÃO: subscribeToSprints será chamado após autenticação em onAuthStateChanged
     // Não chama aqui para evitar problemas de timing com currentUserProfile
 
-    // 2. Evento: Adicionar Sprint → abre modal
+    // 1.5. Eventos de Autenticação
+    // Formulário de Login
+    const formLogin = document.getElementById('form-login');
+    if (formLogin) {
+        formLogin.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const rememberMe = document.getElementById('login-remember').checked;
+            const errorDiv = document.getElementById('login-error');
+            const btnLogin = document.getElementById('btn-login');
+            const btnLoginText = document.getElementById('btn-login-text');
+            const btnLoginSpinner = document.getElementById('btn-login-spinner');
+            const btnSignup = document.getElementById('btn-signup');
+            const btnGoogle = document.getElementById('btn-google');
+            
+            // Limpa erro anterior
+            if (errorDiv) {
+                errorDiv.classList.add('hidden');
+                errorDiv.textContent = '';
+            }
+            
+            // Validação básica
+            if (!email || !password) {
+                if (errorDiv) {
+                    errorDiv.textContent = 'Por favor, preencha todos os campos.';
+                    errorDiv.classList.remove('hidden');
+                }
+                return;
+            }
+            
+            // Mostra loading e desabilita botões
+            if (btnLogin) {
+                btnLogin.disabled = true;
+                if (btnLoginText) btnLoginText.textContent = 'Entrando...';
+                if (btnLoginSpinner) btnLoginSpinner.classList.remove('hidden');
+            }
+            if (btnSignup) btnSignup.disabled = true;
+            if (btnGoogle) btnGoogle.disabled = true;
+            
+            try {
+                // Usa authService se disponível (via window ou variável local), senão usa implementação legada
+                const authSvc = window.authService || authService;
+                if (authSvc && authSvc.login) {
+                    await authSvc.login(email, password, rememberMe);
+                } else {
+                    // Fallback para implementação legada
+                    const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+                    await setPersistence(auth, persistence);
+                    await signInWithEmailAndPassword(auth, email, password);
+                }
+                // onAuthStateChanged cuidará do redirecionamento
+            } catch (error) {
+                console.error('Erro ao fazer login:', error);
+                if (errorDiv) {
+                    let errorMessage = 'Erro ao fazer login. Tente novamente.';
+                    if (error.message) {
+                        errorMessage = error.message;
+                    } else if (error.code === 'auth/user-not-found') {
+                        errorMessage = 'Usuário não encontrado. Verifique o email.';
+                    } else if (error.code === 'auth/wrong-password') {
+                        errorMessage = 'Senha incorreta.';
+                    } else if (error.code === 'auth/invalid-email') {
+                        errorMessage = 'Email inválido.';
+                    } else if (error.code === 'auth/invalid-credential') {
+                        errorMessage = 'Email ou senha incorretos.';
+                    } else if (error.code === 'auth/network-request-failed') {
+                        errorMessage = 'Erro de conexão. Verifique sua internet.';
+                    } else if (error.code === 'auth/too-many-requests') {
+                        errorMessage = 'Muitas tentativas. Tente novamente mais tarde.';
+                    }
+                    errorDiv.textContent = errorMessage;
+                    errorDiv.classList.remove('hidden');
+                }
+            } finally {
+                // Restaura botões
+                if (btnLogin) {
+                    btnLogin.disabled = false;
+                    if (btnLoginText) btnLoginText.textContent = 'Entrar';
+                    if (btnLoginSpinner) btnLoginSpinner.classList.add('hidden');
+                }
+                if (btnSignup) btnSignup.disabled = false;
+                if (btnGoogle) btnGoogle.disabled = false;
+            }
+        });
+    }
+    
+    // Botão Login com Google
+    const btnGoogle = document.getElementById('btn-google');
+    if (btnGoogle) {
+        btnGoogle.addEventListener('click', async () => {
+            const errorDiv = document.getElementById('login-error');
+            const btnLogin = document.getElementById('btn-login');
+            const btnSignup = document.getElementById('btn-signup');
+            const btnGoogleText = document.getElementById('btn-google-text');
+            const btnGoogleSpinner = document.getElementById('btn-google-spinner');
+            
+            // Limpa erro anterior
+            if (errorDiv) {
+                errorDiv.classList.add('hidden');
+                errorDiv.textContent = '';
+            }
+            
+            // Mostra loading e desabilita botões
+            if (btnGoogle) {
+                btnGoogle.disabled = true;
+                if (btnGoogleText) btnGoogleText.textContent = 'Conectando...';
+                if (btnGoogleSpinner) btnGoogleSpinner.classList.remove('hidden');
+            }
+            if (btnLogin) btnLogin.disabled = true;
+            if (btnSignup) btnSignup.disabled = true;
+            
+            try {
+                // Usa authService se disponível (via window ou variável local), senão usa implementação legada
+                const authSvc = window.authService || authService;
+                if (authSvc && authSvc.loginWithGoogle) {
+                    await authSvc.loginWithGoogle();
+                } else {
+                    // Fallback para implementação legada
+                    const provider = new GoogleAuthProvider();
+                    await signInWithPopup(auth, provider);
+                }
+                // onAuthStateChanged cuidará do redirecionamento
+            } catch (error) {
+                console.error('Erro ao fazer login com Google:', error);
+                if (errorDiv) {
+                    let errorMessage = 'Erro ao fazer login com Google.';
+                    if (error.code === 'auth/popup-closed-by-user') {
+                        errorMessage = 'Login cancelado pelo usuário.';
+                    } else if (error.code === 'auth/unauthorized-domain') {
+                        errorMessage = 'Domínio não autorizado. Use email/senha para login.';
+                    } else if (error.code === 'auth/popup-blocked') {
+                        errorMessage = 'Popup bloqueado. Permita popups para este site.';
+                    } else if (error.code === 'auth/network-request-failed') {
+                        errorMessage = 'Erro de conexão. Verifique sua internet.';
+                    } else if (error.message) {
+                        errorMessage = error.message;
+                    }
+                    errorDiv.textContent = errorMessage;
+                    errorDiv.classList.remove('hidden');
+                }
+            } finally {
+                // Restaura botões
+                if (btnGoogle) {
+                    btnGoogle.disabled = false;
+                    if (btnGoogleText) btnGoogleText.textContent = 'Entrar com Google';
+                    if (btnGoogleSpinner) btnGoogleSpinner.classList.add('hidden');
+                }
+                if (btnLogin) btnLogin.disabled = false;
+                if (btnSignup) btnSignup.disabled = false;
+            }
+        });
+    }
+    
+    // Botão Criar Conta
+    const btnSignup = document.getElementById('btn-signup');
+    if (btnSignup) {
+        btnSignup.addEventListener('click', () => {
+            mostrarView('signup');
+        });
+    }
+
+    // 2. Evento: Compartilhar Sprint
+    const btnCompartilharSprint = document.getElementById('btn-compartilhar-sprint');
+    if (btnCompartilharSprint) {
+        btnCompartilharSprint.addEventListener('click', () => {
+            if (!sprintSelecionadaId) {
+                alert('Selecione uma Sprint para compartilhar.');
+                return;
+            }
+            const sprint = getSprint(sprintSelecionadaId);
+            if (!sprint) {
+                alert('Sprint não encontrada.');
+                return;
+            }
+            abrirModalCompartilhar('sprint', sprintSelecionadaId, sprint);
+        });
+    }
+
+    // 3. Evento: Adicionar Sprint → abre modal
     document.getElementById('btn-adicionar-sprint').addEventListener('click', abrirModalSprint);
 
-    // 3. Evento: Adicionar Tarefa → abre modal
+    // 3.5. Eventos do Modal de Compartilhamento
+    // Botão Adicionar Compartilhamento
+    const btnAdicionarCompartilhamento = document.getElementById('btn-adicionar-compartilhamento');
+    if (btnAdicionarCompartilhamento) {
+        btnAdicionarCompartilhamento.addEventListener('click', async () => {
+            await adicionarCompartilhamento();
+        });
+    }
+    
+    // Botão Fechar Modal de Compartilhamento
+    const btnFecharModalCompartilhar = document.getElementById('btn-fechar-modal-compartilhar');
+    if (btnFecharModalCompartilhar) {
+        btnFecharModalCompartilhar.addEventListener('click', () => {
+            const modal = document.getElementById('modal-compartilhar');
+            if (modal) {
+                modal.classList.add('hidden');
+            }
+        });
+    }
+    
+    // Fechar modal ao clicar fora dele
+    const modalCompartilhar = document.getElementById('modal-compartilhar');
+    if (modalCompartilhar) {
+        modalCompartilhar.addEventListener('click', (e) => {
+            if (e.target === modalCompartilhar) {
+                modalCompartilhar.classList.add('hidden');
+            }
+        });
+    }
+
+    // 4. Evento: Adicionar Tarefa → abre modal
     document.getElementById('btn-adicionar-tarefa').addEventListener('click', abrirModalTarefa);
 
-    // 4. Evento: Excluir Sprint (Chama a função assíncrona)
+    // 5. Evento: Excluir Sprint (Chama a função assíncrona)
     document.getElementById('btn-excluir-sprint').addEventListener('click', () => excluirSprint(sprintSelecionadaId));
 
-    // 5. Evento: Excluir Tarefa (Chama a função assíncrona)
+    // 6. Evento: Excluir Tarefa (Chama a função assíncrona)
     document.getElementById('btn-excluir-tarefa').addEventListener('click', () => excluirTarefa(sprintSelecionadaId, tarefaSelecionadaId));
     
-    // 6. Evento: Novo Cenário (abre o modal)
+    // 7. Evento: Novo Cenário (abre o modal)
     document.getElementById('btn-novo-cenario').addEventListener('click', () => abrirModalCenario(null));
     
-    // 7. Evento: Excluir Cenário (no Modal)
+    // 8. Evento: Excluir Cenário (no Modal)
     document.getElementById('btn-excluir-cenario').addEventListener('click', (e) => {
         excluirCenario(e.currentTarget.dataset.cenarioId);
     });
 
-    // 8. Evento: Fechar Painel Cenários
+    // 9. Evento: Fechar Painel Cenários
     document.getElementById('btn-fechar-cenarios').addEventListener('click', fecharPainelCenarios);
 
-    // 9. Evento: Carregar Evidência (Simulação de Base64)
+    // 10. Evento: Carregar Evidência (Simulação de Base64)
     document.getElementById('cenario-evidencia-file').addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -3619,17 +5471,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 18. Evento: Submit Nova Sprint
-    document.getElementById('form-sprint').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const nome = document.getElementById('sprint-nome').value.trim();
-        if (!nome) return;
-        await adicionarSprint(nome, false);
-        fecharModalSprint();
-    });
+    // 18. Evento: Submit Nova Sprint - REMOVIDO (duplicado, já existe no primeiro DOMContentLoaded na linha 4720)
+    // document.getElementById('form-sprint').addEventListener('submit', async (e) => {
+    //     e.preventDefault();
+    //     const nome = document.getElementById('sprint-nome').value.trim();
+    //     if (!nome) return;
+    //     await adicionarSprint(nome, false);
+    //     fecharModalSprint();
+    // });
 
-    // 13. Evento: Cancelar Nova Sprint
-    document.getElementById('btn-cancelar-sprint').addEventListener('click', fecharModalSprint);
+    // 13. Evento: Cancelar Nova Sprint - REMOVIDO (duplicado, já existe no primeiro DOMContentLoaded na linha 4729)
+    // document.getElementById('btn-cancelar-sprint').addEventListener('click', fecharModalSprint);
 
     // 14. Evento: Submit Nova Tarefa
     document.getElementById('form-tarefa').addEventListener('submit', (e) => {
@@ -3646,6 +5498,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 15. Evento: Cancelar Nova Tarefa
     document.getElementById('btn-cancelar-tarefa').addEventListener('click', fecharModalTarefa);
+
+    // 15.5. Evento: Submit Nova Sprint
+    const formSprint = document.getElementById('form-sprint');
+    if (formSprint) {
+        formSprint.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nome = document.getElementById('sprint-nome').value.trim();
+            if (!nome) {
+                alert('Por favor, informe o nome da sprint.');
+                return;
+            }
+            
+            try {
+                await adicionarSprint(nome, false);
+                fecharModalSprint();
+                // NÃO chama mostrarView() - mantém na view atual
+                // A sprint aparecerá automaticamente na lista via onSnapshot
+            } catch (error) {
+                console.error('Erro ao criar sprint:', error);
+                alert('Erro ao criar sprint. Tente novamente.');
+            }
+        });
+    }
+
+    // 15.6. Evento: Cancelar Nova Sprint
+    const btnCancelarSprint = document.getElementById('btn-cancelar-sprint');
+    if (btnCancelarSprint) {
+        btnCancelarSprint.addEventListener('click', fecharModalSprint);
+    }
 
     // 16. Navegação App / Dashboard / Editor
     document.getElementById('btn-open-dashboard').addEventListener('click', () => {
@@ -3740,14 +5621,31 @@ document.addEventListener('DOMContentLoaded', () => {
     
     if (btnOpenSettingsMobile) {
         btnOpenSettingsMobile.addEventListener('click', () => {
-            mostrarView('settings');
+            const modal = document.getElementById('modal-settings');
+            if (modal) {
+                // Preenche email atual
+                const emailAtualInput = document.getElementById('settings-email-atual');
+                if (emailAtualInput && currentUser) {
+                    emailAtualInput.value = currentUser.email || '';
+                }
+                modal.classList.remove('hidden');
+            }
             fecharMenuMobile();
         });
     }
     
     if (btnLogoutMobile) {
         btnLogoutMobile.addEventListener('click', async () => {
-            await signOut(auth);
+            // Usa authService se disponível, senão usa implementação legada
+            if (authService && authService.logout) {
+                try {
+                    await authService.logout();
+                } catch (e) {
+                    console.error('Erro ao fazer logout:', e);
+                }
+            } else {
+                await signOut(auth);
+            }
         });
     }
     
@@ -3979,6 +5877,399 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Atalhos de teclado para cenários (se necessário)
     
+    // ===============================
+    // Event Listeners Faltantes
+    // ===============================
+    
+    // Função auxiliar para toggle de senha
+    const togglePassword = (inputId, buttonId) => {
+        const input = document.getElementById(inputId);
+        const button = document.getElementById(buttonId);
+        if (!input || !button) return;
+        
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        button.textContent = isPassword ? 'Ocultar' : 'Mostrar';
+    };
+    
+    // Toggle de senhas
+    const btnTogglePassword = document.getElementById('btn-toggle-password');
+    if (btnTogglePassword) {
+        btnTogglePassword.addEventListener('click', () => togglePassword('login-password', 'btn-toggle-password'));
+    }
+    
+    const btnToggleSenhaEmail = document.getElementById('btn-toggle-senha-email');
+    if (btnToggleSenhaEmail) {
+        btnToggleSenhaEmail.addEventListener('click', () => togglePassword('settings-senha-email', 'btn-toggle-senha-email'));
+    }
+    
+    const btnToggleSenhaAtual = document.getElementById('btn-toggle-senha-atual');
+    if (btnToggleSenhaAtual) {
+        btnToggleSenhaAtual.addEventListener('click', () => togglePassword('settings-senha-atual', 'btn-toggle-senha-atual'));
+    }
+    
+    const btnToggleNovaSenha = document.getElementById('btn-toggle-nova-senha');
+    if (btnToggleNovaSenha) {
+        btnToggleNovaSenha.addEventListener('click', () => togglePassword('settings-nova-senha', 'btn-toggle-nova-senha'));
+    }
+    
+    const btnToggleConfirmarSenha = document.getElementById('btn-toggle-confirmar-senha');
+    if (btnToggleConfirmarSenha) {
+        btnToggleConfirmarSenha.addEventListener('click', () => togglePassword('settings-confirmar-senha', 'btn-toggle-confirmar-senha'));
+    }
+    
+    // Botão Esqueci Minha Senha
+    const btnForgot = document.getElementById('btn-forgot');
+    if (btnForgot) {
+        btnForgot.addEventListener('click', () => {
+            mostrarView('forgot-password');
+        });
+    }
+    
+    // Formulário Esqueci Senha
+    const formForgot = document.getElementById('form-forgot-password');
+    if (formForgot) {
+        formForgot.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('forgot-email').value.trim();
+            const errorDiv = document.getElementById('forgot-error');
+            const successDiv = document.getElementById('forgot-success');
+            
+            if (!email) {
+                if (errorDiv) {
+                    errorDiv.textContent = 'Por favor, digite seu email.';
+                    errorDiv.classList.remove('hidden');
+                }
+                return;
+            }
+            
+            try {
+                const authSvc = window.authService || authService;
+                if (authSvc && authSvc.sendPasswordResetEmail) {
+                    await authSvc.sendPasswordResetEmail(email);
+                } else {
+                    await sendPasswordResetEmail(auth, email);
+                }
+                
+                if (errorDiv) errorDiv.classList.add('hidden');
+                if (successDiv) {
+                    successDiv.textContent = 'Link de recuperação enviado! Verifique seu email.';
+                    successDiv.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Erro ao enviar email de recuperação:', error);
+                if (successDiv) successDiv.classList.add('hidden');
+                if (errorDiv) {
+                    errorDiv.textContent = error.message || 'Erro ao enviar email de recuperação.';
+                    errorDiv.classList.remove('hidden');
+                }
+            }
+        });
+    }
+    
+    // Botão Voltar do Esqueci Senha
+    const btnForgotBack = document.getElementById('btn-forgot-back');
+    if (btnForgotBack) {
+        btnForgotBack.addEventListener('click', () => {
+            mostrarView('login');
+        });
+    }
+    
+    // Formulário Reset Senha
+    const formReset = document.getElementById('form-reset-password');
+    if (formReset) {
+        formReset.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const password = document.getElementById('reset-password').value;
+            const confirmPassword = document.getElementById('reset-password-confirm').value;
+            const errorDiv = document.getElementById('reset-error');
+            const successDiv = document.getElementById('reset-success');
+            
+            if (password !== confirmPassword) {
+                if (errorDiv) {
+                    errorDiv.textContent = 'As senhas não coincidem.';
+                    errorDiv.classList.remove('hidden');
+                }
+                return;
+            }
+            
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const actionCode = urlParams.get('oobCode');
+                
+                if (!actionCode) {
+                    throw new Error('Código de redefinição não encontrado.');
+                }
+                
+                const authSvc = window.authService || authService;
+                if (authSvc && authSvc.confirmPasswordReset) {
+                    await authSvc.confirmPasswordReset(actionCode, password);
+                } else {
+                    await confirmPasswordReset(auth, actionCode, password);
+                }
+                
+                if (errorDiv) errorDiv.classList.add('hidden');
+                if (successDiv) {
+                    successDiv.textContent = 'Senha redefinida com sucesso! Redirecionando...';
+                    successDiv.classList.remove('hidden');
+                    setTimeout(() => {
+                        mostrarView('login');
+                    }, 2000);
+                }
+            } catch (error) {
+                console.error('Erro ao redefinir senha:', error);
+                if (successDiv) successDiv.classList.add('hidden');
+                if (errorDiv) {
+                    errorDiv.textContent = error.message || 'Erro ao redefinir senha.';
+                    errorDiv.classList.remove('hidden');
+                }
+            }
+        });
+    }
+    
+    // Botão Cancelar Reset
+    const btnResetBack = document.getElementById('btn-reset-back');
+    if (btnResetBack) {
+        btnResetBack.addEventListener('click', () => {
+            mostrarView('login');
+        });
+    }
+    
+    // Formulário Criar Conta
+    const formSignup = document.getElementById('form-signup');
+    if (formSignup) {
+        formSignup.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('signup-email').value.trim();
+            const password = document.getElementById('signup-password').value;
+            const errorDiv = document.getElementById('signup-error');
+            const successDiv = document.getElementById('signup-success');
+            
+            if (!email || !password) {
+                if (errorDiv) {
+                    errorDiv.textContent = 'Por favor, preencha todos os campos.';
+                    errorDiv.classList.remove('hidden');
+                }
+                return;
+            }
+            
+            try {
+                const authSvc = window.authService || authService;
+                if (authSvc && authSvc.register) {
+                    await authSvc.register(email, password);
+                } else {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                }
+                
+                if (errorDiv) errorDiv.classList.add('hidden');
+                if (successDiv) {
+                    successDiv.textContent = 'Conta criada com sucesso!';
+                    successDiv.classList.remove('hidden');
+                }
+                // onAuthStateChanged cuidará do redirecionamento
+            } catch (error) {
+                console.error('Erro ao criar conta:', error);
+                if (successDiv) successDiv.classList.add('hidden');
+                if (errorDiv) {
+                    let errorMessage = 'Erro ao criar conta.';
+                    if (error.code === 'auth/email-already-in-use') {
+                        errorMessage = 'Este email já está em uso.';
+                    } else if (error.code === 'auth/invalid-email') {
+                        errorMessage = 'Email inválido.';
+                    } else if (error.code === 'auth/weak-password') {
+                        errorMessage = 'Senha muito fraca.';
+                    } else if (error.message) {
+                        errorMessage = error.message;
+                    }
+                    errorDiv.textContent = errorMessage;
+                    errorDiv.classList.remove('hidden');
+                }
+            }
+        });
+    }
+    
+    // Botão Voltar ao Login (do Signup)
+    const btnGoLogin = document.getElementById('btn-go-login');
+    if (btnGoLogin) {
+        btnGoLogin.addEventListener('click', () => {
+            mostrarView('login');
+        });
+    }
+    
+    // Botão Abrir Configurações (Desktop)
+    const btnOpenSettings = document.getElementById('btn-open-settings');
+    if (btnOpenSettings) {
+        btnOpenSettings.addEventListener('click', () => {
+            const modal = document.getElementById('modal-settings');
+            if (modal) {
+                // Preenche email atual
+                const emailAtualInput = document.getElementById('settings-email-atual');
+                if (emailAtualInput && currentUser) {
+                    emailAtualInput.value = currentUser.email || '';
+                }
+                modal.classList.remove('hidden');
+            }
+        });
+    }
+    
+    // Botão Salvar Configurações
+    const btnSalvarSettings = document.getElementById('btn-salvar-settings');
+    if (btnSalvarSettings) {
+        btnSalvarSettings.addEventListener('click', async () => {
+            const loadingText = document.getElementById('settings-loading-text');
+            const loadingSpinner = document.getElementById('settings-loading-spinner');
+            
+            if (loadingText) loadingText.classList.add('hidden');
+            if (loadingSpinner) loadingSpinner.classList.remove('hidden');
+            btnSalvarSettings.disabled = true;
+            
+            try {
+                // Alterar Email
+                const novoEmailInput = document.getElementById('settings-novo-email');
+                const confirmarEmailInput = document.getElementById('settings-confirmar-email');
+                const senhaEmailInput = document.getElementById('settings-senha-email');
+                if (novoEmailInput && confirmarEmailInput && senhaEmailInput && 
+                    novoEmailInput.value.trim() && confirmarEmailInput.value.trim() && senhaEmailInput.value) {
+                    const newEmail = novoEmailInput.value.trim();
+                    const confirmEmail = confirmarEmailInput.value.trim();
+                    const currentPassword = senhaEmailInput.value;
+                    
+                    if (newEmail !== confirmEmail) {
+                        throw new Error('Os emails não coincidem.');
+                    }
+                    
+                    if (newEmail !== currentUser.email) {
+                        const authSvc = window.authService || authService;
+                        if (authSvc && authSvc.updateEmail) {
+                            await authSvc.updateEmail(newEmail, confirmEmail, currentPassword);
+                        } else {
+                            await alterarEmail(newEmail, confirmEmail, currentPassword);
+                        }
+                    }
+                }
+                
+                // Alterar Senha
+                const senhaAtualInput = document.getElementById('settings-senha-atual');
+                const novaSenhaInput = document.getElementById('settings-nova-senha');
+                const confirmarSenhaInput = document.getElementById('settings-confirmar-senha');
+                
+                if (senhaAtualInput && novaSenhaInput && confirmarSenhaInput && 
+                    senhaAtualInput.value && novaSenhaInput.value && confirmarSenhaInput.value) {
+                    
+                    if (novaSenhaInput.value !== confirmarSenhaInput.value) {
+                        throw new Error('As senhas não coincidem.');
+                    }
+                    
+                    const authSvc = window.authService || authService;
+                    if (authSvc && authSvc.updatePassword) {
+                        await authSvc.updatePassword(novaSenhaInput.value, confirmarSenhaInput.value, senhaAtualInput.value);
+                    } else {
+                        await alterarSenha(novaSenhaInput.value, confirmarSenhaInput.value, senhaAtualInput.value);
+                    }
+                }
+                
+                alert('Configurações salvas com sucesso!');
+                
+                // Fecha o modal
+                const modal = document.getElementById('modal-settings');
+                if (modal) {
+                    modal.classList.add('hidden');
+                }
+                
+                // Limpa campos
+                if (novoEmailInput) novoEmailInput.value = '';
+                if (confirmarEmailInput) confirmarEmailInput.value = '';
+                if (senhaEmailInput) senhaEmailInput.value = '';
+                if (senhaAtualInput) senhaAtualInput.value = '';
+                if (novaSenhaInput) novaSenhaInput.value = '';
+                if (confirmarSenhaInput) confirmarSenhaInput.value = '';
+                
+            } catch (error) {
+                console.error('Erro ao salvar configurações:', error);
+                alert(error.message || 'Erro ao salvar configurações. Verifique os campos e tente novamente.');
+            } finally {
+                if (loadingText) loadingText.classList.remove('hidden');
+                if (loadingSpinner) loadingSpinner.classList.add('hidden');
+                btnSalvarSettings.disabled = false;
+            }
+        });
+    }
+    
+    // Botão Cancelar Configurações
+    const btnCancelarSettings = document.getElementById('btn-cancelar-settings');
+    if (btnCancelarSettings) {
+        btnCancelarSettings.addEventListener('click', () => {
+            const modal = document.getElementById('modal-settings');
+            if (modal) {
+                modal.classList.add('hidden');
+            }
+        });
+    }
+    
+    // Botão Logout Desktop
+    const btnLogout = document.getElementById('btn-logout');
+    if (btnLogout) {
+        btnLogout.addEventListener('click', async () => {
+            const authSvc = window.authService || authService;
+            if (authSvc && authSvc.logout) {
+                try {
+                    await authSvc.logout();
+                } catch (e) {
+                    console.error('Erro ao fazer logout:', e);
+                }
+            } else {
+                await signOut(auth);
+            }
+        });
+    }
+    
+    // Botão Transferir Propriedade
+    const btnTransferirPropriedade = document.getElementById('btn-transferir-propriedade');
+    if (btnTransferirPropriedade) {
+        btnTransferirPropriedade.addEventListener('click', async () => {
+            const input = document.getElementById('compartilhar-transferir-email');
+            if (!input) return;
+            
+            const email = input.value.trim();
+            if (!email) {
+                alert('Por favor, digite o email do novo proprietário.');
+                return;
+            }
+            
+            const modal = document.getElementById('modal-compartilhar');
+            if (!modal) return;
+            
+            const tipo = modal.dataset.tipo;
+            const recursoId = modal.dataset.recursoId;
+            
+            if (!tipo || !recursoId) {
+                alert('Erro: informações do recurso não encontradas.');
+                return;
+            }
+            
+            try {
+                await transferirPropriedade(tipo, recursoId, email);
+                input.value = '';
+                alert('Propriedade transferida com sucesso!');
+                modal.classList.add('hidden');
+            } catch (error) {
+                console.error('Erro ao transferir propriedade:', error);
+                alert(error.message || 'Erro ao transferir propriedade.');
+            }
+        });
+    }
+    
+    // Botão Fechar Modal Compartilhar (Footer)
+    const btnFecharModalCompartilharFooter = document.getElementById('btn-fechar-modal-compartilhar-footer');
+    if (btnFecharModalCompartilharFooter) {
+        btnFecharModalCompartilharFooter.addEventListener('click', () => {
+            const modal = document.getElementById('modal-compartilhar');
+            if (modal) {
+                modal.classList.add('hidden');
+            }
+        });
+    }
+    
 });
 
 // ===============================
@@ -4131,13 +6422,22 @@ const salvarDocumentoView = async () => {
     try {
         if (documentoEditandoId) {
             // Edição - busca o documento para manter tipo e bibliotecaId
-            const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId));
-            if (!docSnap.exists()) {
-                alert('Documento não encontrado.');
-                return;
+            let dadosExistentes = null;
+            if (firestoreService && firestoreService.get) {
+                dadosExistentes = await firestoreService.get(DOCUMENTS_COLLECTION, documentoEditandoId);
+                if (!dadosExistentes) {
+                    alert('Documento não encontrado.');
+                    return;
+                }
+            } else {
+                const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId));
+                if (!docSnap.exists()) {
+                    alert('Documento não encontrado.');
+                    return;
+                }
+                dadosExistentes = docSnap.data();
             }
             
-            const dadosExistentes = docSnap.data();
             const dadosDocumento = {
                 titulo: titulo,
                 conteudo: conteudo,
@@ -4146,7 +6446,12 @@ const salvarDocumentoView = async () => {
                 bibliotecaId: dadosExistentes.bibliotecaId || bibliotecaIdFromView || null
             };
             
-            await updateDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId), dadosDocumento);
+            // Usa firestoreService se disponível
+            if (firestoreService && firestoreService.update) {
+                await firestoreService.update(DOCUMENTS_COLLECTION, documentoEditandoId, dadosDocumento);
+            } else {
+                await updateDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId), dadosDocumento);
+            }
             mostrarStatusDocumento('Documento atualizado com sucesso!', 'success');
             
             // Se é documento de biblioteca, atualiza a lista do modal de gerenciamento se estiver aberto
@@ -4167,20 +6472,38 @@ const salvarDocumentoView = async () => {
                 criadoEm: timestamp,
                 atualizadoEm: timestamp,
                 criadoPor: currentUser.uid,
+                ownerId: currentUser.uid, // ID do usuário que criou o documento
+                sharedWith: {}, // Mapa de permissões: { userId: 'viewer' | 'editor' }
+                sharedWithIds: [], // Array materializado dos IDs que têm acesso
                 bibliotecaId: bibliotecaIdFromView || null
             };
             
-            const novoDocRef = await addDoc(collection(db, DOCUMENTS_COLLECTION), dadosDocumento);
+            // Usa firestoreService se disponível
+            let novoDocId;
+            if (firestoreService && firestoreService.add) {
+                novoDocId = await firestoreService.add(DOCUMENTS_COLLECTION, dadosDocumento);
+            } else {
+                const novoDocRef = await addDoc(collection(db, DOCUMENTS_COLLECTION), dadosDocumento);
+                novoDocId = novoDocRef.id;
+            }
             
             // Se é documento de biblioteca, adiciona à biblioteca
             if (bibliotecaIdFromView) {
                 const biblioteca = bibliotecas.find(b => b.id === bibliotecaIdFromView);
                 if (biblioteca) {
-                    const novosDocumentos = [...(biblioteca.documentos || []), novoDocRef.id];
-                    await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaIdFromView), {
-                        documentos: novosDocumentos,
-                        atualizadoEm: timestamp
-                    });
+                    const novosDocumentos = [...(biblioteca.documentos || []), novoDocId];
+                    // Usa firestoreService se disponível
+                    if (firestoreService && firestoreService.update) {
+                        await firestoreService.update(BIBLIOTECAS_COLLECTION, bibliotecaIdFromView, {
+                            documentos: novosDocumentos,
+                            atualizadoEm: timestamp
+                        });
+                    } else {
+                        await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaIdFromView), {
+                            documentos: novosDocumentos,
+                            atualizadoEm: timestamp
+                        });
+                    }
                     
                     // Se modal de gerenciamento está aberto, atualiza lista
                     const modalGerenciar = document.getElementById('modal-gerenciar-biblioteca');
@@ -4193,7 +6516,7 @@ const salvarDocumentoView = async () => {
             mostrarStatusDocumento('Documento criado com sucesso!', 'success');
             
             // Atualiza documentoEditandoId para modo de edição
-            documentoEditandoId = novoDocRef.id;
+            documentoEditandoId = novoDocId;
             
             // Mostra botões de exclusão
             const btnExcluir = document.getElementById('btn-excluir-documento-view');
@@ -4297,13 +6620,22 @@ const salvarDocumentoOld = async () => {
     try {
         if (documentoEditandoId) {
             // Edição - busca o documento para manter tipo e bibliotecaId
-            const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId));
-            if (!docSnap.exists()) {
-                alert('Documento não encontrado.');
-                return;
+            let dadosExistentes = null;
+            if (firestoreService && firestoreService.get) {
+                dadosExistentes = await firestoreService.get(DOCUMENTS_COLLECTION, documentoEditandoId);
+                if (!dadosExistentes) {
+                    alert('Documento não encontrado.');
+                    return;
+                }
+            } else {
+                const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId));
+                if (!docSnap.exists()) {
+                    alert('Documento não encontrado.');
+                    return;
+                }
+                dadosExistentes = docSnap.data();
             }
             
-            const dadosExistentes = docSnap.data();
             const dadosDocumento = {
                 titulo: titulo,
                 conteudo: conteudo,
@@ -4312,7 +6644,12 @@ const salvarDocumentoOld = async () => {
                 bibliotecaId: dadosExistentes.bibliotecaId || bibliotecaIdFromModal || null
             };
             
-            await updateDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId), dadosDocumento);
+            // Usa firestoreService se disponível
+            if (firestoreService && firestoreService.update) {
+                await firestoreService.update(DOCUMENTS_COLLECTION, documentoEditandoId, dadosDocumento);
+            } else {
+                await updateDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId), dadosDocumento);
+            }
             alert('Documento atualizado com sucesso!');
             
             // Se é documento de biblioteca, atualiza a lista do modal de gerenciamento se estiver aberto
@@ -4338,20 +6675,38 @@ const salvarDocumentoOld = async () => {
                 criadoEm: timestamp,
                 atualizadoEm: timestamp,
                 criadoPor: currentUser.uid, // Sempre usar o UID do usuário logado
+                ownerId: currentUser.uid, // ID do usuário que criou o documento
+                sharedWith: {}, // Mapa de permissões: { userId: 'viewer' | 'editor' }
+                sharedWithIds: [], // Array materializado dos IDs que têm acesso
                 bibliotecaId: bibliotecaIdFromModal || null
             };
             
-            const novoDocRef = await addDoc(collection(db, DOCUMENTS_COLLECTION), dadosDocumento);
+            // Usa firestoreService se disponível
+            let novoDocId;
+            if (firestoreService && firestoreService.add) {
+                novoDocId = await firestoreService.add(DOCUMENTS_COLLECTION, dadosDocumento);
+            } else {
+                const novoDocRef = await addDoc(collection(db, DOCUMENTS_COLLECTION), dadosDocumento);
+                novoDocId = novoDocRef.id;
+            }
             
             // Se é documento de biblioteca, adiciona à biblioteca
             if (bibliotecaIdFromModal) {
                 const biblioteca = bibliotecas.find(b => b.id === bibliotecaIdFromModal);
                 if (biblioteca) {
-                    const novosDocumentos = [...(biblioteca.documentos || []), novoDocRef.id];
-                    await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaIdFromModal), {
-                        documentos: novosDocumentos,
-                        atualizadoEm: timestamp
-                    });
+                    const novosDocumentos = [...(biblioteca.documentos || []), novoDocId];
+                    // Usa firestoreService se disponível
+                    if (firestoreService && firestoreService.update) {
+                        await firestoreService.update(BIBLIOTECAS_COLLECTION, bibliotecaIdFromModal, {
+                            documentos: novosDocumentos,
+                            atualizadoEm: timestamp
+                        });
+                    } else {
+                        await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaIdFromModal), {
+                            documentos: novosDocumentos,
+                            atualizadoEm: timestamp
+                        });
+                    }
                     
                     // Se modal de gerenciamento está aberto, atualiza lista
                     const modalGerenciar = document.getElementById('modal-gerenciar-biblioteca');
@@ -4390,6 +6745,7 @@ const salvarDocumentoOld = async () => {
     }
 };
 
+// Usa firestoreService se disponível, senão usa implementação legada
 const excluirDocumento = async (documentoId) => {
     if (!confirm('Tem certeza que deseja excluir este documento?')) {
         return;
@@ -4397,24 +6753,46 @@ const excluirDocumento = async (documentoId) => {
     
     try {
         // Busca o documento para verificar se está em alguma biblioteca
-        const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
-        const documento = docSnap.exists() ? docSnap.data() : null;
+        let documento = null;
+        if (firestoreService && firestoreService.get) {
+            documento = await firestoreService.get(DOCUMENTS_COLLECTION, documentoId);
+        } else {
+            const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+            documento = docSnap.exists() ? docSnap.data() : null;
+        }
         const bibliotecaId = documento?.bibliotecaId;
         
         // Remove o documento
-        await deleteDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+        if (firestoreService && firestoreService.delete) {
+            await firestoreService.delete(DOCUMENTS_COLLECTION, documentoId);
+        } else {
+            await deleteDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+        }
         
         // Se estava em uma biblioteca, remove da biblioteca também
         if (bibliotecaId) {
             try {
-                const bibliotecaSnap = await getDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId));
-                if (bibliotecaSnap.exists()) {
-                    const biblioteca = bibliotecaSnap.data();
+                let biblioteca = null;
+                if (firestoreService && firestoreService.get) {
+                    biblioteca = await firestoreService.get(BIBLIOTECAS_COLLECTION, bibliotecaId);
+                } else {
+                    const bibliotecaSnap = await getDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId));
+                    biblioteca = bibliotecaSnap.exists() ? bibliotecaSnap.data() : null;
+                }
+                
+                if (biblioteca) {
                     const novosDocumentos = (biblioteca.documentos || []).filter(id => id !== documentoId);
-                    await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId), {
-                        documentos: novosDocumentos,
-                        atualizadoEm: Timestamp.now()
-                    });
+                    if (firestoreService && firestoreService.update) {
+                        await firestoreService.update(BIBLIOTECAS_COLLECTION, bibliotecaId, {
+                            documentos: novosDocumentos,
+                            atualizadoEm: Timestamp.now()
+                        });
+                    } else {
+                        await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId), {
+                            documentos: novosDocumentos,
+                            atualizadoEm: Timestamp.now()
+                        });
+                    }
                     
                     // Atualiza lista se modal de gerenciamento estiver aberto
                     const modalGerenciar = document.getElementById('modal-gerenciar-biblioteca');
@@ -4489,13 +6867,26 @@ const salvarBiblioteca = async () => {
             // Edição
             const biblioteca = bibliotecas.find(b => b.id === bibliotecaEditandoId);
             dadosBiblioteca.documentos = biblioteca?.documentos || [];
-            await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaEditandoId), dadosBiblioteca);
+            // Usa firestoreService se disponível
+            if (firestoreService && firestoreService.update) {
+                await firestoreService.update(BIBLIOTECAS_COLLECTION, bibliotecaEditandoId, dadosBiblioteca);
+            } else {
+                await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaEditandoId), dadosBiblioteca);
+            }
             alert('Biblioteca atualizada com sucesso!');
         } else {
             // Criação
             dadosBiblioteca.documentos = [];
             dadosBiblioteca.criadoEm = timestamp;
-            await addDoc(collection(db, BIBLIOTECAS_COLLECTION), dadosBiblioteca);
+            dadosBiblioteca.ownerId = currentUser.uid;
+            dadosBiblioteca.sharedWith = {};
+            dadosBiblioteca.sharedWithIds = [];
+            // Usa firestoreService se disponível
+            if (firestoreService && firestoreService.add) {
+                await firestoreService.add(BIBLIOTECAS_COLLECTION, dadosBiblioteca);
+            } else {
+                await addDoc(collection(db, BIBLIOTECAS_COLLECTION), dadosBiblioteca);
+            }
             alert('Biblioteca criada com sucesso!');
         }
         
@@ -4517,6 +6908,7 @@ const salvarBiblioteca = async () => {
     }
 };
 
+// Usa firestoreService se disponível, senão usa implementação legada
 const excluirBiblioteca = async (bibliotecaId) => {
     if (!confirm('Tem certeza que deseja excluir esta biblioteca? Todos os documentos vinculados serão removidos.')) {
         return;
@@ -4529,7 +6921,12 @@ const excluirBiblioteca = async (bibliotecaId) => {
         if (biblioteca?.documentos && biblioteca.documentos.length > 0) {
             for (const docId of biblioteca.documentos) {
                 try {
-                    await deleteDoc(doc(db, DOCUMENTS_COLLECTION, docId));
+                    // Usa firestoreService se disponível
+                    if (firestoreService && firestoreService.delete) {
+                        await firestoreService.delete(DOCUMENTS_COLLECTION, docId);
+                    } else {
+                        await deleteDoc(doc(db, DOCUMENTS_COLLECTION, docId));
+                    }
                 } catch (e) {
                     console.error(`Erro ao excluir documento ${docId}:`, e);
                 }
@@ -4537,7 +6934,11 @@ const excluirBiblioteca = async (bibliotecaId) => {
         }
         
         // Remove a biblioteca
-        await deleteDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId));
+        if (firestoreService && firestoreService.delete) {
+            await firestoreService.delete(BIBLIOTECAS_COLLECTION, bibliotecaId);
+        } else {
+            await deleteDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId));
+        }
         alert('Biblioteca excluída com sucesso!');
     } catch (e) {
         console.error('Erro ao excluir biblioteca:', e);
@@ -4840,15 +7241,25 @@ const exportarDocumentoMarkdown = async (documentoId, tituloDocumento) => {
     }
 };
 
+// Usa firestoreService se disponível, senão usa implementação legada
 const exportarDocumentoPDFLegacy = async (documentoId, tituloDocumento) => {
     try {
-        const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
-        if (!docSnap.exists()) {
-            alert('Documento não encontrado.');
-            return;
+        // Usa firestoreService se disponível
+        let documento = null;
+        if (firestoreService && firestoreService.get) {
+            documento = await firestoreService.get(DOCUMENTS_COLLECTION, documentoId);
+            if (!documento) {
+                alert('Documento não encontrado.');
+                return;
+            }
+        } else {
+            const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+            if (!docSnap.exists()) {
+                alert('Documento não encontrado.');
+                return;
+            }
+            documento = docSnap.data();
         }
-        
-        const documento = docSnap.data();
         const md = documento.conteudo || '';
         const html = window.marked ? window.marked.parse(md) : md.replace(/\n/g, '<br/>');
         const title = tituloDocumento || 'Documento';
@@ -4880,13 +7291,25 @@ const removerDocumentoDaBiblioteca = async (documentoId, bibliotecaId) => {
         
         const novosDocumentos = (biblioteca.documentos || []).filter(id => id !== documentoId);
         
-        await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId), {
-            documentos: novosDocumentos,
-            atualizadoEm: Timestamp.now()
-        });
+        // Usa firestoreService se disponível
+        if (firestoreService && firestoreService.update) {
+            await firestoreService.update(BIBLIOTECAS_COLLECTION, bibliotecaId, {
+                documentos: novosDocumentos,
+                atualizadoEm: Timestamp.now()
+            });
+        } else {
+            await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId), {
+                documentos: novosDocumentos,
+                atualizadoEm: Timestamp.now()
+            });
+        }
         
         // Remove o documento do Firestore
-        await deleteDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+        if (firestoreService && firestoreService.delete) {
+            await firestoreService.delete(DOCUMENTS_COLLECTION, documentoId);
+        } else {
+            await deleteDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
+        }
         
         renderizarDocumentosBiblioteca(bibliotecaId);
         alert('Documento removido da biblioteca!');
@@ -4900,1104 +7323,8 @@ const removerDocumentoDaBiblioteca = async (documentoId, bibliotecaId) => {
 // 5. EVENT LISTENERS
 // =================================================================
 
-document.addEventListener('DOMContentLoaded', () => {
-    
-    // 1. INICIALIZAÇÃO: subscribeToSprints será chamado após autenticação em onAuthStateChanged
-    // Não chama aqui para evitar problemas de timing com currentUserProfile
+// BLOCO DOMContentLoaded DUPLICADO REMOVIDO
+// Este bloco estava duplicando todos os event listeners, causando duplicação de sprints
+// Todos os listeners já estão registrados no primeiro bloco DOMContentLoaded (linha ~4526)
 
-    // 2. Evento: Adicionar Sprint → abre modal
-    document.getElementById('btn-adicionar-sprint').addEventListener('click', abrirModalSprint);
-
-    // 3. Evento: Adicionar Tarefa → abre modal
-    document.getElementById('btn-adicionar-tarefa').addEventListener('click', abrirModalTarefa);
-
-    // 4. Evento: Excluir Sprint (Chama a função assíncrona)
-    document.getElementById('btn-excluir-sprint').addEventListener('click', () => excluirSprint(sprintSelecionadaId));
-
-    // 5. Evento: Excluir Tarefa (Chama a função assíncrona)
-    document.getElementById('btn-excluir-tarefa').addEventListener('click', () => excluirTarefa(sprintSelecionadaId, tarefaSelecionadaId));
-    
-    // 6. Evento: Novo Cenário (abre o modal)
-    document.getElementById('btn-novo-cenario').addEventListener('click', () => abrirModalCenario(null));
-    
-    // 7. Evento: Excluir Cenário (no Modal)
-    document.getElementById('btn-excluir-cenario').addEventListener('click', (e) => {
-        excluirCenario(e.currentTarget.dataset.cenarioId);
-    });
-
-    // 8. Evento: Fechar Painel Cenários
-    document.getElementById('btn-fechar-cenarios').addEventListener('click', fecharPainelCenarios);
-
-    // 9. Evento: Carregar Evidência (Simulação de Base64)
-    document.getElementById('cenario-evidencia-file').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            const base64Data = event.target.result;
-            document.getElementById('cenario-evidencia-data').value = base64Data;
-            const previewDiv = document.getElementById('preview-evidencia');
-            const imgEl = document.getElementById('img-evidencia');
-            const videoEl = document.getElementById('video-evidencia');
-            
-            // Verifica se é vídeo ou imagem
-            if (file.type.startsWith('video/')) {
-                imgEl.classList.add('hidden');
-                videoEl.src = base64Data;
-                videoEl.classList.remove('hidden');
-            } else {
-                videoEl.classList.add('hidden');
-                imgEl.src = base64Data;
-                imgEl.classList.remove('hidden');
-            }
-            previewDiv.classList.remove('hidden');
-        };
-        reader.readAsDataURL(file);
-    });
-
-    // 10. Evento: Salvar Cenário (Submissão do Formulário) - Chama a função assíncrona
-    document.getElementById('form-cenario').addEventListener('submit', async (e) => {
-        e.preventDefault();
-
-        const idValue = document.getElementById('cenario-id').value.trim();
-        const dadosCenario = {
-            id: idValue || null, // Normaliza string vazia para null
-            funcionalidade: document.getElementById('cenario-funcionalidade').value.trim(),
-            titulo: document.getElementById('cenario-titulo').value.trim(),
-            passos: document.getElementById('cenario-passos').value.trim(),
-            resultadoEsperado: document.getElementById('cenario-resultado').value.trim(),
-            gherkin: document.getElementById('cenario-gherkin').value.trim(),
-            status: document.getElementById('cenario-status').value,
-            observacao: document.getElementById('cenario-observacao').value.trim(),
-            evidencia: document.getElementById('cenario-evidencia-data').value
-        };
-
-        if (!dadosCenario.funcionalidade || !dadosCenario.titulo) {
-            alert('Os campos Funcionalidade/Componente e Título são obrigatórios.');
-            return;
-        }
-
-        if (sprintSelecionadaId && tarefaSelecionadaId) {
-            try {
-                await salvarCenario(sprintSelecionadaId, tarefaSelecionadaId, dadosCenario);
-                fecharModalCenario();
-            } catch (e) {
-                console.error('Erro ao salvar:', e);
-                alert('Erro ao salvar o cenário. Verifique a console para mais detalhes.');
-            }
-        } else {
-            alert('Erro: Nenhuma Sprint ou Tarefa selecionada.');
-        }
-    });
-    
-    // 11. Evento: Cancelar Modal Cenário
-    document.getElementById('btn-cancelar-cenario').addEventListener('click', fecharModalCenario);
-
-    // =================================================================
-    // EVENTOS DA NOVA VIEW DE CENÁRIO
-    // =================================================================
-    
-    // 12. Evento: Voltar para Cenários (View)
-    document.getElementById('btn-voltar-cenarios').addEventListener('click', () => {
-        fecharViewCenario(); // Pede confirmação se houver mudanças
-    });
-    
-    // 13. Evento: Cancelar Cenário (View)
-    document.getElementById('btn-cancelar-cenario-view').addEventListener('click', () => {
-        fecharViewCenario(); // Pede confirmação se houver mudanças
-    });
-    
-    // 14. Evento: Excluir Cenário (View)
-    document.getElementById('btn-excluir-cenario-view').addEventListener('click', (e) => {
-        const cenarioId = e.currentTarget.dataset.cenarioId;
-        if (cenarioId && confirm('Tem certeza que deseja excluir este cenário?')) {
-            excluirCenario(cenarioId);
-            // Excluiu, fecha sem pedir confirmação de mudanças
-            fecharViewCenario(true);
-        }
-    });
-    
-    // 15. Evento: Upload de Evidência (View)
-    document.getElementById('cenario-evidencia-file-view').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            const base64Data = event.target.result;
-            document.getElementById('cenario-evidencia-data-view').value = base64Data;
-            const previewDiv = document.getElementById('preview-evidencia-view');
-            const imgEl = document.getElementById('img-evidencia-view');
-            const videoEl = document.getElementById('video-evidencia-view');
-            
-            // Verifica se é vídeo ou imagem
-            if (file.type.startsWith('video/')) {
-                imgEl.classList.add('hidden');
-                videoEl.src = base64Data;
-                videoEl.classList.remove('hidden');
-            } else {
-                videoEl.classList.add('hidden');
-                imgEl.src = base64Data;
-                imgEl.classList.remove('hidden');
-            }
-            previewDiv.classList.remove('hidden');
-        };
-        reader.readAsDataURL(file);
-    });
-    
-    // 16. Evento: Remover Evidência (View)
-    document.getElementById('btn-remover-evidencia').addEventListener('click', () => {
-        document.getElementById('cenario-evidencia-data-view').value = '';
-        document.getElementById('cenario-evidencia-file-view').value = '';
-        document.getElementById('preview-evidencia-view').classList.add('hidden');
-        document.getElementById('img-evidencia-view').src = '';
-        document.getElementById('img-evidencia-view').classList.add('hidden');
-        document.getElementById('video-evidencia-view').src = '';
-        document.getElementById('video-evidencia-view').classList.add('hidden');
-    });
-    
-    // 17. Evento: Salvar Cenário (View) - Submissão do Formulário
-    document.getElementById('form-cenario-view').addEventListener('submit', async (e) => {
-        e.preventDefault();
-
-        const idValue = document.getElementById('cenario-id-view').value.trim();
-        const dadosCenario = {
-            id: idValue || null, // Normaliza string vazia para null
-            funcionalidade: document.getElementById('cenario-funcionalidade-view').value.trim(),
-            titulo: document.getElementById('cenario-titulo-view').value.trim(),
-            passos: document.getElementById('cenario-passos-view').value.trim(),
-            resultadoEsperado: document.getElementById('cenario-resultado-view').value.trim(),
-            gherkin: document.getElementById('cenario-gherkin-view').value.trim(),
-            status: document.getElementById('cenario-status-view').value,
-            observacao: document.getElementById('cenario-observacao-view').value.trim(),
-            evidencia: document.getElementById('cenario-evidencia-data-view').value
-        };
-
-        if (!dadosCenario.funcionalidade || !dadosCenario.titulo) {
-            alert('Os campos Funcionalidade/Componente e Título são obrigatórios.');
-            return;
-        }
-
-        if (sprintSelecionadaId && tarefaSelecionadaId) {
-            try {
-                await salvarCenario(sprintSelecionadaId, tarefaSelecionadaId, dadosCenario);
-                // Salva com sucesso, fecha sem pedir confirmação
-                fecharViewCenario(true);
-            } catch (e) {
-                console.error('Erro ao salvar:', e);
-                alert('Erro ao salvar o cenário. Verifique a console para mais detalhes.');
-            }
-        } else {
-            alert('Erro: Nenhuma Sprint ou Tarefa selecionada.');
-        }
-    });
-
-    // 18. Evento: Submit Nova Sprint
-    document.getElementById('form-sprint').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const nome = document.getElementById('sprint-nome').value.trim();
-        if (!nome) return;
-        await adicionarSprint(nome, false);
-        fecharModalSprint();
-    });
-
-    // 13. Evento: Cancelar Nova Sprint
-    document.getElementById('btn-cancelar-sprint').addEventListener('click', fecharModalSprint);
-
-    // 14. Evento: Submit Nova Tarefa
-    document.getElementById('form-tarefa').addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (!sprintSelecionadaId) {
-            alert('Selecione uma Sprint antes de adicionar uma Tarefa.');
-            return;
-        }
-        const titulo = document.getElementById('tarefa-titulo').value.trim();
-        if (!titulo) return;
-        adicionarTarefa(sprintSelecionadaId, titulo);
-        fecharModalTarefa();
-    });
-
-    // 15. Evento: Cancelar Nova Tarefa
-    document.getElementById('btn-cancelar-tarefa').addEventListener('click', fecharModalTarefa);
-
-    
-    // Atalhos de teclado
-    document.addEventListener('keydown', (e) => {
-        const view = document.getElementById('view-editar-documento');
-        if (!view || view.classList.contains('hidden')) return;
-        
-        // Ctrl+S ou Cmd+S - Salvar
-        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-            e.preventDefault();
-            salvarDocumentoView();
-        }
-        
-        // Esc - Voltar
-        if (e.key === 'Escape') {
-            fecharViewDocumento();
-        }
-    });
-
-    // 20. Auth UI
-    document.getElementById('form-login').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = document.getElementById('login-email').value.trim();
-        const pw = document.getElementById('login-password').value;
-        const remember = document.getElementById('login-remember').checked;
-        const btnLogin = document.getElementById('btn-login');
-        const btnSignup = document.getElementById('btn-signup');
-        const errBox = document.getElementById('login-error');
-        errBox.classList.add('hidden');
-        btnLogin.disabled = true; btnSignup.disabled = true;
-        btnLogin.textContent = 'Entrando...';
-        try {
-            await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
-            await signInWithEmailAndPassword(auth, email, pw);
-        } catch (e) {
-            console.error(e);
-            const code = (e && e.code) ? String(e.code) : '';
-            let msg = 'Falha no login. Verifique suas credenciais.';
-            if (code.includes('auth/invalid-email')) msg = 'Email inválido.';
-            else if (code.includes('auth/user-disabled')) msg = 'Usuário desativado.';
-            else if (code.includes('auth/user-not-found')) msg = 'Usuário não encontrado.';
-            else if (code.includes('auth/wrong-password') || code.includes('auth/invalid-credential')) {
-                msg = 'Email ou senha incorretos. Verifique suas credenciais.';
-            }
-            else if (code.includes('auth/too-many-requests')) msg = 'Muitas tentativas. Tente novamente mais tarde.';
-            else if (code.includes('auth/network-request-failed')) msg = 'Falha de rede. Verifique sua conexão.';
-            else if (code.includes('auth/unauthorized-domain')) msg = 'Domínio não autorizado no Firebase (adicione localhost nas configurações).';
-            errBox.textContent = msg;
-            errBox.classList.remove('hidden');
-        }
-        btnLogin.disabled = false; btnSignup.disabled = false;
-        btnLogin.textContent = 'Entrar';
-    });
-    document.getElementById('btn-signup').addEventListener('click', () => {
-        const viewLogin = document.getElementById('view-login');
-        const viewSignup = document.getElementById('view-signup');
-        if (viewLogin) viewLogin.classList.add('hidden');
-        if (viewSignup) viewSignup.classList.remove('hidden');
-        // Pré-preencher email, se já digitado
-        const email = document.getElementById('login-email')?.value?.trim() || '';
-        const signupEmail = document.getElementById('signup-email');
-        if (signupEmail && email) signupEmail.value = email;
-    });
-
-    // ===== Recuperação de Senha =====
-    document.getElementById('btn-forgot').addEventListener('click', () => {
-        const viewLogin = document.getElementById('view-login');
-        const viewForgot = document.getElementById('view-forgot-password');
-        if (viewLogin) viewLogin.classList.add('hidden');
-        if (viewForgot) viewForgot.classList.remove('hidden');
-        // Limpar campo de email ao abrir view
-        const forgotEmail = document.getElementById('forgot-email');
-        if (forgotEmail) forgotEmail.value = '';
-        // Limpar mensagens
-        const errBox = document.getElementById('forgot-error');
-        const okBox = document.getElementById('forgot-success');
-        const emailErr = document.getElementById('forgot-email-error');
-        if (errBox) errBox.classList.add('hidden');
-        if (okBox) okBox.classList.add('hidden');
-        if (emailErr) emailErr.classList.add('hidden');
-    });
-
-    document.getElementById('btn-forgot-back').addEventListener('click', () => {
-        const viewLogin = document.getElementById('view-login');
-        const viewForgot = document.getElementById('view-forgot-password');
-        if (viewForgot) viewForgot.classList.add('hidden');
-        if (viewLogin) viewLogin.classList.remove('hidden');
-    });
-
-    const formForgotPassword = document.getElementById('form-forgot-password');
-    if (formForgotPassword) formForgotPassword.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = document.getElementById('forgot-email').value.trim();
-        const errBox = document.getElementById('forgot-error');
-        const okBox = document.getElementById('forgot-success');
-        const emailErr = document.getElementById('forgot-email-error');
-        const btn = document.getElementById('btn-forgot-submit');
-        
-        if (errBox) errBox.classList.add('hidden');
-        if (okBox) okBox.classList.add('hidden');
-        if (emailErr) emailErr.classList.add('hidden');
-
-        if (!validarFormatoEmail(email)) {
-            if (emailErr) {
-                emailErr.textContent = 'Email inválido. Por favor, verifique o formato.';
-                emailErr.classList.remove('hidden');
-            }
-            return;
-        }
-
-        if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
-        try {
-            // Firebase valida se o email existe ao tentar enviar
-            await sendPasswordResetEmail(auth, email);
-            if (okBox) {
-                okBox.textContent = 'Um link para redefinição de senha foi enviado para o seu email. Verifique sua caixa de entrada.';
-                okBox.classList.remove('hidden');
-            }
-            // Limpar campo após sucesso
-            const forgotEmailInput = document.getElementById('forgot-email');
-            if (forgotEmailInput) forgotEmailInput.value = '';
-        } catch (error) {
-            console.error('Erro ao enviar email de recuperação:', error);
-            const code = (error && error.code) ? String(error.code) : '';
-            let msg = 'Erro ao enviar email de recuperação. Tente novamente.';
-            if (code.includes('auth/user-not-found')) {
-                msg = 'E-mail não encontrado. Verifique o endereço informado.';
-            } else if (code.includes('auth/invalid-email')) {
-                msg = 'Email inválido.';
-            } else if (code.includes('auth/too-many-requests')) {
-                msg = 'Muitas tentativas. Tente novamente mais tarde.';
-            } else if (code.includes('auth/network-request-failed')) {
-                msg = 'Falha de rede. Verifique sua conexão.';
-            }
-            if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
-        }
-        if (btn) { btn.disabled = false; btn.textContent = 'Enviar link de recuperação'; }
-    });
-
-    // ===== Redefinição de Senha (quando usuário clica no link do email) =====
-    // Verificar se há código de redefinição na URL ao carregar a página
-    (() => {
-        const urlParams = new URLSearchParams(window.location.search);
-        const actionCode = urlParams.get('oobCode');
-        const mode = urlParams.get('mode');
-        
-        if (actionCode && mode === 'resetPassword') {
-            // Mostrar view de redefinição
-            const viewReset = document.getElementById('view-reset-password');
-            const viewLogin = document.getElementById('view-login');
-            const viewSignup = document.getElementById('view-signup');
-            const viewForgot = document.getElementById('view-forgot-password');
-            if (viewReset) viewReset.classList.remove('hidden');
-            if (viewLogin) viewLogin.classList.add('hidden');
-            if (viewSignup) viewSignup.classList.add('hidden');
-            if (viewForgot) viewForgot.classList.add('hidden');
-            
-            // Validar código
-            verifyPasswordResetCode(auth, actionCode).then(() => {
-                // Código válido, usuário pode redefinir senha
-                window.resetPasswordCode = actionCode;
-            }).catch((error) => {
-                console.error('Erro ao verificar código de redefinição:', error);
-                const resetErr = document.getElementById('reset-error');
-                if (resetErr) {
-                    resetErr.textContent = 'Link inválido ou expirado. Solicite um novo link de recuperação.';
-                    resetErr.classList.remove('hidden');
-                }
-            });
-        }
-    })();
-
-    // Função para validar senha na view de redefinição
-    const atualizarRegrasResetSenha = () => {
-        const pw = document.getElementById('reset-password')?.value || '';
-        const confirm = document.getElementById('reset-password-confirm')?.value || '';
-        const ruleLen = document.getElementById('reset-rule-length');
-        const ruleSpec = document.getElementById('reset-rule-special');
-        const ruleNum = document.getElementById('reset-rule-number');
-        const ruleLet = document.getElementById('reset-rule-letter');
-        const confirmHint = document.getElementById('reset-confirm-hint');
-        const btn = document.getElementById('btn-reset-submit');
-
-        const setClass = (el, ok) => {
-            if (!el) return;
-            el.classList.toggle('text-green-600', ok);
-            el.classList.toggle('text-gray-600', !ok);
-        };
-        setClass(ruleLen, pw.length >= 8);
-        setClass(ruleSpec, /[^A-Za-z0-9]/.test(pw));
-        setClass(ruleNum, /\d/.test(pw));
-        setClass(ruleLet, /[A-Za-z]/.test(pw));
-
-        const senhasIguais = confirm.length > 0 && pw === confirm;
-        if (confirmHint) {
-            const mostrar = confirm.length > 0 && pw !== confirm;
-            confirmHint.textContent = mostrar ? 'As senhas não conferem.' : '';
-            confirmHint.classList.toggle('hidden', !mostrar);
-        }
-        const ok = atendeRequisitos(pw) && senhasIguais;
-        if (btn) btn.disabled = !ok;
-    };
-
-    const resetPw = document.getElementById('reset-password');
-    const resetPwC = document.getElementById('reset-password-confirm');
-    if (resetPw) resetPw.addEventListener('input', atualizarRegrasResetSenha);
-    if (resetPwC) resetPwC.addEventListener('input', atualizarRegrasResetSenha);
-
-    document.getElementById('btn-reset-back').addEventListener('click', () => {
-        const viewReset = document.getElementById('view-reset-password');
-        const viewLogin = document.getElementById('view-login');
-        if (viewReset) viewReset.classList.add('hidden');
-        if (viewLogin) viewLogin.classList.remove('hidden');
-        // Limpar URL
-        window.history.replaceState({}, document.title, window.location.pathname);
-        window.resetPasswordCode = null;
-    });
-
-    const formResetPassword = document.getElementById('form-reset-password');
-    if (formResetPassword) formResetPassword.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const urlParamsSubmit = new URLSearchParams(window.location.search);
-        const code = window.resetPasswordCode || urlParamsSubmit.get('oobCode');
-        const pw = document.getElementById('reset-password').value;
-        const confirm = document.getElementById('reset-password-confirm').value;
-        const errBox = document.getElementById('reset-error');
-        const okBox = document.getElementById('reset-success');
-        const btn = document.getElementById('btn-reset-submit');
-
-        if (errBox) errBox.classList.add('hidden');
-        if (okBox) okBox.classList.add('hidden');
-
-        if (!code) {
-            if (errBox) {
-                errBox.textContent = 'Código de redefinição não encontrado. Solicite um novo link.';
-                errBox.classList.remove('hidden');
-            }
-            return;
-        }
-
-        if (pw !== confirm) {
-            if (errBox) {
-                errBox.textContent = 'As senhas não conferem.';
-                errBox.classList.remove('hidden');
-            }
-            return;
-        }
-
-        if (!atendeRequisitos(pw)) {
-            if (errBox) {
-                errBox.textContent = 'A senha não atende aos requisitos.';
-                errBox.classList.remove('hidden');
-            }
-            return;
-        }
-
-        if (btn) { btn.disabled = true; btn.textContent = 'Redefinindo...'; }
-        try {
-            await confirmPasswordReset(auth, code, pw);
-            if (okBox) {
-                okBox.textContent = 'Senha redefinida com sucesso! Redirecionando para login...';
-                okBox.classList.remove('hidden');
-            }
-            // Limpar URL e redirecionar após 2 segundos
-            setTimeout(() => {
-                window.history.replaceState({}, document.title, window.location.pathname);
-                const viewReset = document.getElementById('view-reset-password');
-                const viewLogin = document.getElementById('view-login');
-                if (viewReset) viewReset.classList.add('hidden');
-                if (viewLogin) viewLogin.classList.remove('hidden');
-                window.resetPasswordCode = null;
-            }, 2000);
-        } catch (error) {
-            console.error('Erro ao redefinir senha:', error);
-            const codeErr = (error && error.code) ? String(error.code) : '';
-            let msg = 'Erro ao redefinir senha. Tente novamente.';
-            if (codeErr.includes('auth/expired-action-code')) {
-                msg = 'Link expirado. Solicite um novo link de recuperação.';
-            } else if (codeErr.includes('auth/invalid-action-code')) {
-                msg = 'Link inválido. Solicite um novo link de recuperação.';
-            } else if (codeErr.includes('auth/weak-password')) {
-                msg = 'A senha não atende aos requisitos mínimos.';
-            }
-            if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
-        }
-        if (btn) { btn.disabled = false; btn.textContent = 'Redefinir senha'; }
-    });
-
-    // ===== Signup view: validação e submissão =====
-    const validarFormatoEmail = (email) => {
-        if (!email || email.trim() === '') return false;
-        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return regex.test(email.trim());
-    };
-
-    const atendeRequisitos = (s) => {
-        if (!s) return false;
-        const hasMin = s.length >= 8;
-        const hasLetter = /[A-Za-z]/.test(s);
-        const hasNumber = /\d/.test(s);
-        const hasSpecial = /[^A-Za-z0-9]/.test(s);
-        return hasMin && hasLetter && hasNumber && hasSpecial;
-    };
-
-    const atualizarRegrasSenha = () => {
-        const email = document.getElementById('signup-email')?.value?.trim() || '';
-        const pw = document.getElementById('signup-password')?.value || '';
-        const confirmInput = document.getElementById('signup-password-confirm');
-        const confirm = confirmInput?.value || '';
-        const emailError = document.getElementById('signup-email-error');
-        const emailInput = document.getElementById('signup-email');
-        const ruleLen = document.getElementById('rule-length');
-        const ruleSpec = document.getElementById('rule-special');
-        const ruleNum = document.getElementById('rule-number');
-        const ruleLet = document.getElementById('rule-letter');
-        const confirmHint = document.getElementById('signup-confirm-hint');
-        
-        // Validação de formato de email
-        const emailValido = email === '' || validarFormatoEmail(email);
-        if (emailInput) {
-            const invalido = email.length > 0 && !emailValido;
-            emailInput.setAttribute('aria-invalid', invalido ? 'true' : 'false');
-            emailInput.classList.toggle('border-red-500', invalido);
-        }
-        if (emailError) {
-            const mostrar = email.length > 0 && !emailValido;
-            emailError.textContent = mostrar ? 'Email inválido. Por favor, verifique o formato.' : '';
-            emailError.classList.toggle('hidden', !mostrar);
-        }
-
-        const setClass = (el, ok) => {
-            if (!el) return;
-            el.classList.toggle('text-green-600', ok);
-            el.classList.toggle('text-gray-600', !ok);
-        };
-        setClass(ruleLen, pw.length >= 8);
-        setClass(ruleSpec, /[^A-Za-z0-9]/.test(pw));
-        setClass(ruleNum, /\d/.test(pw));
-        setClass(ruleLet, /[A-Za-z]/.test(pw));
-
-        const btnCreate = document.getElementById('btn-signup-create');
-        const senhasIguais = confirm.length > 0 && pw === confirm;
-        if (confirmInput) {
-            const invalida = confirm.length > 0 && !senhasIguais;
-            confirmInput.setAttribute('aria-invalid', invalida ? 'true' : 'false');
-            confirmInput.classList.toggle('border-red-500', invalida);
-        }
-        if (confirmHint) {
-            const mostrar = confirm.length > 0 && pw !== confirm;
-            confirmHint.textContent = mostrar ? 'As senhas não conferem.' : '';
-            confirmHint.classList.toggle('hidden', !mostrar);
-        }
-        // Botão só habilita se email válido, senha atende requisitos e senhas conferem
-        const ok = emailValido && email.length > 0 && atendeRequisitos(pw) && senhasIguais;
-        if (btnCreate) btnCreate.disabled = !ok;
-    };
-
-    // Função auxiliar para limpar mensagens de erro e sucesso
-    const limparMensagensErro = () => {
-        const errBox = document.getElementById('signup-error');
-        const okBox = document.getElementById('signup-success');
-        if (errBox) errBox.classList.add('hidden');
-        if (okBox) okBox.classList.add('hidden');
-    };
-
-    // Limpar mensagens de erro quando usuário começar a digitar em qualquer campo
-    const signupEmail = document.getElementById('signup-email');
-    const signupPw = document.getElementById('signup-password');
-    const signupPwC = document.getElementById('signup-password-confirm');
-    
-    if (signupEmail) signupEmail.addEventListener('input', () => {
-        limparMensagensErro();
-        atualizarRegrasSenha();
-    });
-    if (signupPw) signupPw.addEventListener('input', () => {
-        limparMensagensErro();
-        atualizarRegrasSenha();
-    });
-    if (signupPwC) signupPwC.addEventListener('input', () => {
-        limparMensagensErro();
-        atualizarRegrasSenha();
-    });
-
-    const btnGoLogin = document.getElementById('btn-go-login');
-    if (btnGoLogin) btnGoLogin.addEventListener('click', () => {
-        const viewLogin = document.getElementById('view-login');
-        const viewSignup = document.getElementById('view-signup');
-        if (viewSignup) viewSignup.classList.add('hidden');
-        if (viewLogin) viewLogin.classList.remove('hidden');
-        const errBox = document.getElementById('signup-error');
-        const okBox = document.getElementById('signup-success');
-        if (errBox) errBox.classList.add('hidden');
-        if (okBox) okBox.classList.add('hidden');
-    });
-
-    const formSignup = document.getElementById('form-signup');
-    if (formSignup) formSignup.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = document.getElementById('signup-email').value.trim();
-        const pw = document.getElementById('signup-password').value;
-        const confirm = document.getElementById('signup-password-confirm').value;
-        const errBox = document.getElementById('signup-error');
-        const okBox = document.getElementById('signup-success');
-        const btn = document.getElementById('btn-signup-create');
-        if (errBox) errBox.classList.add('hidden');
-        if (okBox) okBox.classList.add('hidden');
-
-        if (pw !== confirm) {
-            if (errBox) { errBox.textContent = 'As senhas não conferem.'; errBox.classList.remove('hidden'); }
-            return;
-        }
-        if (!atendeRequisitos(pw)) {
-            if (errBox) { errBox.textContent = 'A senha não atende aos requisitos.'; errBox.classList.remove('hidden'); }
-            return;
-        }
-        if (!validarFormatoEmail(email)) {
-            if (errBox) { errBox.textContent = 'Email inválido. Por favor, verifique o formato.'; errBox.classList.remove('hidden'); }
-            return;
-        }
-        if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
-        // Verificar se email já existe antes de criar conta
-        try {
-            const methods = await fetchSignInMethodsForEmail(auth, email);
-            if (methods && methods.length > 0) {
-                if (errBox) {
-                    errBox.textContent = 'Este email já está cadastrado. Faça login para acessar sua conta.';
-                    errBox.classList.remove('hidden');
-                }
-                if (btn) { btn.disabled = false; btn.textContent = 'Criar conta'; }
-                return;
-            }
-        } catch (checkErr) {
-            // Se houver erro ao verificar, não criar conta (pode ser erro de rede ou email já existe)
-            console.warn('Erro ao verificar email existente:', checkErr);
-            if (errBox) {
-                errBox.textContent = 'Não foi possível verificar o email. Tente novamente ou faça login se já possui conta.';
-                errBox.classList.remove('hidden');
-            }
-            if (btn) { btn.disabled = false; btn.textContent = 'Criar conta'; }
-            return;
-        }
-        if (btn) { btn.disabled = true; btn.textContent = 'Criando...'; }
-        try {
-            const cred = await createUserWithEmailAndPassword(auth, email, pw);
-            await ensureUserProfile(cred.user);
-            // Fazer signOut imediatamente após criação para garantir autenticação explícita
-            await signOut(auth);
-            if (okBox) { okBox.textContent = 'Conta criada com sucesso! Faça login para continuar.'; okBox.classList.remove('hidden'); }
-            // Limpar formulário de signup
-            const formSignup = document.getElementById('form-signup');
-            if (formSignup) formSignup.reset();
-            // Redirecionar para tela de login após breve delay
-            setTimeout(() => {
-                const viewSignup = document.getElementById('view-signup');
-                const viewLogin = document.getElementById('view-login');
-                if (viewSignup) viewSignup.classList.add('hidden');
-                if (viewLogin) viewLogin.classList.remove('hidden');
-                // Pré-preencher email no login
-                const loginEmail = document.getElementById('login-email');
-                if (loginEmail) loginEmail.value = email;
-                // Limpar mensagens de sucesso/erro
-                if (okBox) okBox.classList.add('hidden');
-                if (errBox) errBox.classList.add('hidden');
-            }, 1500);
-        } catch (e) {
-            console.error(e);
-            const code = (e && e.code) ? String(e.code) : '';
-            let msg = 'Falha ao criar conta.';
-            if (code.includes('auth/invalid-email')) msg = 'Email inválido.';
-            else if (code.includes('auth/email-already-in-use')) {
-                msg = 'Este email já está cadastrado. Faça login para acessar sua conta.';
-            } else if (code.includes('auth/weak-password')) msg = 'A senha deve atender: mínimo 8, 1 letra, 1 número e 1 caractere especial.';
-            else if (code.includes('auth/operation-not-allowed')) msg = 'Operação não permitida para criação de conta.';
-            else if (code.includes('auth/network-request-failed')) msg = 'Falha de rede. Verifique sua conexão.';
-            if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
-            if (btn) { btn.disabled = false; btn.textContent = 'Criar conta'; }
-        }
-        if (btn) { btn.disabled = false; btn.textContent = 'Criar conta'; }
-    });
-    document.getElementById('btn-google').addEventListener('click', async () => {
-        const errBox = document.getElementById('login-error');
-        if (errBox) errBox.classList.add('hidden');
-        try {
-            const provider = new GoogleAuthProvider();
-            const cred = await signInWithPopup(auth, provider);
-            await ensureUserProfile(cred.user);
-        } catch (e) {
-            console.error(e);
-            const code = (e && e.code) ? String(e.code) : '';
-            // Trata caso de email já existir com outro provedor
-            if (code.includes('auth/account-exists-with-different-credential')) {
-                const email = e && e.customData && e.customData.email ? e.customData.email : '';
-                const pendingCred = GoogleAuthProvider.credentialFromError ? GoogleAuthProvider.credentialFromError(e) : null;
-                try {
-                    if (!email) throw new Error('Email não disponível para resolver conflito de credenciais.');
-                    const methods = await fetchSignInMethodsForEmail(auth, email);
-                    if (methods && methods.includes('password')) {
-                        // Opção 1: orientar login por senha
-                        const desejaVincular = window.confirm('Já existe uma conta com este email usando senha.\nVocê deseja vincular sua conta Google a essa conta agora?');
-                        if (!desejaVincular) {
-                            if (errBox) {
-                                errBox.textContent = 'Faça login com email e senha para acessar. Você poderá vincular o Google depois nas configurações.';
-                                errBox.classList.remove('hidden');
-                            }
-                            return;
-                        }
-                        // Solicita a senha atual para autenticar e então vincular a credencial Google pendente
-                        const pw = window.prompt('Para vincular, digite sua senha atual:');
-                        if (!pw) {
-                            if (errBox) {
-                                errBox.textContent = 'Vinculação cancelada. Faça login com email e senha para continuar.';
-                                errBox.classList.remove('hidden');
-                            }
-                            return;
-                        }
-                        await signInWithEmailAndPassword(auth, email, pw);
-                        if (pendingCred) {
-                            await linkWithCredential(auth.currentUser, pendingCred);
-                        }
-                        if (errBox) errBox.classList.add('hidden');
-                        // Perfil garantido após linking
-                        if (auth.currentUser) await ensureUserProfile(auth.currentUser);
-                        return;
-                    } else {
-                        // Outro provedor: orientar usuário
-                        if (errBox) {
-                            errBox.textContent = 'Este email já está vinculado a outro provedor. Faça login com o provedor original e vincule o Google nas configurações.';
-                            errBox.classList.remove('hidden');
-                        }
-                        return;
-                    }
-                } catch (resolveErr) {
-                    console.error('Erro ao resolver conta existente:', resolveErr);
-                    if (errBox) {
-                        errBox.textContent = 'Não foi possível vincular sua conta Google. Faça login com email e senha e tente vincular nas configurações.';
-                        errBox.classList.remove('hidden');
-                    }
-                    return;
-                }
-            }
-            if (errBox) {
-                errBox.textContent = 'Falha no login com Google.';
-                errBox.classList.remove('hidden');
-            }
-        }
-    });
-    document.getElementById('btn-logout').addEventListener('click', async () => {
-        try { await signOut(auth); } catch (e) { console.error(e); }
-    });
-
-    // Função auxiliar para mostrar mensagem de erro/sucesso
-    const mostrarMensagemSettings = (mensagem, tipo = 'error') => {
-        const msgDiv = document.getElementById('settings-message');
-        msgDiv.className = tipo === 'error' 
-            ? 'mb-4 p-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200'
-            : 'mb-4 p-3 rounded-lg text-sm bg-green-50 text-green-700 border border-green-200';
-        msgDiv.textContent = mensagem;
-        msgDiv.classList.remove('hidden');
-        
-        // Scroll para o topo do modal
-        msgDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    };
-
-    const ocultarMensagemSettings = () => {
-        document.getElementById('settings-message').classList.add('hidden');
-    };
-
-    // Função auxiliar para mostrar/ocultar erros de campo
-    const mostrarErroCampo = (campoId, mensagem) => {
-        const errorEl = document.getElementById(`${campoId}-error`);
-        const campoEl = document.getElementById(campoId);
-        if (errorEl && campoEl) {
-            errorEl.textContent = mensagem;
-            errorEl.classList.remove('hidden');
-            campoEl.classList.add('border-red-500');
-        }
-    };
-
-    const limparErroCampo = (campoId) => {
-        const errorEl = document.getElementById(`${campoId}-error`);
-        const campoEl = document.getElementById(campoId);
-        if (errorEl) errorEl.classList.add('hidden');
-        if (campoEl) campoEl.classList.remove('border-red-500');
-    };
-
-    const limparTodosErros = () => {
-        ['settings-novo-email', 'settings-confirmar-email', 'settings-senha-email', 
-         'settings-senha-atual', 'settings-nova-senha', 'settings-confirmar-senha'].forEach(limparErroCampo);
-    };
-
-    // Função para preencher campos do modal de configurações
-    const preencherConfiguracoes = () => {
-        if (!currentUser) return;
-        
-        // Preencher email atual
-        const emailAtualInput = document.getElementById('settings-email-atual');
-        if (emailAtualInput && currentUser.email) {
-            emailAtualInput.value = currentUser.email;
-        }
-        
-        // Preencher Time ID
-        const teamIdInput = document.getElementById('settings-team-id');
-        if (teamIdInput && currentUserProfile && currentUserProfile.teamId) {
-            teamIdInput.value = currentUserProfile.teamId;
-        } else if (teamIdInput) {
-            teamIdInput.value = '';
-        }
-    };
-
-    // 21. Settings modal
-    document.getElementById('btn-open-settings').addEventListener('click', () => {
-        if (!currentUserProfile) { alert('Faça login.'); return; }
-        preencherConfiguracoes();
-        limparTodosErros();
-        ocultarMensagemSettings();
-        // Limpar campos de email e senha
-        document.getElementById('settings-novo-email').value = '';
-        document.getElementById('settings-confirmar-email').value = '';
-        document.getElementById('settings-senha-email').value = '';
-        document.getElementById('settings-senha-atual').value = '';
-        document.getElementById('settings-nova-senha').value = '';
-        document.getElementById('settings-confirmar-senha').value = '';
-        document.getElementById('modal-settings').classList.remove('hidden');
-    });
-
-    document.getElementById('btn-cancelar-settings').addEventListener('click', () => {
-        document.getElementById('modal-settings').classList.add('hidden');
-        limparTodosErros();
-        ocultarMensagemSettings();
-    });
-
-    document.getElementById('btn-salvar-settings').addEventListener('click', async () => {
-        if (!currentUser) return;
-        
-        const btnSalvar = document.getElementById('btn-salvar-settings');
-        const loadingText = document.getElementById('settings-loading-text');
-        const loadingSpinner = document.getElementById('settings-loading-spinner');
-        
-        // Desabilita botão e mostra loading
-        btnSalvar.disabled = true;
-        loadingText.classList.add('hidden');
-        loadingSpinner.classList.remove('hidden');
-        
-        limparTodosErros();
-        ocultarMensagemSettings();
-        
-        try {
-            let alteracoesRealizadas = false;
-            let erros = [];
-            
-            // Obter valores dos campos
-            const novoEmail = document.getElementById('settings-novo-email').value.trim();
-            const confirmacaoEmail = document.getElementById('settings-confirmar-email').value.trim();
-            const senhaEmail = document.getElementById('settings-senha-email').value;
-            const senhaAtual = document.getElementById('settings-senha-atual').value;
-            const novaSenha = document.getElementById('settings-nova-senha').value;
-            const confirmacaoSenha = document.getElementById('settings-confirmar-senha').value;
-            const teamId = document.getElementById('settings-team-id').value.trim() || null;
-            
-            // Verificar se há alteração de email
-            if (novoEmail || confirmacaoEmail || senhaEmail) {
-                if (!novoEmail) {
-                    mostrarErroCampo('settings-novo-email', 'Novo email é obrigatório');
-                    erros.push('Novo email é obrigatório');
-                } else if (!validarEmail(novoEmail)) {
-                    mostrarErroCampo('settings-novo-email', 'Email inválido');
-                    erros.push('Email inválido');
-                }
-                
-                if (!confirmacaoEmail) {
-                    mostrarErroCampo('settings-confirmar-email', 'Confirmação de email é obrigatória');
-                    erros.push('Confirmação de email é obrigatória');
-                } else if (!validarConfirmacaoEmail(novoEmail, confirmacaoEmail)) {
-                    mostrarErroCampo('settings-confirmar-email', 'Os emails não coincidem');
-                    erros.push('Os emails não coincidem');
-                }
-                
-                if (!senhaEmail) {
-                    mostrarErroCampo('settings-senha-email', 'Senha atual é obrigatória para alterar email');
-                    erros.push('Senha atual é obrigatória para alterar email');
-                }
-                
-                if (erros.length === 0 && novoEmail && confirmacaoEmail && senhaEmail) {
-                    try {
-                        await alterarEmail(novoEmail, confirmacaoEmail, senhaEmail);
-                        alteracoesRealizadas = true;
-                        // Limpar campos de email
-                        document.getElementById('settings-novo-email').value = '';
-                        document.getElementById('settings-confirmar-email').value = '';
-                        document.getElementById('settings-senha-email').value = '';
-                        // Atualizar email atual exibido
-                        preencherConfiguracoes();
-                    } catch (e) {
-                        console.error('Erro ao alterar email:', e);
-                        if (e.code === 'auth/email-already-in-use') {
-                            mostrarErroCampo('settings-novo-email', 'Este email já está em uso');
-                            erros.push('Este email já está em uso');
-                        } else if (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
-                            mostrarErroCampo('settings-senha-email', 'Senha atual incorreta');
-                            erros.push('Senha atual incorreta');
-                        } else {
-                            mostrarErroCampo('settings-novo-email', e.message || 'Erro ao alterar email');
-                            erros.push(e.message || 'Erro ao alterar email');
-                        }
-                    }
-                }
-            }
-            
-            // Verificar se há alteração de senha
-            if (novaSenha || confirmacaoSenha || senhaAtual) {
-                if (!senhaAtual) {
-                    mostrarErroCampo('settings-senha-atual', 'Senha atual é obrigatória');
-                    erros.push('Senha atual é obrigatória');
-                }
-                
-                if (!novaSenha) {
-                    mostrarErroCampo('settings-nova-senha', 'Nova senha é obrigatória');
-                    erros.push('Nova senha é obrigatória');
-                } else if (!validarSenha(novaSenha)) {
-                    mostrarErroCampo('settings-nova-senha', 'A senha deve ter pelo menos 6 caracteres');
-                    erros.push('A senha deve ter pelo menos 6 caracteres');
-                }
-                
-                if (!confirmacaoSenha) {
-                    mostrarErroCampo('settings-confirmar-senha', 'Confirmação de senha é obrigatória');
-                    erros.push('Confirmação de senha é obrigatória');
-                } else if (!validarConfirmacaoSenha(novaSenha, confirmacaoSenha)) {
-                    mostrarErroCampo('settings-confirmar-senha', 'As senhas não coincidem');
-                    erros.push('As senhas não coincidem');
-                }
-                
-                if (erros.length === 0 && novaSenha && confirmacaoSenha && senhaAtual) {
-                    try {
-                        await alterarSenha(novaSenha, confirmacaoSenha, senhaAtual);
-                        alteracoesRealizadas = true;
-                        // Limpar campos de senha
-                        document.getElementById('settings-senha-atual').value = '';
-                        document.getElementById('settings-nova-senha').value = '';
-                        document.getElementById('settings-confirmar-senha').value = '';
-                    } catch (e) {
-                        console.error('Erro ao alterar senha:', e);
-                        if (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
-                            mostrarErroCampo('settings-senha-atual', 'Senha atual incorreta');
-                            erros.push('Senha atual incorreta');
-                        } else if (e.code === 'auth/weak-password') {
-                            mostrarErroCampo('settings-nova-senha', 'A senha é muito fraca');
-                            erros.push('A senha é muito fraca');
-                        } else {
-                            mostrarErroCampo('settings-nova-senha', e.message || 'Erro ao alterar senha');
-                            erros.push(e.message || 'Erro ao alterar senha');
-                        }
-                    }
-                }
-            }
-            
-            // Atualizar Time ID (se alterado)
-            if (currentUserProfile && currentUserProfile.teamId !== teamId) {
-                try {
-                    await setDoc(doc(db, USERS_COLLECTION, currentUser.uid), {
-                        ...currentUserProfile,
-                        teamId
-                    }, { merge: true });
-                    await loadCurrentUserProfile();
-                    alteracoesRealizadas = true;
-                    // Reaplica filtro
-                    renderizarUI();
-                    if (!document.getElementById('view-dashboard').classList.contains('hidden')) {
-                        renderizarDashboard();
-                    }
-                } catch (e) {
-                    console.error('Erro ao atualizar Time ID:', e);
-                    erros.push('Erro ao atualizar Time ID');
-                }
-            }
-            
-            // Feedback final
-            if (erros.length > 0) {
-                mostrarMensagemSettings(erros.join('. '), 'error');
-            } else if (alteracoesRealizadas) {
-                mostrarMensagemSettings('Configurações salvas com sucesso!', 'success');
-                setTimeout(() => {
-                    document.getElementById('modal-settings').classList.add('hidden');
-                    limparTodosErros();
-                    ocultarMensagemSettings();
-                }, 2000);
-            } else {
-                mostrarMensagemSettings('Nenhuma alteração foi feita.', 'error');
-            }
-            
-        } catch (e) {
-            console.error('Erro ao salvar configurações:', e);
-            mostrarMensagemSettings('Erro inesperado ao salvar configurações.', 'error');
-        } finally {
-            // Reabilita botão e esconde loading
-            btnSalvar.disabled = false;
-            loadingText.classList.remove('hidden');
-            loadingSpinner.classList.add('hidden');
-        }
-    });
-
-    // 22. Toggle mostrar senha (login)
-    document.getElementById('btn-toggle-password').addEventListener('click', () => {
-        const input = document.getElementById('login-password');
-        const isPwd = input.type === 'password';
-        input.type = isPwd ? 'text' : 'password';
-        document.getElementById('btn-toggle-password').textContent = isPwd ? 'Ocultar' : 'Mostrar';
-    });
-    
-    // 23. Toggle mostrar senhas nas configurações
-    document.getElementById('btn-toggle-senha-email').addEventListener('click', () => {
-        const input = document.getElementById('settings-senha-email');
-        const btn = document.getElementById('btn-toggle-senha-email');
-        const isPwd = input.type === 'password';
-        input.type = isPwd ? 'text' : 'password';
-        btn.textContent = isPwd ? 'Ocultar' : 'Mostrar';
-    });
-    
-    document.getElementById('btn-toggle-senha-atual').addEventListener('click', () => {
-        const input = document.getElementById('settings-senha-atual');
-        const btn = document.getElementById('btn-toggle-senha-atual');
-        const isPwd = input.type === 'password';
-        input.type = isPwd ? 'text' : 'password';
-        btn.textContent = isPwd ? 'Ocultar' : 'Mostrar';
-    });
-    
-    document.getElementById('btn-toggle-nova-senha').addEventListener('click', () => {
-        const input = document.getElementById('settings-nova-senha');
-        const btn = document.getElementById('btn-toggle-nova-senha');
-        const isPwd = input.type === 'password';
-        input.type = isPwd ? 'text' : 'password';
-        btn.textContent = isPwd ? 'Ocultar' : 'Mostrar';
-    });
-    
-    document.getElementById('btn-toggle-confirmar-senha').addEventListener('click', () => {
-        const input = document.getElementById('settings-confirmar-senha');
-        const btn = document.getElementById('btn-toggle-confirmar-senha');
-        const isPwd = input.type === 'password';
-        input.type = isPwd ? 'text' : 'password';
-        btn.textContent = isPwd ? 'Ocultar' : 'Mostrar';
-    });
-    
-    // 24. Validação em tempo real nos campos de configurações
-    document.getElementById('settings-novo-email').addEventListener('blur', () => {
-        const valor = document.getElementById('settings-novo-email').value.trim();
-        if (valor && !validarEmail(valor)) {
-            mostrarErroCampo('settings-novo-email', 'Email inválido');
-        } else {
-            limparErroCampo('settings-novo-email');
-        }
-    });
-    
-    document.getElementById('settings-confirmar-email').addEventListener('blur', () => {
-        const novoEmail = document.getElementById('settings-novo-email').value.trim();
-        const confirmacao = document.getElementById('settings-confirmar-email').value.trim();
-        if (confirmacao && !validarConfirmacaoEmail(novoEmail, confirmacao)) {
-            mostrarErroCampo('settings-confirmar-email', 'Os emails não coincidem');
-        } else {
-            limparErroCampo('settings-confirmar-email');
-        }
-    });
-    
-    document.getElementById('settings-nova-senha').addEventListener('blur', () => {
-        const valor = document.getElementById('settings-nova-senha').value;
-        if (valor && !validarSenha(valor)) {
-            mostrarErroCampo('settings-nova-senha', 'A senha deve ter pelo menos 6 caracteres');
-        } else {
-            limparErroCampo('settings-nova-senha');
-        }
-    });
-    
-    document.getElementById('settings-confirmar-senha').addEventListener('blur', () => {
-        const novaSenha = document.getElementById('settings-nova-senha').value;
-        const confirmacao = document.getElementById('settings-confirmar-senha').value;
-        if (confirmacao && !validarConfirmacaoSenha(novaSenha, confirmacao)) {
-            mostrarErroCampo('settings-confirmar-senha', 'As senhas não coincidem');
-        } else {
-            limparErroCampo('settings-confirmar-senha');
-        }
-    });
-    
-});
+// Código duplicado removido - todos os event listeners já estão no primeiro bloco DOMContentLoaded
