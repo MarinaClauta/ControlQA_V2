@@ -4711,9 +4711,9 @@ onAuthStateChanged(auth, async (user) => {
     // 2. O usuário mudou (novo login)
     // 3. Está em uma tela de autenticação
     if (!authInitialized || userIdChanged || isAuthView) {
-        // Sempre redireciona para dashboard após login bem-sucedido
+        // Sempre redireciona para app após login bem-sucedido
         if (isAuthView || !authInitialized || userIdChanged) {
-            mostrarView('dashboard');
+            mostrarView('app');
         }
         authInitialized = true;
     }
