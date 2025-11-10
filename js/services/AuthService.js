@@ -1,6 +1,5 @@
 import {
     auth,
-    db,
     onAuthStateChanged,
     onIdTokenChanged,
     signInWithEmailAndPassword,
@@ -22,9 +21,7 @@ import {
     verifyPasswordResetCode
 } from '../config/firebase.js';
 import { USERS_COLLECTION } from '../config/constants.js';
-import { doc, getDoc, setDoc, updateDoc, query, collection, where, getDocs } from '../config/firebase.js';
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from '../utils/validators.js';
-import { enableNetwork } from '../config/firebase.js';
 
 /**
  * Serviço para operações de autenticação e gerenciamento de usuários
@@ -153,26 +150,26 @@ export class AuthService {
     }
     
     /**
-     * Cria uma nova conta
+     * Cria uma nova conta - DESABILITADO
+     * Apenas login permitido para usuários já cadastrados manualmente no Firebase
      * @param {string} email - Email do usuário
      * @param {string} password - Senha do usuário
      * @returns {Promise<User>} Usuário criado
+     * @throws {Error} Sempre lança erro - criação de conta desabilitada
      */
     async signUp(email, password) {
-        try {
-            if (!validarEmail(email)) {
-                throw new Error('Email inválido');
-            }
-            if (!validarSenha(password)) {
-                throw new Error('Senha deve ter pelo menos 6 caracteres');
-            }
-            
-            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-            return userCredential.user;
-        } catch (error) {
-            console.error('Erro ao criar conta:', error);
-            throw this.handleAuthError(error);
-        }
+        throw new Error('Criação de conta desabilitada. Apenas login permitido para usuários já cadastrados manualmente no Firebase.');
+    }
+    
+    /**
+     * Alias para signUp - DESABILITADO
+     * @param {string} email - Email do usuário
+     * @param {string} password - Senha do usuário
+     * @returns {Promise<User>} Usuário criado
+     * @throws {Error} Sempre lança erro - criação de conta desabilitada
+     */
+    async register(email, password) {
+        return this.signUp(email, password);
     }
     
     /**
@@ -188,7 +185,7 @@ export class AuthService {
     }
     
     /**
-     * Garante que o perfil do usuário existe no Firestore com retry
+     * Garante que o perfil do usuário existe no Realtime Database com retry
      * @param {User} user - Usuário do Firebase Auth
      */
     async ensureUserProfile(user) {
@@ -197,13 +194,12 @@ export class AuthService {
         
         for (let attempt = 0; attempt < maxRetries; attempt++) {
             try {
-                const ref = doc(db, USERS_COLLECTION, user.uid);
-                const snap = await getDoc(ref);
+                const userProfile = await this.firestoreService.get(USERS_COLLECTION, user.uid);
                 
-                if (!snap.exists()) {
+                if (!userProfile) {
                     // Normaliza email para lowercase para garantir consistência na busca
                     const normalizedEmail = user.email ? user.email.trim().toLowerCase() : '';
-                    await setDoc(ref, {
+                    await this.firestoreService.set(USERS_COLLECTION, user.uid, {
                         uid: user.uid,
                         displayName: user.displayName || '',
                         email: normalizedEmail,
@@ -212,10 +208,9 @@ export class AuthService {
                     });
                 } else {
                     // Se o perfil já existe, atualiza o email para lowercase se necessário
-                    const currentData = snap.data();
-                    if (currentData.email && currentData.email !== currentData.email.toLowerCase()) {
-                        const normalizedEmail = currentData.email.trim().toLowerCase();
-                        await updateDoc(ref, {
+                    if (userProfile.email && userProfile.email !== userProfile.email.toLowerCase()) {
+                        const normalizedEmail = userProfile.email.trim().toLowerCase();
+                        await this.firestoreService.update(USERS_COLLECTION, user.uid, {
                             email: normalizedEmail
                         });
                     }
@@ -227,21 +222,19 @@ export class AuthService {
                 lastError = error;
                 
                 // Não tenta novamente para erros de permissão
-                if (error.code === 'permission-denied') {
+                if (error.code === 'PERMISSION_DENIED' || error.message?.includes('permission-denied')) {
                     console.error('Erro ao criar/atualizar perfil: Permissão negada');
                     throw error;
                 }
                 
                 // Para erros de rede, tenta novamente
-                if (error.code === 'unavailable' ||
-                    error.code === 'deadline-exceeded' ||
+                if (error.code === 'UNAVAILABLE' ||
+                    error.code === 'NETWORK_ERROR' ||
                     error.message?.includes('network') ||
                     error.message?.includes('timeout')) {
                     
                     if (attempt < maxRetries - 1) {
                         const delay = 1000 * Math.pow(2, attempt);
-                        // Log apenas em modo debug (comentado para produção)
-                        // console.warn(`Tentativa de criar perfil ${attempt + 1}/${maxRetries} falhou. Tentando novamente em ${delay}ms...`);
                         await new Promise(resolve => setTimeout(resolve, delay));
                         continue;
                     }
@@ -252,14 +245,11 @@ export class AuthService {
             }
         }
         
-        // Se chegou aqui, todas as tentativas falharam
-        // Log apenas em modo debug (comentado para produção)
-        // console.error('Erro ao criar/atualizar perfil após múltiplas tentativas:', lastError);
         throw lastError;
     }
     
     /**
-     * Carrega o perfil do usuário atual do Firestore com retry
+     * Carrega o perfil do usuário atual do Realtime Database com retry
      */
     async loadCurrentUserProfile() {
         const user = this.appState.currentUser;
@@ -273,46 +263,37 @@ export class AuthService {
         
         for (let attempt = 0; attempt < maxRetries; attempt++) {
             try {
-                const ref = doc(db, USERS_COLLECTION, user.uid);
-                const snap = await getDoc(ref);
-                const profile = snap.exists() ? snap.data() : null;
+                const profile = await this.firestoreService.get(USERS_COLLECTION, user.uid);
                 this.appState.update({ currentUserProfile: profile });
                 return; // Sucesso
             } catch (error) {
                 lastError = error;
                 
                 // Não tenta novamente para erros de permissão ou não encontrado
-                if (error.code === 'permission-denied' || error.code === 'not-found') {
+                if (error.code === 'PERMISSION_DENIED' || error.message?.includes('not found')) {
                     this.appState.update({ currentUserProfile: null });
                     return;
                 }
                 
                 // Para erros de rede, tenta novamente
-                if (error.code === 'unavailable' ||
-                    error.code === 'deadline-exceeded' ||
+                if (error.code === 'UNAVAILABLE' ||
+                    error.code === 'NETWORK_ERROR' ||
                     error.message?.includes('network') ||
                     error.message?.includes('timeout')) {
                     
                     if (attempt < maxRetries - 1) {
                         const delay = 1000 * Math.pow(2, attempt);
-                        // Log apenas em modo debug (comentado para produção)
-                        // console.warn(`Tentativa de carregar perfil ${attempt + 1}/${maxRetries} falhou. Tentando novamente em ${delay}ms...`);
                         await new Promise(resolve => setTimeout(resolve, delay));
                         continue;
                     }
                 }
                 
                 // Se não for erro de rede ou se esgotou as tentativas, define perfil como null
-                // Log apenas em modo debug (comentado para produção)
-                // console.warn('Não foi possível carregar perfil do usuário:', error);
                 this.appState.update({ currentUserProfile: null });
                 return;
             }
         }
         
-        // Se chegou aqui, todas as tentativas falharam
-        // Log apenas em modo debug (comentado para produção)
-        // console.warn('Erro ao carregar perfil após múltiplas tentativas:', lastError);
         this.appState.update({ currentUserProfile: null });
     }
     
@@ -327,62 +308,51 @@ export class AuthService {
         }
         
         const normalizedEmail = email.trim().toLowerCase();
-        // Busca usuário com email normalizado
         
-        // 1. Busca no Firestore com email normalizado
-        let q = query(collection(db, USERS_COLLECTION), where('email', '==', normalizedEmail));
-        let snapshot = await getDocs(q);
+        // 1. Busca no Realtime Database com email normalizado
+        const users = await this.firestoreService.getAll(USERS_COLLECTION, [
+            { field: 'email', operator: '==', value: normalizedEmail }
+        ]);
         
-        if (!snapshot.empty) {
-            const userDoc = snapshot.docs[0];
-            const userData = userDoc.data();
-            // Usuário encontrado no Firestore
+        if (users.length > 0) {
+            const userData = users[0];
             return {
-                uid: userData.uid || userDoc.id,
+                uid: userData.uid || userData.id,
                 email: userData.email,
                 displayName: userData.displayName || ''
             };
         }
         
         // 2. Fallback: busca com email original (não normalizado) para migração
-        // Não encontrado com email normalizado, tentando email original
-        q = query(collection(db, USERS_COLLECTION), where('email', '==', email.trim()));
-        snapshot = await getDocs(q);
+        const usersOriginal = await this.firestoreService.getAll(USERS_COLLECTION, [
+            { field: 'email', operator: '==', value: email.trim() }
+        ]);
         
-        if (!snapshot.empty) {
-            const userDoc = snapshot.docs[0];
-            const userData = userDoc.data();
-            // Usuário encontrado com email original, normalizando
-            
-            // Normaliza o email no Firestore
+        if (usersOriginal.length > 0) {
+            const userData = usersOriginal[0];
+            // Normaliza o email no Realtime Database
             const normalizedEmailValue = userData.email.trim().toLowerCase();
-            await updateDoc(doc(db, USERS_COLLECTION, userDoc.id), {
+            await this.firestoreService.update(USERS_COLLECTION, userData.id, {
                 email: normalizedEmailValue
             });
             
             return {
-                uid: userData.uid || userDoc.id,
+                uid: userData.uid || userData.id,
                 email: normalizedEmailValue,
                 displayName: userData.displayName || ''
             };
         }
         
-        // 3. Verifica se o email existe no Firebase Auth (mas não no Firestore)
-        // Não encontrado no Firestore, verificando Firebase Auth
+        // 3. Verifica se o email existe no Firebase Auth (mas não no Realtime Database)
         try {
             const signInMethods = await fetchSignInMethodsForEmail(auth, normalizedEmail);
             if (signInMethods && signInMethods.length > 0) {
-                // Email existe no Auth mas não no Firestore
-                // Email encontrado no Firebase Auth mas não no Firestore
                 throw new Error('Este email está cadastrado no sistema, mas o perfil ainda não foi criado. Peça para o usuário fazer login pelo menos uma vez para criar o perfil automaticamente.');
             }
         } catch (authError) {
-            // Se o erro já é nossa mensagem customizada, re-lança
             if (authError.message.includes('cadastrado no sistema')) {
                 throw authError;
             }
-            // Se for outro erro do Auth, continua para o erro final
-            // Erro ao verificar Firebase Auth (não crítico)
         }
         
         // 4. Email não encontrado em lugar nenhum
@@ -589,14 +559,8 @@ export class AuthService {
             if (inactivityTime < KEEP_ALIVE_THRESHOLD) {
                 try {
                     await this.appState.currentUser.getIdToken(true);
-                    await enableNetwork(db);
                 } catch (e) {
                     console.error('Erro no keep-alive:', e);
-                    try {
-                        await enableNetwork(db);
-                    } catch (reconnectError) {
-                        console.error('Erro ao reconectar:', reconnectError);
-                    }
                 }
             }
         }, 1 * 60 * 1000); // Verifica a cada 1 minuto

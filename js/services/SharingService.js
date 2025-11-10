@@ -90,7 +90,14 @@ export class SharingService {
                 throw new Error('Apenas o proprietário pode atualizar permissões');
             }
             
-            const sharedWith = sprint.sharedWith || {};
+            // Garante que sharedWith seja um objeto válido
+            let sharedWith = sprint.sharedWith;
+            if (!sharedWith || typeof sharedWith !== 'object' || Array.isArray(sharedWith)) {
+                sharedWith = {};
+            } else {
+                sharedWith = { ...sharedWith };
+            }
+            
             if (!sharedWith[userId]) {
                 throw new Error('Usuário não está compartilhado neste recurso');
             }
@@ -207,22 +214,42 @@ export class SharingService {
                 throw new Error('Apenas o proprietário pode transferir a propriedade');
             }
             
-            const sharedWith = { ...(sprint.sharedWith || {}) };
-            let sharedWithIds = [...(sprint.sharedWithIds || [])];
+            // Garante que sharedWith e sharedWithIds sejam objetos/arrays válidos
+            let sharedWith = sprint.sharedWith;
+            if (!sharedWith || typeof sharedWith !== 'object' || Array.isArray(sharedWith)) {
+                sharedWith = {};
+            } else {
+                sharedWith = { ...sharedWith };
+            }
+            
+            let sharedWithIds = sprint.sharedWithIds;
+            // Garante que sharedWithIds seja um array válido
+            if (!Array.isArray(sharedWithIds)) {
+                // Se for objeto (do Realtime Database), converte para array
+                if (sharedWithIds && typeof sharedWithIds === 'object') {
+                    sharedWithIds = Object.keys(sharedWithIds).map(key => sharedWithIds[key]);
+                } else {
+                    sharedWithIds = [];
+                }
+            } else {
+                sharedWithIds = [...sharedWithIds];
+            }
             
             // Remove o antigo owner do sharedWith se estiver lá
             delete sharedWith[currentOwnerId];
-            sharedWithIds = sharedWithIds.filter(uid => uid !== currentOwnerId);
+            sharedWithIds = sharedWithIds.filter(uid => uid !== currentOwnerId && uid !== null && uid !== undefined);
             
             // Adiciona o antigo owner como editor
             sharedWith[currentOwnerId] = 'editor';
-            sharedWithIds.push(currentOwnerId);
+            if (!sharedWithIds.includes(currentOwnerId)) {
+                sharedWithIds.push(currentOwnerId);
+            }
             
             // Transfere propriedade
             await this.firestore.update(SPRINT_COLLECTION, recursoId, {
                 ownerId: novoOwnerId,
                 sharedWith: sharedWith,
-                sharedWithIds: sharedWithIds,
+                sharedWithIds: sharedWithIds.length > 0 ? sharedWithIds : [],
                 updatedAt: new Date().toISOString(),
                 updatedBy: currentOwnerId
             });

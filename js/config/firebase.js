@@ -1,15 +1,62 @@
-// Configuração do Firebase
-export const firebaseConfig = {
-    apiKey: "AIzaSyB565n7VYwyQfOOePqH4Hc02VE5u8NhHZg",
-    authDomain: "controlqa-b59fb.firebaseapp.com",
-    projectId: "controlqa-b59fb",
-    storageBucket: "controlqa-b59fb.firebasestorage.app",
-    messagingSenderId: "700814975009",
-    appId: "1:700814975009:web:cba2363018515e0c8d8360",
-    measurementId: "G-131TRD08BY"
+/**
+ * Configuração e inicialização do Firebase
+ * 
+ * Este módulo detecta automaticamente o ambiente (staging ou produção)
+ * e inicializa o Firebase com as credenciais apropriadas.
+ * 
+ * Lógica de detecção de ambiente:
+ * - localhost ou 127.0.0.1 → STAGING
+ * - Qualquer outro domínio → PRODUÇÃO
+ * 
+ * Override manual:
+ * - localStorage.setItem('firebase_env', 'staging') ou 'prod'
+ * - Para remover override: localStorage.removeItem('firebase_env')
+ */
+
+// Importa configurações de ambos os ambientes
+import { firebaseConfig as stagingConfig } from './firebase.config.staging.js';
+import { firebaseConfig as prodConfig } from './firebase.config.prod.js';
+
+/**
+ * Detecta o ambiente atual
+ * @returns {'staging' | 'prod'} Ambiente detectado
+ */
+const detectarAmbiente = () => {
+    // Verifica se há override manual no localStorage
+    const override = localStorage.getItem('firebase_env');
+    if (override === 'staging' || override === 'prod') {
+        console.log(`🔥 Firebase: Usando ambiente ${override.toUpperCase()} (override manual)`);
+        return override;
+    }
+    
+    // Detecta automaticamente baseado no hostname
+    const hostname = window.location.hostname;
+    const isLocalhost = hostname === 'localhost' || 
+                       hostname === '127.0.0.1' || 
+                       hostname === '0.0.0.0' ||
+                       hostname === '';
+    
+    const ambiente = isLocalhost ? 'staging' : 'prod';
+    console.log(`🔥 Firebase: Ambiente detectado automaticamente: ${ambiente.toUpperCase()} (${hostname})`);
+    
+    return ambiente;
 };
 
-// Importa os módulos do Firebase
+// Seleciona a configuração baseada no ambiente
+const ambiente = detectarAmbiente();
+const firebaseConfig = ambiente === 'staging' ? stagingConfig : prodConfig;
+
+// Valida se a configuração de produção foi preenchida
+if (ambiente === 'prod' && firebaseConfig.apiKey === 'SUA_API_KEY_AQUI') {
+    console.error('⚠️ ATENÇÃO: Configuração de PRODUÇÃO não foi preenchida!');
+    console.error('Edite o arquivo js/config/firebase.config.prod.js com as credenciais corretas.');
+    throw new Error('Configuração de Firebase de produção não encontrada. Verifique firebase.config.prod.js');
+}
+
+// Exporta o ambiente atual para uso em outros módulos (opcional)
+export const currentEnvironment = ambiente;
+
+// Importa os módulos do Firebase (SDK Modular v9+)
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
     getFirestore, 
@@ -18,11 +65,21 @@ import {
 import {
     getAuth
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+    getStorage
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+import {
+    getDatabase
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 // Inicializa o Firebase
 export const app = initializeApp(firebaseConfig);
+
+// Exporta os serviços do Firebase
 export const db = getFirestore(app);
 export const auth = getAuth(app);
+export const storage = getStorage(app);
+export const realtimeDb = getDatabase(app);
 
 // Habilita persistência offline do Firestore
 (async () => {
@@ -61,6 +118,13 @@ export const auth = getAuth(app);
              (args[0].includes('popup.ts') || args[0].includes('Cross-Origin')))) {
             return;
         }
+        // Suprime erros de extensões do navegador (back/forward cache)
+        if (message.includes('runtime.lastError') || 
+            message.includes('extension port') ||
+            message.includes('message channel is closed') ||
+            message.includes('back/forward cache')) {
+            return;
+        }
         originalError.apply(console, args);
     };
     
@@ -95,13 +159,26 @@ export const auth = getAuth(app);
             e.stopPropagation();
             return true;
         }
+        
+        // Suprime erros de extensões do navegador (back/forward cache)
+        if (message.includes('runtime.lastError') || 
+            message.includes('extension port') ||
+            message.includes('message channel is closed') ||
+            message.includes('back/forward cache')) {
+            e.preventDefault();
+            e.stopPropagation();
+            return true;
+        }
     }, true);
     
     // Intercepta promessas rejeitadas relacionadas ao Firebase OAuth
     window.addEventListener('unhandledrejection', function(e) {
         const message = e.reason?.message || String(e.reason || '');
         if (message.includes('Cross-Origin-Opener-Policy') || 
-            message.includes('window.closed')) {
+            message.includes('window.closed') ||
+            message.includes('runtime.lastError') ||
+            message.includes('extension port') ||
+            message.includes('message channel is closed')) {
             e.preventDefault();
             return true;
         }
@@ -211,3 +288,42 @@ export {
     confirmPasswordReset,
     verifyPasswordResetCode
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// Re-exporta funções do Storage que serão usadas em outros módulos
+export {
+    ref,
+    uploadBytes,
+    uploadBytesResumable,
+    getDownloadURL,
+    deleteObject,
+    listAll,
+    getMetadata,
+    updateMetadata
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+// Re-exporta funções do Realtime Database que serão usadas em outros módulos
+export {
+    ref as databaseRef,
+    set,
+    update,
+    remove,
+    push,
+    onValue,
+    onChildAdded,
+    onChildChanged,
+    onChildRemoved,
+    off,
+    get,
+    query as databaseQuery,
+    orderByChild,
+    orderByKey,
+    orderByValue,
+    limitToFirst,
+    limitToLast,
+    startAt,
+    endAt,
+    equalTo,
+    serverTimestamp,
+    increment,
+    runTransaction
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";

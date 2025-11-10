@@ -49,7 +49,14 @@ export class SprintService {
      * @returns {Promise<void>}
      */
     async excluirSprint(sprintId, userId) {
-        const sprint = this.appState.getSprint(sprintId);
+        // Tenta buscar do appState primeiro (mais rápido)
+        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
+        
+        // Se não encontrou no appState, busca diretamente do banco
+        if (!sprint) {
+            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        }
+        
         if (!sprint) {
             throw new Error('Sprint não encontrada');
         }
@@ -70,11 +77,13 @@ export class SprintService {
         try {
             await this.firestore.createLog('sprint_excluida', {
                 sprintId: sprintId,
-                sprintNome: sprint.nome,
+                sprintNome: sprint.nome || 'Sprint desconhecida',
                 usuarioId: userId,
                 dados: {
-                    totalTarefas: sprint.tarefas ? sprint.tarefas.length : 0,
-                    totalCenarios: sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios ? t.cenarios.length : 0), 0) : 0
+                    totalTarefas: sprint.tarefas ? (Array.isArray(sprint.tarefas) ? sprint.tarefas.length : 0) : 0,
+                    totalCenarios: sprint.tarefas && Array.isArray(sprint.tarefas) 
+                        ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios && Array.isArray(t.cenarios) ? t.cenarios.length : 0), 0) 
+                        : 0
                 }
             });
         } catch (logError) {
@@ -83,7 +92,7 @@ export class SprintService {
         }
         
         // Limpa seleção
-        if (this.appState.selectedSprintId === sprintId) {
+        if (this.appState && this.appState.selectedSprintId === sprintId) {
             this.appState.selectSprint(null);
         }
     }
@@ -140,7 +149,13 @@ export class SprintService {
      * @returns {Promise<void>}
      */
     async atualizarTarefas(sprintId, tarefas) {
-        const sprint = this.appState.getSprint(sprintId);
+        // Verifica se a sprint existe (busca do appState ou do banco)
+        // Não precisa buscar a sprint completa, apenas verificar se existe
+        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
+        if (!sprint) {
+            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        }
+        
         if (!sprint) {
             throw new Error('Sprint não encontrada');
         }
@@ -157,7 +172,12 @@ export class SprintService {
      * @returns {Promise<void>}
      */
     async adicionarTarefa(sprintId, titulo) {
-        const sprint = this.appState.getSprint(sprintId);
+        // Tenta buscar do appState primeiro, senão busca do banco
+        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
+        if (!sprint) {
+            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        }
+        
         if (!sprint) {
             throw new Error('Sprint não encontrada');
         }
@@ -182,7 +202,12 @@ export class SprintService {
      * @returns {Promise<void>}
      */
     async excluirTarefa(sprintId, tarefaId) {
-        const sprint = this.appState.getSprint(sprintId);
+        // Tenta buscar do appState primeiro, senão busca do banco
+        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
+        if (!sprint) {
+            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        }
+        
         if (!sprint) {
             throw new Error('Sprint não encontrada');
         }
@@ -199,7 +224,12 @@ export class SprintService {
      * @returns {Promise<void>}
      */
     async adicionarCenario(sprintId, tarefaId, cenarioData) {
-        const sprint = this.appState.getSprint(sprintId);
+        // Tenta buscar do appState primeiro, senão busca do banco
+        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
+        if (!sprint) {
+            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        }
+        
         if (!sprint) {
             throw new Error('Sprint não encontrada');
         }
@@ -246,7 +276,12 @@ export class SprintService {
      * @returns {Promise<void>}
      */
     async atualizarCenario(sprintId, tarefaId, cenarioId, cenarioData, currentUserId = null) {
-        const sprint = this.appState.getSprint(sprintId);
+        // Tenta buscar do appState primeiro, senão busca do banco
+        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
+        if (!sprint) {
+            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        }
+        
         if (!sprint) {
             throw new Error('Sprint não encontrada');
         }
@@ -327,7 +362,12 @@ export class SprintService {
      * @returns {Promise<void>}
      */
     async excluirCenario(sprintId, tarefaId, cenarioId) {
-        const sprint = this.appState.getSprint(sprintId);
+        // Tenta buscar do appState primeiro, senão busca do banco
+        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
+        if (!sprint) {
+            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        }
+        
         if (!sprint) {
             throw new Error('Sprint não encontrada');
         }

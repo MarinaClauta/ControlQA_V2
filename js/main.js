@@ -1,12 +1,14 @@
 // Ponto de entrada principal da aplicação
 import { appState } from './state/AppState.js';
-import { initFirestoreService } from './services/FirestoreService.js';
+import { initRealtimeDatabaseService } from './services/RealtimeDatabaseService.js';
 import { initAuthService } from './services/AuthService.js';
 import { initSprintService } from './services/SprintService.js';
 import { initSharingService } from './services/SharingService.js';
 
 // Inicializa serviços
-const firestoreService = initFirestoreService(appState);
+const realtimeDatabaseService = initRealtimeDatabaseService(appState);
+// Mantém compatibilidade: firestoreService aponta para realtimeDatabaseService
+const firestoreService = realtimeDatabaseService;
 const authService = initAuthService(appState, firestoreService, (user) => {
     // Callback quando o usuário muda
     // Log removido para evitar duplicação (o script.js já tem seu próprio listener)
@@ -22,6 +24,7 @@ const sharingService = initSharingService(appState, firestoreService);
 // Exporta instâncias para uso global (compatibilidade com código legado)
 window.appState = appState;
 window.firestoreService = firestoreService;
+window.realtimeDatabaseService = realtimeDatabaseService;
 window.authService = authService;
 window.sprintService = sprintService;
 window.sharingService = sharingService;
