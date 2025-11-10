@@ -292,7 +292,13 @@
         <div id="painel-cenarios" class="fixed lg:static inset-y-16 lg:inset-y-0 right-0 lg:right-auto w-full sm:w-96 bg-white border-l border-gray-200 shadow-2xl p-4 sm:p-6 overflow-y-auto hidden z-30 lg:z-auto transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
             <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-200">
                 <div class="flex-1 min-w-0">
-                    <h3 id="titulo-tarefa-selecionada" class="text-xl font-bold text-gray-800 truncate mb-1">Cenários da Tarefa</h3>
+                    <div class="flex items-center gap-2 mb-1 group">
+                        <h3 id="titulo-tarefa-selecionada" class="text-xl font-bold text-gray-800 truncate cursor-pointer hover:text-indigo-600 transition-colors flex-1 min-w-0">Cenários da Tarefa</h3>
+                        <button id="btn-editar-titulo-tarefa" class="p-1 text-gray-400 hover:text-indigo-600 rounded transition opacity-0 group-hover:opacity-100" title="Editar título da tarefa">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        </button>
+                        <input type="text" id="input-titulo-tarefa-edit" class="hidden text-xl font-bold text-gray-800 border border-indigo-500 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-500 flex-1 min-w-0" />
+                    </div>
                     <p class="text-xs text-gray-500">Gerencie os cenários de teste</p>
                 </div>
                 <div class="flex space-x-2 ml-3">

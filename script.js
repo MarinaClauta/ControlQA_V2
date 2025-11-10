@@ -624,14 +624,12 @@ const restaurarSprint = async (sprintId) => {
 const atualizarTarefasDaSprint = async (sprintId, tarefasAtualizadas) => {
     const sprint = getSprint(sprintId);
     if (!sprint) {
-        alert('Sprint não encontrada.');
-        return;
+        throw new Error('Sprint não encontrada.');
     }
     
     // Verifica se o usuário pode editar a sprint
     if (!podeEditarRecurso(sprint)) {
-        alert('Você não tem permissão para editar esta Sprint.');
-        return;
+        throw new Error('Você não tem permissão para editar esta Sprint.');
     }
     
     // Usa sprintService se disponível
@@ -639,11 +637,11 @@ const atualizarTarefasDaSprint = async (sprintId, tarefasAtualizadas) => {
         try {
             await sprintService.atualizarTarefas(sprintId, tarefasAtualizadas);
             // onSnapshot cuidará da atualização da UI
+            return;
         } catch (e) {
             console.error("Erro ao atualizar Tarefas da Sprint:", e);
-            alert("Não foi possível salvar as alterações. Verifique a console.");
+            throw new Error("Não foi possível salvar as alterações. Verifique a console.");
         }
-        return;
     }
     
     // Fallback para implementação legada
@@ -660,7 +658,7 @@ const atualizarTarefasDaSprint = async (sprintId, tarefasAtualizadas) => {
         }
     } catch (e) {
         console.error("Erro ao atualizar Tarefas da Sprint:", e);
-        alert("Não foi possível salvar as alterações. Verifique a console.");
+        throw new Error("Não foi possível salvar as alterações. Verifique a console.");
     }
 };
 
@@ -698,17 +696,22 @@ const adicionarTarefa = async (sprintId, titulo) => {
     }
     
     // Fallback para implementação legada
-    const novaTarefa = { 
-        id: gerarId('T'), 
-        titulo: titulo.trim(), 
-        cenarios: [],
-        ownerId: currentUser.uid,
-        sharedWith: {},
-        sharedWithIds: []
-    };
+    try {
+        const novaTarefa = { 
+            id: gerarId('T'), 
+            titulo: titulo.trim(), 
+            cenarios: [],
+            ownerId: currentUser.uid,
+            sharedWith: {},
+            sharedWithIds: []
+        };
 
-    const tarefasAtualizadas = [...sprint.tarefas, novaTarefa];
-    await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
+        const tarefasAtualizadas = [...sprint.tarefas, novaTarefa];
+        await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
+    } catch (e) {
+        console.error("Erro ao adicionar Tarefa:", e);
+        alert("Não foi possível adicionar a Tarefa. Verifique a console.");
+    }
 };
 
 /**
@@ -766,6 +769,67 @@ const excluirTarefa = async (sprintId, tarefaId) => {
         // Em caso de erro, força re-renderização para reverter estado otimista
         renderizarTarefas();
         renderizarCenarios();
+    }
+};
+
+/**
+ * @function atualizarTituloTarefa
+ * Atualiza o título de uma Tarefa.
+ * Usa sprintService se disponível, senão usa implementação legada
+ */
+const atualizarTituloTarefa = async (sprintId, tarefaId, novoTitulo) => {
+    // Busca a sprint novamente para garantir que temos a versão mais atualizada
+    const sprint = getSprint(sprintId);
+    if (!sprint) {
+        throw new Error('Sprint não encontrada.');
+    }
+    
+    const tarefa = getTarefa(sprintId, tarefaId);
+    if (!tarefa) {
+        throw new Error('Tarefa não encontrada.');
+    }
+    
+    const tituloTrimmed = novoTitulo.trim();
+    if (!tituloTrimmed) {
+        throw new Error('O título da tarefa não pode estar vazio.');
+    }
+    
+    // Verifica permissões: owner da sprint OU owner da tarefa OU editor da sprint
+    const podeEditar = ehOwnerRecurso(sprint) || 
+                      (tarefa.ownerId === currentUser?.uid) || 
+                      podeEditarRecurso(sprint);
+    
+    if (!podeEditar) {
+        throw new Error('Você não tem permissão para editar esta Tarefa.');
+    }
+    
+    // Cria uma cópia atualizada do array de tarefas
+    const tarefasAtualizadas = sprint.tarefas.map(t => {
+        if (t.id === tarefaId) {
+            // Cria um novo objeto com o título atualizado
+            return { ...t, titulo: tituloTrimmed };
+        }
+        return t;
+    });
+    
+    // Usa sprintService se disponível
+    if (sprintService && sprintService.atualizarTarefas) {
+        try {
+            await sprintService.atualizarTarefas(sprintId, tarefasAtualizadas);
+            // onSnapshot cuidará da atualização da UI
+            return;
+        } catch (e) {
+            console.error("Erro ao atualizar título da Tarefa:", e);
+            throw new Error("Não foi possível atualizar o título da Tarefa. Verifique a console.");
+        }
+    }
+    
+    // Fallback para implementação legada
+    try {
+        await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
+    } catch (e) {
+        console.error("Erro ao atualizar título da Tarefa:", e);
+        throw new Error("Não foi possível atualizar o título da Tarefa. Verifique a console.");
     }
 };
 
@@ -1480,9 +1544,36 @@ const renderizarCenarios = () => {
 
     if (!tarefa || !sprint) return;
 
+    // Atualiza o título da tarefa no painel
+    const tituloTarefaEl = document.getElementById('titulo-tarefa-selecionada');
+    if (tituloTarefaEl) {
+        tituloTarefaEl.textContent = tarefa.titulo;
+    }
+
     // Verifica permissões
     const apenasVisualizador = ehApenasVisualizador(sprint);
     const podeEditar = podeEditarRecurso(sprint);
+    
+    // Habilita/desabilita edição do título baseado em permissões
+    const podeEditarTarefa = ehOwnerRecurso(sprint) || 
+                             (tarefa.ownerId === currentUser?.uid) || 
+                             podeEditar;
+    const btnEditarTitulo = document.getElementById('btn-editar-titulo-tarefa');
+    if (btnEditarTitulo) {
+        if (podeEditarTarefa) {
+            btnEditarTitulo.classList.remove('opacity-0', 'cursor-not-allowed');
+            btnEditarTitulo.disabled = false;
+            if (tituloTarefaEl) {
+                tituloTarefaEl.classList.add('cursor-pointer', 'hover:text-indigo-600');
+            }
+        } else {
+            btnEditarTitulo.classList.add('opacity-0', 'cursor-not-allowed');
+            btnEditarTitulo.disabled = true;
+            if (tituloTarefaEl) {
+                tituloTarefaEl.classList.remove('cursor-pointer', 'hover:text-indigo-600');
+            }
+        }
+    }
 
     // Desabilita botões se for apenas visualizador
     if (apenasVisualizador) {
@@ -5052,32 +5143,57 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 dark: [31, 41, 55]           // Escuro
             };
 
-            // Cabeçalho estilizado
+            // Cabeçalho estilizado alinhado
             doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-            doc.rect(0, 0, pageWidth, 50, 'F');
-            
-            doc.setTextColor(255, 255, 255);
+            doc.rect(0, 0, pageWidth, 55, 'F');
+
+            // Centraliza o título principal no topo
             doc.setFontSize(22);
             doc.setFont(undefined, 'bold');
-            doc.text('Cenários de Teste', margin, 25);
-            
+            doc.setTextColor(255, 255, 255);
+            doc.text('Cenários de Teste', pageWidth / 2, 20, { align: 'center' });
+
+            // Sprint centralizado abaixo do título
             doc.setFontSize(12);
             doc.setFont(undefined, 'normal');
-            doc.text(`Sprint: ${sprint.nome}`, margin, 40);
-            
-            doc.setTextColor(255, 255, 255);
+            doc.text(`Sprint: ${sprint.nome}`, pageWidth / 2, 33, { align: 'center' });
+
+            // Alinhar "Tarefa: ..." ao centro, texto pode quebrar se for muito longo
             doc.setFontSize(10);
-            doc.text(`Tarefa: ${tarefa.titulo}`, pageWidth - margin - 30, 40);
+            doc.setTextColor(255, 255, 255);
+            const tarefaLabel = 'Tarefa: ';
+            const tarefaLabelWidth = doc.getTextWidth(tarefaLabel);
+            const maxTarefaWidth = pageWidth - margin * 2 - tarefaLabelWidth;
+            const tarefaTituloLines = doc.splitTextToSize(tarefa.titulo, maxTarefaWidth);
+
+            // Monta linha única com label + título (primeira linha)
+            let tarefaLines = [];
+            if (tarefaTituloLines.length > 0) {
+                tarefaLines.push(tarefaLabel + tarefaTituloLines[0]);
+                // Demais linhas só com continuação do título
+                for (let i = 1; i < tarefaTituloLines.length && i < 2; i++) {
+                    tarefaLines.push(tarefaTituloLines[i]);
+                }
+            } else {
+                tarefaLines.push(tarefaLabel);
+            }
+
+            // Centraliza as linhas de "Tarefa" abaixo do Sprint
+            let tarefaStartY = 43;
+            for (let i = 0; i < tarefaLines.length; i++) {
+                doc.text(tarefaLines[i], pageWidth / 2, tarefaStartY + i * 5, { align: 'center' });
+            }
             
             // Restaura cor padrão
             doc.setTextColor(0, 0, 0);
             
-            // Linha divisória
+            // Linha divisória (ajustada para acomodar tarefa que pode ter 2 linhas)
+            const linhaDivisoriaY = tarefaTituloLines.length > 1 ? 60 : 55;
             doc.setDrawColor(colors.primaryLight[0], colors.primaryLight[1], colors.primaryLight[2]);
             doc.setLineWidth(1);
-            doc.line(margin, 52, pageWidth - margin, 52);
+            doc.line(margin, linhaDivisoriaY, pageWidth - margin, linhaDivisoriaY);
 
-            yPos = 60;
+            yPos = linhaDivisoriaY + 8;
 
             // Informações da exportação
             doc.setFontSize(9);
@@ -5205,6 +5321,20 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 // Gherkin (com formatação especial)
                 if (c.gherkin) {
                     currentY += 3;
+                    
+                    // Calcula altura do Gherkin antes de renderizar
+                    doc.setFontSize(8); // Usa fonte do Gherkin para cálculo preciso
+                    const gherkinText = doc.splitTextToSize(c.gherkin, contentWidth - 20);
+                    const gherkinHeight = gherkinText.length * 4.5 + 3;
+                    const gherkinTotalHeight = 5 + gherkinHeight + 2; // Label (5) + conteúdo + espaçamento (2)
+                    
+                    // Verifica se o Gherkin cabe na página atual
+                    // Se não couber, adiciona nova página
+                    if (currentY + gherkinTotalHeight > pageHeight - margin) {
+                        doc.addPage();
+                        currentY = 20; // Reposiciona no topo da nova página
+                    }
+                    
                     doc.setFontSize(9);
                     doc.setFont(undefined, 'bold');
                     doc.text('Gherkin:', margin + 8, currentY);
@@ -5212,8 +5342,6 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     currentY += 5;
                     
                     // Fundo para código Gherkin
-                    const gherkinText = doc.splitTextToSize(c.gherkin, contentWidth - 20);
-                    const gherkinHeight = gherkinText.length * 4.5 + 3;
                     doc.setFillColor(248, 250, 252);
                     doc.setDrawColor(226, 232, 240);
                     doc.roundedRect(margin + 10, currentY - 3, contentWidth - 20, gherkinHeight, 1, 1, 'FD');
@@ -5985,6 +6113,104 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 15. Evento: Cancelar Nova Tarefa
     document.getElementById('btn-cancelar-tarefa').addEventListener('click', fecharModalTarefa);
+
+    // 15.7. Evento: Editar Título da Tarefa (Inline)
+    const tituloTarefaEl = document.getElementById('titulo-tarefa-selecionada');
+    const btnEditarTituloTarefa = document.getElementById('btn-editar-titulo-tarefa');
+    const inputTituloTarefaEdit = document.getElementById('input-titulo-tarefa-edit');
+    let tituloTarefaOriginal = '';
+
+    const entrarModoEdicaoTitulo = () => {
+        if (!sprintSelecionadaId || !tarefaSelecionadaId) return;
+        
+        const sprint = getSprint(sprintSelecionadaId);
+        if (!sprint) return;
+        
+        const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+        if (!tarefa) return;
+        
+        // Verifica permissões
+        const podeEditar = ehOwnerRecurso(sprint) || 
+                          (tarefa.ownerId === currentUser?.uid) || 
+                          podeEditarRecurso(sprint);
+        
+        if (!podeEditar) {
+            alert('Você não tem permissão para editar esta Tarefa.');
+            return;
+        }
+        
+        tituloTarefaOriginal = tarefa.titulo;
+        inputTituloTarefaEdit.value = tarefa.titulo;
+        tituloTarefaEl.classList.add('hidden');
+        btnEditarTituloTarefa.classList.add('hidden');
+        inputTituloTarefaEdit.classList.remove('hidden');
+        inputTituloTarefaEdit.focus();
+        inputTituloTarefaEdit.select();
+    };
+
+    const salvarTituloTarefa = async () => {
+        if (!sprintSelecionadaId || !tarefaSelecionadaId) return;
+        
+        const novoTitulo = inputTituloTarefaEdit.value.trim();
+        if (!novoTitulo) {
+            alert('O título da tarefa não pode estar vazio.');
+            inputTituloTarefaEdit.value = tituloTarefaOriginal;
+            cancelarEdicaoTitulo();
+            return;
+        }
+        
+        if (novoTitulo === tituloTarefaOriginal) {
+            cancelarEdicaoTitulo();
+            return;
+        }
+        
+        try {
+            await atualizarTituloTarefa(sprintSelecionadaId, tarefaSelecionadaId, novoTitulo);
+            // Atualiza o breadcrumb imediatamente se a view de cenário estiver aberta
+            const breadcrumbTarefa = document.getElementById('breadcrumb-tarefa');
+            if (breadcrumbTarefa) {
+                breadcrumbTarefa.textContent = novoTitulo;
+            }
+            // onSnapshot atualizará a UI automaticamente
+            cancelarEdicaoTitulo();
+        } catch (e) {
+            console.error('Erro ao salvar título:', e);
+            alert('Erro ao salvar o título. Tente novamente.');
+            inputTituloTarefaEdit.value = tituloTarefaOriginal;
+        }
+    };
+
+    const cancelarEdicaoTitulo = () => {
+        inputTituloTarefaEdit.classList.add('hidden');
+        tituloTarefaEl.classList.remove('hidden');
+        btnEditarTituloTarefa.classList.remove('hidden');
+        inputTituloTarefaEdit.value = '';
+    };
+
+    if (tituloTarefaEl) {
+        tituloTarefaEl.addEventListener('click', entrarModoEdicaoTitulo);
+    }
+    
+    if (btnEditarTituloTarefa) {
+        btnEditarTituloTarefa.addEventListener('click', (e) => {
+            e.stopPropagation();
+            entrarModoEdicaoTitulo();
+        });
+    }
+    
+    if (inputTituloTarefaEdit) {
+        inputTituloTarefaEdit.addEventListener('blur', salvarTituloTarefa);
+        inputTituloTarefaEdit.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                salvarTituloTarefa();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                inputTituloTarefaEdit.value = tituloTarefaOriginal;
+                cancelarEdicaoTitulo();
+            }
+        });
+    }
 
     // 15.5. Evento: Submit Nova Sprint
     const formSprint = document.getElementById('form-sprint');
