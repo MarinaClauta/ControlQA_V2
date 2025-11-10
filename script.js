@@ -907,8 +907,11 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
                 cenariosAtualizados = tarefa.cenarios.map(cenario => {
                     if (cenario.id !== dadosCenario.id) return cenario;
                     const cenarioExistente = cenario;
+                    // Remove evidencia antigo e garante que apenas evidencias seja salvo
+                    const { evidencia, ...dadosSemEvidenciaAntiga } = dadosCenario;
                     return {
-                        ...dadosCenario,
+                        ...dadosSemEvidenciaAntiga,
+                        evidencias: dadosCenario.evidencias || normalizarEvidencias(evidencia || []),
                         ownerId: cenarioExistente.ownerId || currentUser?.uid || null,
                         sharedWith: cenarioExistente.sharedWith || {},
                         sharedWithIds: cenarioExistente.sharedWithIds || []
@@ -919,8 +922,11 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
                     alert("Você precisa estar autenticado para criar um Cenário.");
                     throw new Error('Usuário não autenticado');
                 }
+                // Remove evidencia antigo e garante que apenas evidencias seja salvo
+                const { evidencia, ...dadosSemEvidenciaAntiga } = dadosCenario;
                 const novoCenario = { 
-                    ...dadosCenario, 
+                    ...dadosSemEvidenciaAntiga,
+                    evidencias: dadosCenario.evidencias || normalizarEvidencias(evidencia || []),
                     id: gerarId('CT'),
                     ownerId: currentUser.uid,
                     sharedWith: {},
@@ -4872,6 +4878,17 @@ const fecharModalCenario = () => {
 
 // Função auxiliar para capturar estado atual do formulário
 const getFormState = () => {
+    const evidenciaData = document.getElementById('cenario-evidencia-data-view').value;
+    let evidencias = [];
+    if (evidenciaData) {
+        try {
+            evidencias = JSON.parse(evidenciaData);
+        } catch {
+            // Se não for JSON válido, tenta como string antiga
+            evidencias = normalizarEvidencias(evidenciaData);
+        }
+    }
+    
     return {
         id: document.getElementById('cenario-id-view').value.trim(),
         funcionalidade: document.getElementById('cenario-funcionalidade-view').value.trim(),
@@ -4881,7 +4898,7 @@ const getFormState = () => {
         gherkin: document.getElementById('cenario-gherkin-view').value.trim(),
         status: document.getElementById('cenario-status-view').value,
         observacao: document.getElementById('cenario-observacao-view').value.trim(),
-        evidencia: document.getElementById('cenario-evidencia-data-view').value
+        evidencias: evidencias
     };
 };
 
@@ -4900,8 +4917,80 @@ const hasFormChanges = () => {
         currentState.gherkin !== cenarioFormInitialState.gherkin ||
         currentState.status !== cenarioFormInitialState.status ||
         currentState.observacao !== cenarioFormInitialState.observacao ||
-        currentState.evidencia !== cenarioFormInitialState.evidencia
+        JSON.stringify(currentState.evidencias || []) !== JSON.stringify(cenarioFormInitialState.evidencias || [])
     );
+};
+
+// Variável global para armazenar evidências temporariamente durante edição
+let evidenciasTemporarias = [];
+
+// Função para renderizar lista de evidências (acessível globalmente)
+const renderizarListaEvidencias = () => {
+    const listaEl = document.getElementById('lista-evidencias-view');
+    if (!listaEl) return;
+
+    if (evidenciasTemporarias.length === 0) {
+        listaEl.innerHTML = '';
+        return;
+    }
+
+    listaEl.innerHTML = evidenciasTemporarias.map((evidencia, index) => {
+        if (evidencia.tipo === 'arquivo') {
+            const isVideo = evidencia.tipoArquivo === 'video';
+            return `
+                <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 flex items-center justify-between" data-evidencia-index="${index}">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        ${isVideo ? 
+                            `<video src="${evidencia.dados}" class="w-16 h-16 object-cover rounded" controls></video>` :
+                            `<img src="${evidencia.dados}" alt="${evidencia.nome}" class="w-16 h-16 object-cover rounded">`
+                        }
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(evidencia.nome)}</p>
+                            <p class="text-xs text-gray-500">Arquivo ${isVideo ? 'vídeo' : 'imagem'}</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition" data-index="${index}">
+                        Remover
+                    </button>
+                </div>
+            `;
+        } else {
+            return `
+                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between" data-evidencia-index="${index}">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <svg class="w-8 h-8 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                        </svg>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(evidencia.nome || 'Link de evidência')}</p>
+                            <a href="${escapeHtml(evidencia.dados)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline truncate block">${escapeHtml(evidencia.dados)}</a>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition" data-index="${index}">
+                        Remover
+                    </button>
+                </div>
+            `;
+        }
+    }).join('');
+
+    // Adiciona event listeners para botões de remover
+    listaEl.querySelectorAll('.btn-remover-evidencia').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const index = parseInt(e.target.dataset.index);
+            evidenciasTemporarias.splice(index, 1);
+            renderizarListaEvidencias();
+            atualizarEvidenciasHidden();
+        });
+    });
+};
+
+// Função para atualizar campo hidden com evidências
+const atualizarEvidenciasHidden = () => {
+    const hiddenEl = document.getElementById('cenario-evidencia-data-view');
+    if (hiddenEl) {
+        hiddenEl.value = JSON.stringify(evidenciasTemporarias);
+    }
 };
 
 // Nova função para abrir a view de edição de cenário
@@ -4917,9 +5006,6 @@ const abrirViewCenario = (cenarioId = null) => {
     const view = document.getElementById('view-editar-cenario');
     const form = document.getElementById('form-cenario-view');
     const btnExcluir = document.getElementById('btn-excluir-cenario-view');
-    const previewDiv = document.getElementById('preview-evidencia-view');
-    const imgPreview = document.getElementById('img-evidencia-view');
-    const videoPreview = document.getElementById('video-evidencia-view');
     
     // Atualiza breadcrumb
     const sprint = getSprint(sprintSelecionadaId);
@@ -4935,11 +5021,9 @@ const abrirViewCenario = (cenarioId = null) => {
     form.reset();
     document.getElementById('cenario-id-view').value = '';
     document.getElementById('cenario-gherkin-view').value = '';
-    previewDiv.classList.add('hidden');
-    imgPreview.src = '';
-    imgPreview.classList.add('hidden');
-    videoPreview.src = '';
-    videoPreview.classList.add('hidden');
+    // Limpa evidências
+    evidenciasTemporarias = [];
+    renderizarListaEvidencias();
     
     // Desabilita campos se for apenas visualizador
     const campos = form.querySelectorAll('input, textarea, select, button[type="submit"]');
@@ -4952,16 +5036,7 @@ const abrirViewCenario = (cenarioId = null) => {
         }
     });
     
-    // Desabilita botão de remover evidência se for apenas visualizador
-    const btnRemoverEvidencia = document.getElementById('btn-remover-evidencia');
-    if (btnRemoverEvidencia) {
-        btnRemoverEvidencia.disabled = apenasVisualizador;
-        if (apenasVisualizador) {
-            btnRemoverEvidencia.classList.add('opacity-50', 'cursor-not-allowed');
-        } else {
-            btnRemoverEvidencia.classList.remove('opacity-50', 'cursor-not-allowed');
-        }
-    }
+    // Botão de remover evidência foi removido - agora cada evidência tem seu próprio botão na lista
     
     // Garante que o botão excluir está escondido inicialmente
     if (btnExcluir) {
@@ -4984,20 +5059,11 @@ const abrirViewCenario = (cenarioId = null) => {
         document.getElementById('cenario-status-view').value = cenario.status || 'Pendente';
         document.getElementById('cenario-observacao-view').value = cenario.observacao || '';
         
-        document.getElementById('cenario-evidencia-data-view').value = cenario.evidencia || '';
-        if (cenario.evidencia) {
-            // Detecta se é vídeo (base64 começa com data:video) ou imagem
-            if (cenario.evidencia.startsWith('data:video/')) {
-                imgPreview.classList.add('hidden');
-                videoPreview.src = cenario.evidencia;
-                videoPreview.classList.remove('hidden');
-            } else {
-                videoPreview.classList.add('hidden');
-                imgPreview.src = cenario.evidencia;
-                imgPreview.classList.remove('hidden');
-            }
-            previewDiv.classList.remove('hidden');
-        }
+        // Carrega evidências (novo formato ou compatibilidade com formato antigo)
+        const evidencias = normalizarEvidencias(cenario.evidencias || cenario.evidencia);
+        evidenciasTemporarias = [...evidencias];
+        document.getElementById('cenario-evidencia-data-view').value = JSON.stringify(evidenciasTemporarias);
+        renderizarListaEvidencias();
 
         // Mostra e habilita o botão excluir quando estiver editando (apenas se não for visualizador)
         if (btnExcluir && !apenasVisualizador) {
@@ -5040,6 +5106,11 @@ const fecharViewCenario = (skipConfirmation = false) => {
     if (view) view.classList.add('hidden');
     const fileInput = document.getElementById('cenario-evidencia-file-view');
     if (fileInput) fileInput.value = '';
+    const linkInput = document.getElementById('cenario-evidencia-link-view');
+    if (linkInput) linkInput.value = '';
+    evidenciasTemporarias = [];
+    const listaEvidencias = document.getElementById('lista-evidencias-view');
+    if (listaEvidencias) listaEvidencias.innerHTML = '';
     // Retorna para a view-app e garante que o header está visível
     const app = document.getElementById('view-app');
     if (app) {
@@ -5099,6 +5170,51 @@ function dataURLtoBlob(dataURL) {
         u8arr[n] = bstr.charCodeAt(n);
     }
     return new Blob([u8arr], { type: mime });
+}
+
+// ===============================
+// Funções auxiliares para gerenciar evidências
+// ===============================
+
+/**
+ * Converte evidência antiga (string) para novo formato (array)
+ * @param {string|Array} evidencia - Evidência antiga (string) ou nova (array)
+ * @returns {Array} Array de evidências no formato novo
+ */
+function normalizarEvidencias(evidencia) {
+    if (!evidencia) return [];
+    
+    // Se já é array, retorna como está
+    if (Array.isArray(evidencia)) {
+        return evidencia;
+    }
+    
+    // Se é string (formato antigo), converte para array
+    if (typeof evidencia === 'string' && evidencia.trim() !== '') {
+        const tipoArquivo = evidencia.startsWith('data:video/') ? 'video' : 'imagem';
+        return [{
+            tipo: 'arquivo',
+            dados: evidencia,
+            nome: tipoArquivo === 'video' ? 'evidencia.mp4' : 'evidencia.png',
+            tipoArquivo: tipoArquivo
+        }];
+    }
+    
+    return [];
+}
+
+/**
+ * Valida se uma URL é válida
+ * @param {string} url - URL a ser validada
+ * @returns {boolean}
+ */
+function validarURL(url) {
+    try {
+        const urlObj = new URL(url);
+        return urlObj.protocol === 'http:' || urlObj.protocol === 'https:';
+    } catch {
+        return false;
+    }
 }
 
 // ===============================
@@ -5376,29 +5492,41 @@ const exportarTarefa = async (sprintId, tarefaId) => {
         // 2. Adiciona evidências ao ZIP
         const evidenciasFolder = folder.folder('evidencias');
         tarefa.cenarios.forEach((c, idx) => {
-            if (c.evidencia) {
-                const isVideo = c.evidencia.startsWith('data:video/');
-                const ext = isVideo ? 'mp4' : (c.evidencia.includes('jpeg') || c.evidencia.includes('jpg') ? 'jpg' : 'png');
-                const blob = dataURLtoBlob(c.evidencia);
-                evidenciasFolder.file(`evidencia-${c.id}-${idx + 1}.${ext}`, blob);
-            }
+            const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
+            evidencias.forEach((evidencia, evIdx) => {
+                if (evidencia.tipo === 'arquivo') {
+                    const isVideo = evidencia.tipoArquivo === 'video';
+                    const ext = isVideo ? 'mp4' : (evidencia.nome.includes('jpeg') || evidencia.nome.includes('jpg') ? 'jpg' : 'png');
+                    const blob = dataURLtoBlob(evidencia.dados);
+                    const fileName = evidencia.nome || `evidencia-${c.id}-${idx + 1}-${evIdx + 1}.${ext}`;
+                    evidenciasFolder.file(fileName, blob);
+                } else if (evidencia.tipo === 'link') {
+                    // Cria arquivo de texto com o link
+                    const linkContent = `Link de Evidência\n\nURL: ${evidencia.dados}\nNome: ${evidencia.nome || 'Link'}\nCenário: ${c.id}`;
+                    evidenciasFolder.file(`link-evidencia-${c.id}-${idx + 1}-${evIdx + 1}.txt`, linkContent);
+                }
+            });
         });
 
         // 3. Adiciona JSON com dados completos
         const dadosExport = {
             sprint: { id: sprint.id, nome: sprint.nome },
             tarefa: { id: tarefa.id, titulo: tarefa.titulo },
-            cenarios: tarefa.cenarios.map(c => ({
-                id: c.id,
-                funcionalidade: c.funcionalidade || '',
-                titulo: c.titulo || '',
-                passos: c.passos || '',
-                resultadoEsperado: c.resultadoEsperado || '',
-                gherkin: c.gherkin || '',
-                status: c.status || 'Pendente',
-                observacao: c.observacao || '',
-                temEvidencia: !!c.evidencia
-            })),
+            cenarios: tarefa.cenarios.map(c => {
+                const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
+                return {
+                    id: c.id,
+                    funcionalidade: c.funcionalidade || '',
+                    titulo: c.titulo || '',
+                    passos: c.passos || '',
+                    resultadoEsperado: c.resultadoEsperado || '',
+                    gherkin: c.gherkin || '',
+                    status: c.status || 'Pendente',
+                    observacao: c.observacao || '',
+                    evidencias: evidencias,
+                    temEvidencia: evidencias.length > 0
+                };
+            }),
             exportadoEm: new Date().toISOString(),
             exportadoPor: currentUser ? currentUser.email : 'Desconhecido'
         };
@@ -5934,17 +6062,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const imgEl = document.getElementById('img-evidencia');
             const videoEl = document.getElementById('video-evidencia');
             
-            // Verifica se é vídeo ou imagem
-            if (file.type.startsWith('video/')) {
-                imgEl.classList.add('hidden');
-                videoEl.src = base64Data;
-                videoEl.classList.remove('hidden');
-            } else {
-                videoEl.classList.add('hidden');
-                imgEl.src = base64Data;
-                imgEl.classList.remove('hidden');
+            // Verifica se os elementos existem (formulário antigo)
+            if (previewDiv && imgEl && videoEl) {
+                // Verifica se é vídeo ou imagem
+                if (file.type.startsWith('video/')) {
+                    imgEl.classList.add('hidden');
+                    videoEl.src = base64Data;
+                    videoEl.classList.remove('hidden');
+                } else {
+                    videoEl.classList.add('hidden');
+                    imgEl.src = base64Data;
+                    imgEl.classList.remove('hidden');
+                }
+                previewDiv.classList.remove('hidden');
             }
-            previewDiv.classList.remove('hidden');
         };
         reader.readAsDataURL(file);
     });
@@ -5963,7 +6094,15 @@ document.addEventListener('DOMContentLoaded', () => {
             gherkin: document.getElementById('cenario-gherkin').value.trim(),
             status: document.getElementById('cenario-status').value,
             observacao: document.getElementById('cenario-observacao').value.trim(),
-            evidencia: document.getElementById('cenario-evidencia-data').value
+            evidencias: (() => {
+                const evidenciaData = document.getElementById('cenario-evidencia-data').value;
+                if (!evidenciaData) return [];
+                try {
+                    return JSON.parse(evidenciaData);
+                } catch {
+                    return normalizarEvidencias(evidenciaData);
+                }
+            })()
         };
 
         if (!dadosCenario.funcionalidade || !dadosCenario.titulo) {
@@ -6011,50 +6150,104 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     
-    // 15. Evento: Upload de Evidência (View)
+    // 15. Evento: Upload de Múltiplas Evidências (View)
     document.getElementById('cenario-evidencia-file-view').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
+        const files = Array.from(e.target.files);
+        if (files.length === 0) return;
 
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            const base64Data = event.target.result;
-            document.getElementById('cenario-evidencia-data-view').value = base64Data;
-            const previewDiv = document.getElementById('preview-evidencia-view');
-            const imgEl = document.getElementById('img-evidencia-view');
-            const videoEl = document.getElementById('video-evidencia-view');
-            
-            // Verifica se é vídeo ou imagem
-            if (file.type.startsWith('video/')) {
-                imgEl.classList.add('hidden');
-                videoEl.src = base64Data;
-                videoEl.classList.remove('hidden');
-            } else {
-                videoEl.classList.add('hidden');
-                imgEl.src = base64Data;
-                imgEl.classList.remove('hidden');
+        files.forEach(file => {
+            // Valida tamanho (10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                alert(`O arquivo "${file.name}" excede o tamanho máximo de 10MB.`);
+                return;
             }
-            previewDiv.classList.remove('hidden');
-        };
-        reader.readAsDataURL(file);
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const base64Data = event.target.result;
+                const tipoArquivo = file.type.startsWith('video/') ? 'video' : 'imagem';
+                
+                evidenciasTemporarias.push({
+                    tipo: 'arquivo',
+                    dados: base64Data,
+                    nome: file.name,
+                    tipoArquivo: tipoArquivo
+                });
+                
+                renderizarListaEvidencias();
+                atualizarEvidenciasHidden();
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Limpa o input para permitir selecionar o mesmo arquivo novamente
+        e.target.value = '';
+    });
+
+    // 15.1. Evento: Adicionar Link de Evidência (View)
+    document.getElementById('btn-adicionar-link-evidencia-view').addEventListener('click', () => {
+        const linkInput = document.getElementById('cenario-evidencia-link-view');
+        const url = linkInput.value.trim();
+        
+        if (!url) {
+            alert('Por favor, informe uma URL válida.');
+            return;
+        }
+
+        if (!validarURL(url)) {
+            alert('Por favor, informe uma URL válida (deve começar com http:// ou https://).');
+            return;
+        }
+
+        // Extrai nome do link (domínio ou URL completa se for curta)
+        let nome = url;
+        try {
+            const urlObj = new URL(url);
+            nome = urlObj.hostname.replace('www.', '');
+        } catch {
+            // Se não conseguir parsear, usa a URL completa se for curta
+            if (url.length > 50) {
+                nome = url.substring(0, 47) + '...';
+            }
+        }
+
+        evidenciasTemporarias.push({
+            tipo: 'link',
+            dados: url,
+            nome: nome
+        });
+
+        linkInput.value = '';
+        renderizarListaEvidencias();
+        atualizarEvidenciasHidden();
+    });
+
+    // 15.2. Evento: Enter no campo de link
+    document.getElementById('cenario-evidencia-link-view').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('btn-adicionar-link-evidencia-view').click();
+        }
     });
     
-    // 16. Evento: Remover Evidência (View)
-    document.getElementById('btn-remover-evidencia').addEventListener('click', () => {
-        document.getElementById('cenario-evidencia-data-view').value = '';
-        document.getElementById('cenario-evidencia-file-view').value = '';
-        document.getElementById('preview-evidencia-view').classList.add('hidden');
-        document.getElementById('img-evidencia-view').src = '';
-        document.getElementById('img-evidencia-view').classList.add('hidden');
-        document.getElementById('video-evidencia-view').src = '';
-        document.getElementById('video-evidencia-view').classList.add('hidden');
-    });
+    // 16. Evento: Remover Evidência (View) - REMOVIDO (agora cada evidência tem seu próprio botão na lista)
     
     // 17. Evento: Salvar Cenário (View) - Submissão do Formulário
     document.getElementById('form-cenario-view').addEventListener('submit', async (e) => {
         e.preventDefault();
 
         const idValue = document.getElementById('cenario-id-view').value.trim();
+        const evidenciaData = document.getElementById('cenario-evidencia-data-view').value;
+        let evidencias = [];
+        if (evidenciaData) {
+            try {
+                evidencias = JSON.parse(evidenciaData);
+            } catch {
+                // Se não for JSON válido, tenta como string antiga
+                evidencias = normalizarEvidencias(evidenciaData);
+            }
+        }
+        
         const dadosCenario = {
             id: idValue || null, // Normaliza string vazia para null
             funcionalidade: document.getElementById('cenario-funcionalidade-view').value.trim(),
@@ -6064,7 +6257,7 @@ document.addEventListener('DOMContentLoaded', () => {
             gherkin: document.getElementById('cenario-gherkin-view').value.trim(),
             status: document.getElementById('cenario-status-view').value,
             observacao: document.getElementById('cenario-observacao-view').value.trim(),
-            evidencia: document.getElementById('cenario-evidencia-data-view').value
+            evidencias: evidencias
         };
 
         if (!dadosCenario.funcionalidade || !dadosCenario.titulo) {
