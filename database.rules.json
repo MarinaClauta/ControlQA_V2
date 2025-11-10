@@ -1,0 +1,55 @@
+{
+  "rules": {
+    ".read": "auth != null",
+    ".write": "auth != null",
+    "users": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "$uid === auth.uid || (root.child('users').child(auth.uid).child('roles').exists() && root.child('users').child(auth.uid).child('roles').hasChild('admin'))"
+      }
+    },
+    "sprints": {
+      "$sprintId": {
+        ".read": "auth != null && (data.child('ownerId').val() === auth.uid || (data.child('sharedWithIds').exists() && data.child('sharedWithIds').hasChild(auth.uid)))",
+        ".write": "auth != null && ((!data.exists() && newData.child('ownerId').val() === auth.uid) || (data.exists() && (data.child('ownerId').val() === auth.uid || (data.child('sharedWith').child(auth.uid).val() === 'editor' && data.child('ownerId').val() === auth.uid))))"
+      }
+    },
+    "bibliotecas": {
+      "$bibliotecaId": {
+        ".read": "auth != null && (data.child('ownerId').val() === auth.uid || (data.child('sharedWithIds').exists() && data.child('sharedWithIds').hasChild(auth.uid)))",
+        ".write": "auth != null && ((!data.exists() && newData.child('ownerId').val() === auth.uid) || (data.exists() && (data.child('ownerId').val() === auth.uid || (data.child('sharedWith').child(auth.uid).val() === 'editor' && data.child('ownerId').val() === auth.uid))))"
+      }
+    },
+    "tiptap-documents": {
+      "$documentId": {
+        ".read": "auth != null && (data.child('ownerId').val() === auth.uid || (data.child('sharedWithIds').exists() && data.child('sharedWithIds').hasChild(auth.uid)))",
+        ".write": "auth != null && ((!data.exists() && newData.child('ownerId').val() === auth.uid) || (data.exists() && (data.child('ownerId').val() === auth.uid || (data.child('sharedWith').child(auth.uid).val() === 'editor' && data.child('ownerId').val() === auth.uid))))"
+      }
+    },
+    "tiptap-folders": {
+      "$folderId": {
+        ".read": "auth != null && (data.child('ownerId').val() === auth.uid || (data.child('sharedWithIds').exists() && data.child('sharedWithIds').hasChild(auth.uid)))",
+        ".write": "auth != null && ((!data.exists() && newData.child('ownerId').val() === auth.uid) || (data.exists() && (data.child('ownerId').val() === auth.uid || (data.child('sharedWith').child(auth.uid).val() === 'editor' && data.child('ownerId').val() === auth.uid))))"
+      }
+    },
+    "documents": {
+      "$documentId": {
+        ".read": "auth != null && (data.child('ownerId').val() === auth.uid || (data.child('sharedWithIds').exists() && data.child('sharedWithIds').hasChild(auth.uid)))",
+        ".write": "auth != null && ((!data.exists() && newData.child('ownerId').val() === auth.uid) || (data.exists() && (data.child('ownerId').val() === auth.uid || (data.child('sharedWith').child(auth.uid).val() === 'editor' && data.child('ownerId').val() === auth.uid))))"
+      }
+    },
+    "logs": {
+      "$logId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "teams": {
+      "$teamId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    }
+  }
+}
+
