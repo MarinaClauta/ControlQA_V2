@@ -5,9 +5,10 @@ let lastDateStr = ''; // Para resetar contadores quando mudar o dia
 /**
  * Gera um ID único baseado em prefixo, data e sequencial
  * @param {string} prefixo - Prefixo do ID (ex: 'T' para Tarefa, 'CT' para Cenário)
+ * @param {Array<string>} idsExistentes - Array opcional de IDs existentes para verificar duplicatas
  * @returns {string} ID no formato PREFIXO-YYYYMMDD-XXX
  */
-export const gerarId = (prefixo = 'ID') => {
+export const gerarId = (prefixo = 'ID', idsExistentes = []) => {
     const hoje = new Date();
     const dataStr = hoje.toISOString().slice(0, 10).replace(/-/g, ''); // YYYYMMDD
     const horaMin = hoje.toTimeString().slice(0, 5).replace(':', ''); // HHMM
@@ -18,13 +19,52 @@ export const gerarId = (prefixo = 'ID') => {
         lastDateStr = dataStr;
     }
     
+    // Cria um Set para verificação rápida de IDs existentes
+    const idsExistentesSet = new Set(idsExistentes || []);
+    
+    // Se há IDs existentes, encontra o maior sequencial para continuar a partir dele
+    if (idsExistentesSet.size > 0) {
+        const regex = new RegExp(`^${prefixo}-${dataStr}-(\\d+)$`);
+        let maiorSequencial = 0;
+        
+        idsExistentesSet.forEach(id => {
+            const match = id.match(regex);
+            if (match) {
+                const sequencial = parseInt(match[1], 10);
+                if (sequencial > maiorSequencial) {
+                    maiorSequencial = sequencial;
+                }
+            }
+        });
+        
+        // Inicia o contador a partir do maior sequencial encontrado
+        if (maiorSequencial > 0 && maiorSequencial >= (idCounters[prefixo] || 0)) {
+            idCounters[prefixo] = maiorSequencial;
+        }
+    }
+    
     // Incrementa contador para o prefixo
     if (!idCounters[prefixo]) idCounters[prefixo] = 0;
-    idCounters[prefixo]++;
     
-    // Formato: PREFIXO-YYYYMMDD-XXX (onde XXX é sequencial do dia)
-    const sequencial = String(idCounters[prefixo]).padStart(3, '0');
-    return `${prefixo}-${dataStr}-${sequencial}`;
+    // Gera ID e verifica se já existe, incrementando até encontrar um único
+    let tentativas = 0;
+    let novoId;
+    do {
+        idCounters[prefixo]++;
+        const sequencial = String(idCounters[prefixo]).padStart(3, '0');
+        novoId = `${prefixo}-${dataStr}-${sequencial}`;
+        tentativas++;
+        
+        // Proteção contra loop infinito (máximo 1000 tentativas)
+        if (tentativas > 1000) {
+            // Se exceder 1000 tentativas, adiciona timestamp para garantir unicidade
+            const timestamp = Date.now().toString().slice(-6);
+            novoId = `${prefixo}-${dataStr}-${timestamp}`;
+            break;
+        }
+    } while (idsExistentesSet.has(novoId));
+    
+    return novoId;
 };
 
 /**

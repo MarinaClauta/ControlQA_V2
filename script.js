@@ -907,6 +907,16 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
     
     // Fallback para implementação legada
     try {
+        // Coleta IDs existentes de todos os cenários de todas as tarefas para garantir unicidade
+        const idsExistentes = [];
+        sprint.tarefas.forEach(t => {
+            (t.cenarios || []).forEach(c => {
+                if (c.id && typeof c.id === 'string') {
+                    idsExistentes.push(c.id);
+                }
+            });
+        });
+        
         const tarefasAtualizadas = sprint.tarefas.map(tarefa => {
             if (tarefa.id !== tarefaId) return tarefa;
 
@@ -937,7 +947,7 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
                 const novoCenario = { 
                     ...dadosSemEvidenciaAntiga,
                     evidencias: dadosCenario.evidencias || normalizarEvidencias(evidencia || []),
-                    id: gerarId('CT'),
+                    id: gerarId('CT', idsExistentes),
                     ownerId: currentUser.uid,
                     sharedWith: {},
                     sharedWithIds: []

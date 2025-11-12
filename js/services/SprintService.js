@@ -239,8 +239,18 @@ export class SprintService {
             throw new Error('Tarefa não encontrada');
         }
         
-        // Gera ID obrigatoriamente - formato CT-YYYYMMDD-XXX
-        const cenarioId = gerarId('CT');
+        // Coleta IDs existentes de todos os cenários de todas as tarefas para garantir unicidade
+        const idsExistentes = [];
+        (sprint.tarefas || []).forEach(t => {
+            (t.cenarios || []).forEach(c => {
+                if (c.id && typeof c.id === 'string') {
+                    idsExistentes.push(c.id);
+                }
+            });
+        });
+        
+        // Gera ID obrigatoriamente - formato CT-YYYYMMDD-XXX, verificando IDs existentes
+        const cenarioId = gerarId('CT', idsExistentes);
         
         // Remove id do cenarioData se existir (para garantir que o ID gerado seja usado)
         const { id, ...dadosSemId } = cenarioData;
