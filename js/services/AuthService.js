@@ -22,6 +22,7 @@ import {
 } from '../config/firebase.js';
 import { USERS_COLLECTION } from '../config/constants.js';
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from '../utils/validators.js';
+import { mostrarModalAviso } from '../utils/notifications.js';
 
 /**
  * Serviço para operações de autenticação e gerenciamento de usuários
@@ -548,7 +549,7 @@ export class AuthService {
                 console.log('Logout automático por inatividade (20 minutos)');
                 try {
                     await this.logout();
-                    alert('Sua sessão foi encerrada automaticamente por inatividade. Por favor, faça login novamente.');
+                    mostrarModalAviso('Sua sessão foi encerrada automaticamente por inatividade. Por favor, faça login novamente.', 'Sessão encerrada');
                 } catch (e) {
                     console.error('Erro ao fazer logout automático:', e);
                 }

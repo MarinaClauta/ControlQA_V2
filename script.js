@@ -16,6 +16,7 @@ if (window.appState) {
 // Importa constantes e utilitários dos módulos refatorados
 import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField } from './js/utils/helpers.js';
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from './js/utils/validators.js';
+import { mostrarModalSucesso, mostrarModalErro, mostrarModalAviso, mostrarModalInfo, fecharModalNotificacao } from './js/utils/notifications.js';
 import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP, SUPPORT_EMAIL } from './js/config/constants.js';
 
 // Importa auth do módulo de configuração do Firebase (já inicializado)
@@ -380,7 +381,7 @@ const adicionarSprint = async (nome, askUser = true) => {
     }
     
     if (!currentUser || !currentUser.uid) {
-        alert("Você precisa estar autenticado para criar uma Sprint.");
+        mostrarModalAviso("Você precisa estar autenticado para criar uma Sprint.", "Autenticação necessária");
         return;
     }
     
@@ -391,7 +392,7 @@ const adicionarSprint = async (nome, askUser = true) => {
             // onSnapshot cuidará da atualização do estado local e da UI
         } catch (e) {
             console.error("Erro ao adicionar Sprint:", e);
-            alert("Não foi possível adicionar a Sprint. Tente novamente.");
+            mostrarModalErro("Não foi possível adicionar a Sprint. Tente novamente.");
         }
         return;
     }
@@ -418,7 +419,7 @@ const adicionarSprint = async (nome, askUser = true) => {
         }
     } catch (e) {
         console.error("Erro ao adicionar Sprint:", e);
-        alert("Não foi possível adicionar a Sprint. Tente novamente.");
+            mostrarModalErro("Não foi possível adicionar a Sprint. Tente novamente.");
     }
 };
 
@@ -433,7 +434,7 @@ const excluirSprint = async (sprintId) => {
     
     // Verifica se o usuário é o owner (apenas owner pode excluir)
     if (!ehOwnerRecurso(sprint)) {
-        alert('Apenas o proprietário pode excluir esta Sprint.');
+        mostrarModalAviso('Apenas o proprietário pode excluir esta Sprint.', 'Permissão negada');
         return;
     }
 
@@ -451,7 +452,7 @@ const excluirSprint = async (sprintId) => {
             // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
         } catch (e) {
             console.error("Erro ao excluir Sprint:", e);
-            alert(e.message || "Não foi possível excluir a Sprint. Verifique a console.");
+            mostrarModalErro(e.message || "Não foi possível excluir a Sprint. Verifique a console.");
             // Em caso de erro, força re-renderização para reverter estado otimista
             renderizarUI();
         }
@@ -510,7 +511,7 @@ const excluirSprint = async (sprintId) => {
         // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
     } catch (e) {
         console.error("Erro ao excluir Sprint:", e);
-        alert("Não foi possível excluir a Sprint. Verifique a console.");
+        mostrarModalErro("Não foi possível excluir a Sprint. Verifique a console.");
         // Em caso de erro, força re-renderização para reverter estado otimista
         renderizarUI();
     }
@@ -524,13 +525,13 @@ const restaurarSprint = async (sprintId) => {
     // Busca a sprint nas excluídas para verificar se existe
     const sprint = sprintsExcluidas.find(s => s.id === sprintId);
     if (!sprint) {
-        alert('Sprint não encontrada na lixeira.');
+        mostrarModalAviso('Sprint não encontrada na lixeira.', 'Sprint não encontrada');
         return;
     }
     
     // Verifica se o usuário é o owner
     if (!ehOwnerRecurso(sprint)) {
-        alert('Apenas o proprietário pode restaurar esta Sprint.');
+        mostrarModalAviso('Apenas o proprietário pode restaurar esta Sprint.', 'Permissão negada');
         return;
     }
     
@@ -548,7 +549,7 @@ const restaurarSprint = async (sprintId) => {
             // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
         } catch (e) {
             console.error("Erro ao restaurar Sprint:", e);
-            alert(e.message || "Não foi possível restaurar a Sprint. Verifique a console.");
+            mostrarModalErro(e.message || "Não foi possível restaurar a Sprint. Verifique a console.");
             // Em caso de erro, força re-renderização para reverter estado otimista
             renderizarUI();
         }
@@ -598,7 +599,7 @@ const restaurarSprint = async (sprintId) => {
         // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
     } catch (e) {
         console.error("Erro ao restaurar Sprint:", e);
-        alert("Não foi possível restaurar a Sprint. Verifique a console.");
+        mostrarModalErro("Não foi possível restaurar a Sprint. Verifique a console.");
     }
 };
 
@@ -659,13 +660,13 @@ const adicionarTarefa = async (sprintId, titulo) => {
     if (!sprint) return;
     
     if (!currentUser || !currentUser.uid) {
-        alert("Você precisa estar autenticado para criar uma Tarefa.");
+        mostrarModalAviso("Você precisa estar autenticado para criar uma Tarefa.", "Autenticação necessária");
         return;
     }
     
     // Verifica se o usuário pode editar a sprint
     if (!podeEditarRecurso(sprint)) {
-        alert('Você não tem permissão para adicionar tarefas nesta Sprint.');
+        mostrarModalAviso('Você não tem permissão para adicionar tarefas nesta Sprint.', 'Permissão negada');
         return;
     }
 
@@ -676,7 +677,7 @@ const adicionarTarefa = async (sprintId, titulo) => {
             // onSnapshot cuidará da atualização da UI
         } catch (e) {
             console.error("Erro ao adicionar Tarefa:", e);
-            alert("Não foi possível adicionar a Tarefa. Verifique a console.");
+            mostrarModalErro("Não foi possível adicionar a Tarefa. Verifique a console.");
         }
         return;
     }
@@ -696,7 +697,7 @@ const adicionarTarefa = async (sprintId, titulo) => {
         await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
     } catch (e) {
         console.error("Erro ao adicionar Tarefa:", e);
-        alert("Não foi possível adicionar a Tarefa. Verifique a console.");
+        mostrarModalErro("Não foi possível adicionar a Tarefa. Verifique a console.");
     }
 };
 
@@ -718,7 +719,7 @@ const excluirTarefa = async (sprintId, tarefaId) => {
                         podeEditarRecurso(sprint);
     
     if (!podeExcluir) {
-        alert('Você não tem permissão para excluir esta Tarefa.');
+        mostrarModalAviso('Você não tem permissão para excluir esta Tarefa.', 'Permissão negada');
         return;
     }
 
@@ -737,7 +738,7 @@ const excluirTarefa = async (sprintId, tarefaId) => {
             // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
         } catch (e) {
             console.error("Erro ao excluir Tarefa:", e);
-            alert("Não foi possível excluir a Tarefa. Verifique a console.");
+            mostrarModalErro("Não foi possível excluir a Tarefa. Verifique a console.");
             // Em caso de erro, força re-renderização para reverter estado otimista
             renderizarTarefas();
             renderizarCenarios();
@@ -752,7 +753,7 @@ const excluirTarefa = async (sprintId, tarefaId) => {
         // A UI já foi atualizada otimisticamente
     } catch (e) {
         console.error("Erro ao excluir Tarefa:", e);
-        alert("Não foi possível excluir a Tarefa. Verifique a console.");
+        mostrarModalErro("Não foi possível excluir a Tarefa. Verifique a console.");
         // Em caso de erro, força re-renderização para reverter estado otimista
         renderizarTarefas();
         renderizarCenarios();
@@ -842,6 +843,64 @@ const atualizarTituloTarefa = async (sprintId, tarefaId, novoTitulo) => {
 };
 
 /**
+ * @function atualizarTituloSprint
+ * Atualiza o título (nome) de uma Sprint.
+ * 
+ * @param {string} sprintId - ID da sprint
+ * @param {string} novoTitulo - Novo título da sprint
+ * @throws {Error} Se sprint não encontrada, sem permissão, ou erro ao salvar
+ */
+const atualizarTituloSprint = async (sprintId, novoTitulo) => {
+    // Validação de parâmetros
+    if (!sprintId) {
+        throw new Error('Sprint ID é obrigatório.');
+    }
+    
+    // Busca a sprint para garantir que temos a versão mais atualizada
+    const sprint = getSprint(sprintId);
+    if (!sprint) {
+        throw new Error('Sprint não encontrada.');
+    }
+    
+    // Valida título (já validado no frontend, mas valida novamente por segurança)
+    const tituloTrimmed = novoTitulo?.trim();
+    if (!tituloTrimmed) {
+        throw new Error('O título da sprint não pode estar vazio.');
+    }
+    
+    // Verifica permissões: owner da sprint OU editor da sprint
+    const podeEditar = ehOwnerRecurso(sprint) || podeEditarRecurso(sprint);
+    
+    if (!podeEditar) {
+        throw new Error('Você não tem permissão para editar esta Sprint.');
+    }
+    
+    // Verifica se o título realmente mudou (otimização)
+    if (sprint.nome === tituloTrimmed) {
+        // Título não mudou, não precisa salvar
+        return;
+    }
+    
+    // Usa firestoreService se disponível
+    try {
+        if (firestoreService && firestoreService.update) {
+            await firestoreService.update(SPRINT_COLLECTION, sprintId, {
+                nome: tituloTrimmed
+            });
+        } else {
+            await updateDoc(doc(db, SPRINT_COLLECTION, sprintId), {
+                nome: tituloTrimmed
+            });
+        }
+        // onSnapshot cuidará da atualização da UI
+    } catch (error) {
+        console.error("Erro ao atualizar título da Sprint:", error);
+        const mensagemErro = error.message || "Não foi possível atualizar o título da Sprint. Verifique a console.";
+        throw new Error(mensagemErro);
+    }
+};
+
+/**
  * @function salvarCenario
  * Salva ou edita um Cenário dentro da Tarefa da Sprint.
  */
@@ -849,19 +908,19 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
     const sprint = getSprint(sprintId);
     if (!sprint) {
         console.error('Sprint não encontrada:', sprintId);
-        alert('Erro: Sprint não encontrada.');
+        mostrarModalErro('Sprint não encontrada.', 'Erro');
         throw new Error('Sprint não encontrada');
     }
 
     if (!tarefaId) {
         console.error('Tarefa ID não informado');
-        alert('Erro: Tarefa não selecionada.');
+        mostrarModalAviso('Tarefa não selecionada.', 'Atenção');
         throw new Error('Tarefa não selecionada');
     }
     
     const tarefa = getTarefa(sprintId, tarefaId);
     if (!tarefa) {
-        alert('Erro: Tarefa não encontrada.');
+        mostrarModalErro('Tarefa não encontrada.', 'Erro');
         throw new Error('Tarefa não encontrada');
     }
     
@@ -880,14 +939,14 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
                                      (cenario.ownerId === currentUser?.uid) ||
                                      (cenario.sharedWith && cenario.sharedWith[currentUser?.uid] === 'editor');
             if (!podeEditarCenario) {
-                alert('Você não tem permissão para editar este Cenário.');
+                mostrarModalAviso('Você não tem permissão para editar este Cenário.', 'Permissão negada');
                 throw new Error('Sem permissão para editar cenário');
             }
         }
     } else {
         // Novo cenário: precisa de permissão de edição na tarefa/sprint
         if (!podeEditar) {
-            alert('Você não tem permissão para criar cenários nesta Tarefa.');
+            mostrarModalAviso('Você não tem permissão para criar cenários nesta Tarefa.', 'Permissão negada');
             throw new Error('Sem permissão para criar cenário');
         }
     }
@@ -899,7 +958,7 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
             // onSnapshot cuidará da atualização da UI
         } catch (e) {
             console.error('Erro ao salvar cenário:', e);
-            alert('Não foi possível salvar o cenário. Verifique a console para mais detalhes.');
+            mostrarModalErro('Não foi possível salvar o cenário. Verifique a console para mais detalhes.');
             throw e;
         }
         return;
@@ -960,7 +1019,7 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
                 });
             } else {
                 if (!currentUser || !currentUser.uid) {
-                    alert("Você precisa estar autenticado para criar um Cenário.");
+                    mostrarModalAviso("Você precisa estar autenticado para criar um Cenário.", "Autenticação necessária");
                     throw new Error('Usuário não autenticado');
                 }
                 // Remove evidencia antigo e garante que apenas evidencias seja salvo
@@ -982,7 +1041,7 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
         await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
     } catch (e) {
         console.error('Erro ao salvar cenário:', e);
-        alert('Não foi possível salvar o cenário. Verifique a console para mais detalhes.');
+        mostrarModalErro('Não foi possível salvar o cenário. Verifique a console para mais detalhes.');
         throw e;
     }
 };
@@ -1011,7 +1070,7 @@ const excluirCenario = async (cenarioId) => {
                        (cenario.sharedWith && cenario.sharedWith[currentUser?.uid] === 'editor');
     
     if (!podeExcluir) {
-        alert('Você não tem permissão para excluir este Cenário.');
+        mostrarModalAviso('Você não tem permissão para excluir este Cenário.', 'Permissão negada');
         return;
     }
 
@@ -1042,7 +1101,7 @@ const excluirCenario = async (cenarioId) => {
             // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
         } catch (e) {
             console.error("Erro ao excluir Cenário:", e);
-            alert("Não foi possível excluir o Cenário. Verifique a console.");
+            mostrarModalErro("Não foi possível excluir o Cenário. Verifique a console.");
             // Em caso de erro, força re-renderização para reverter estado otimista
             renderizarCenarios();
         }
@@ -1064,7 +1123,7 @@ const excluirCenario = async (cenarioId) => {
         // A UI já foi atualizada otimisticamente
     } catch (e) {
         console.error("Erro ao excluir Cenário:", e);
-        alert("Não foi possível excluir o Cenário. Verifique a console.");
+        mostrarModalErro("Não foi possível excluir o Cenário. Verifique a console.");
         // Em caso de erro, força re-renderização para reverter estado otimista
         renderizarCenarios();
     }
@@ -1349,7 +1408,15 @@ const renderizarTarefas = () => {
     // Atualiza título e descrição
     const tituloEl = document.querySelector('#titulo-sprint-selecionada');
     const descricaoEl = tituloEl?.nextElementSibling;
-    if (tituloEl) tituloEl.textContent = sprint.nome;
+    if (tituloEl) {
+        tituloEl.textContent = sprint.nome;
+        // Torna clicável se tiver permissão
+        if (podeEditar) {
+            tituloEl.classList.add('cursor-pointer', 'hover:text-indigo-600', 'transition-colors');
+        } else {
+            tituloEl.classList.remove('cursor-pointer', 'hover:text-indigo-600', 'transition-colors');
+        }
+    }
     
     // Carrega informações do proprietário se for sprint compartilhada
     let descricaoTexto = 'Gerencie tarefas e cenários de teste';
@@ -2473,7 +2540,7 @@ const removerCompartilhamento = async (userId) => {
         compartilhamentoContexto.dados = dadosAtualizados;
     } catch (error) {
         console.error('Erro ao remover compartilhamento:', error);
-        alert('Erro ao remover compartilhamento. Tente novamente.');
+        mostrarModalErro('Erro ao remover compartilhamento. Tente novamente.');
     }
 };
 
@@ -2491,7 +2558,7 @@ const atualizarRoleCompartilhamento = async (userId, newRole) => {
         compartilhamentoContexto.dados = dadosAtualizados;
     } catch (error) {
         console.error('Erro ao atualizar role:', error);
-        alert('Erro ao atualizar permissão. Tente novamente.');
+        mostrarModalErro('Erro ao atualizar permissão. Tente novamente.');
     }
 };
 
@@ -2598,7 +2665,7 @@ const transferirPropriedade = async (tipo, id, novoOwnerEmail) => {
     if (sharingService && sharingService.transferirPropriedade && tipo === 'sprint') {
         try {
             await sharingService.transferirPropriedade(tipo, id, novoOwnerId, currentUser.uid);
-            alert(`Propriedade transferida com sucesso para ${userInfo.displayName}!`);
+            mostrarModalSucesso(`Propriedade transferida com sucesso para ${userInfo.displayName}!`);
             return;
         } catch (e) {
             throw e;
@@ -2665,7 +2732,7 @@ const transferirPropriedade = async (tipo, id, novoOwnerEmail) => {
             throw new Error('Serviço de banco de dados não disponível');
         }
         
-        alert(`Propriedade transferida com sucesso para ${userInfo.displayName}!`);
+        mostrarModalSucesso(`Propriedade transferida com sucesso para ${userInfo.displayName}!`);
     }
 };
 
@@ -3194,7 +3261,7 @@ function createToolbarButton(command, editorInstance) {
 function initializeTipTapEditor(documentId = null, title = 'Novo Documento TipTap', content = null) {
     if (!window.TipTap || !window.TipTap.Editor || !window.TipTap.StarterKit) {
         console.error('TipTap não está disponível. Aguarde o carregamento.');
-        alert('Editor TipTap não está disponível. Por favor, recarregue a página.');
+        mostrarModalErro('Editor TipTap não está disponível. Por favor, recarregue a página.', 'Editor indisponível');
         return;
     }
 
@@ -3276,12 +3343,12 @@ function saveDocument() {
 // Usa firestoreService se disponível, senão usa implementação legada
 async function salvarTipTapDocumento() {
     if (!currentUser || !currentUser.uid) {
-        alert('Você precisa estar autenticado para salvar documentos.');
+        mostrarModalAviso('Você precisa estar autenticado para salvar documentos.', 'Autenticação necessária');
         return;
     }
 
     if (!tiptapEditor) {
-        alert('Editor não está inicializado.');
+        mostrarModalAviso('Editor não está inicializado.', 'Atenção');
         return;
     }
 
@@ -3314,7 +3381,7 @@ async function salvarTipTapDocumento() {
                 const docRef = doc(db, TIPTAP_DOCUMENTS_COLLECTION, tiptapDocumentId);
                 await updateDoc(docRef, dadosDocumento);
             }
-            alert(`Documento "${title}" atualizado com sucesso!`);
+            mostrarModalSucesso(`Documento "${title}" atualizado com sucesso!`);
             
             // Fecha o editor após salvar com sucesso
             setTimeout(() => {
@@ -3345,7 +3412,7 @@ async function salvarTipTapDocumento() {
                 const docRef = await addDoc(collection(db, TIPTAP_DOCUMENTS_COLLECTION), dadosDocumento);
                 tiptapDocumentId = docRef.id;
             }
-            alert(`Documento "${title}" salvo com sucesso!`);
+            mostrarModalSucesso(`Documento "${title}" salvo com sucesso!`);
             
             // Fecha o editor após salvar com sucesso
             setTimeout(() => {
@@ -3354,14 +3421,14 @@ async function salvarTipTapDocumento() {
         }
     } catch (error) {
         console.error('Erro ao salvar documento:', error);
-        alert('Erro ao salvar documento. Tente novamente.');
+        mostrarModalErro('Erro ao salvar documento. Tente novamente.');
     }
 }
 
 // Exporta documento atual do TipTap como PDF (mantendo formatação)
 function exportarDocumentoPDF() {
     if (!tiptapEditor) {
-        alert('Editor não está inicializado.');
+        mostrarModalAviso('Editor não está inicializado.', 'Atenção');
         return;
     }
     const titleInput = document.getElementById('document-title-input');
@@ -3370,7 +3437,7 @@ function exportarDocumentoPDF() {
 
     const jsPDFNS = window.jspdf;
     if (!jsPDFNS || !jsPDFNS.jsPDF) {
-        alert('Biblioteca jsPDF não carregada.');
+        mostrarModalErro('Biblioteca jsPDF não carregada. Não é possível exportar PDF.', 'Erro ao exportar');
         return;
     }
     
@@ -3689,7 +3756,7 @@ function exportarDocumentoPDF() {
 // Exporta documento atual do TipTap como Azure DevOps Wiki Markdown
 function exportarDocumentoAzureWiki() {
     if (!tiptapEditor) {
-        alert('Editor não está inicializado.');
+        mostrarModalAviso('Editor não está inicializado.', 'Atenção');
         return;
     }
     const titleInput = document.getElementById('document-title-input');
@@ -3825,7 +3892,7 @@ function exportarDocumentoAzureWiki() {
 // Exporta documento atual do TipTap como DOCX (mantendo formatação)
 async function exportarDocumentoDOCX() {
     if (!tiptapEditor) {
-        alert('Editor não está inicializado.');
+        mostrarModalAviso('Editor não está inicializado.', 'Atenção');
         return;
     }
     const titleInput = document.getElementById('document-title-input');
@@ -3834,7 +3901,7 @@ async function exportarDocumentoDOCX() {
 
     const docxNS = window.docx;
     if (!docxNS) {
-        alert('Biblioteca DOCX não carregada.');
+        mostrarModalErro('Biblioteca DOCX não carregada. Não é possível exportar DOCX.', 'Erro ao exportar');
         return;
     }
     const { Document, Packer, Paragraph, HeadingLevel, TextRun, AlignmentType } = docxNS;
@@ -4037,7 +4104,7 @@ async function exportarDocumentoDOCX() {
 // Abre o editor TipTap (para criar ou editar)
 async function abrirEditorTipTap(documentId = null) {
     if (!currentUser || !currentUser.uid) {
-        alert('Você precisa estar autenticado para usar o editor.');
+        mostrarModalAviso('Você precisa estar autenticado para usar o editor.', 'Autenticação necessária');
         return;
     }
 
@@ -4414,7 +4481,7 @@ async function excluirTipTapDocumento(documentId) {
         }
     } catch (e) {
         console.error('Erro ao excluir documento:', e);
-        alert('Erro ao excluir documento.');
+        mostrarModalErro('Erro ao excluir documento.');
     }
 }
 
@@ -4453,11 +4520,11 @@ function abrirBibliotecaDocumentos() {
 // Usa firestoreService se disponível, senão usa implementação legada
 async function criarPasta(nome, pastaIdPai = null) {
     if (!currentUser || !currentUser.uid) {
-        alert('Você precisa estar autenticado para criar pastas.');
+        mostrarModalAviso('Você precisa estar autenticado para criar pastas.', 'Autenticação necessária');
         return;
     }
     if (!nome || !nome.trim()) {
-        alert('Nome da pasta é obrigatório.');
+        mostrarModalAviso('Nome da pasta é obrigatório.', 'Campo obrigatório');
         return;
     }
     try {
@@ -4479,10 +4546,10 @@ async function criarPasta(nome, pastaIdPai = null) {
             // Fallback para implementação legada
             await addDoc(collection(db, TIPTAP_FOLDERS_COLLECTION), dadosPasta);
         }
-        alert(`Pasta "${nome}" criada com sucesso!`);
+        mostrarModalSucesso(`Pasta "${nome}" criada com sucesso!`);
     } catch (error) {
         console.error('Erro ao criar pasta:', error);
-        alert('Erro ao criar pasta. Tente novamente.');
+        mostrarModalErro('Erro ao criar pasta. Tente novamente.');
     }
 }
 
@@ -4513,17 +4580,17 @@ async function excluirPasta(pastaId) {
             // Fallback para implementação legada
             await deleteDoc(doc(db, TIPTAP_FOLDERS_COLLECTION, pastaId));
         }
-        alert('Pasta excluída com sucesso!');
+        mostrarModalSucesso('Pasta excluída com sucesso!');
     } catch (error) {
         console.error('Erro ao excluir pasta:', error);
-        alert('Erro ao excluir pasta.');
+        mostrarModalErro('Erro ao excluir pasta.');
     }
 }
 
 // Usa firestoreService se disponível, senão usa implementação legada
-async function renomearPasta(pastaId, novoNome) {
+async function renomearPasta(pastaId, novoNome, mostrarSucesso = true) {
     if (!pastaId || !novoNome || !novoNome.trim()) {
-        alert('Nome inválido.');
+        mostrarModalAviso('Nome inválido.', 'Validação');
         return;
     }
     try {
@@ -4540,10 +4607,13 @@ async function renomearPasta(pastaId, novoNome) {
                 atualizadoEm: new Date().toISOString()
             });
         }
-        alert('Pasta renomeada com sucesso!');
+        if (mostrarSucesso) {
+            mostrarModalSucesso('Pasta renomeada com sucesso!');
+        }
     } catch (error) {
         console.error('Erro ao renomear pasta:', error);
-        alert('Erro ao renomear pasta.');
+        mostrarModalErro('Erro ao renomear pasta.');
+        throw error; // Propaga erro para tratamento no modal
     }
 }
 
@@ -4566,10 +4636,10 @@ async function moverDocumentoParaPasta(documentId, pastaId) {
             pastaId: pastaIdValue,
             atualizadoEm: new Date().toISOString()
         });
-        alert('Documento movido com sucesso!');
+        mostrarModalSucesso('Documento movido com sucesso!');
     } catch (error) {
         console.error('Erro ao mover documento:', error);
-        alert('Erro ao mover documento.');
+        mostrarModalErro('Erro ao mover documento.');
     }
 }
 
@@ -4726,7 +4796,7 @@ function renderizarBibliotecaDocumentos() {
                     await moverDocumentoParaPasta(documentId, 'root');
                 } catch (error) {
                     console.error('Erro ao mover documento para raiz:', error);
-                    alert('Erro ao mover documento para a raiz.');
+                    mostrarModalErro('Erro ao mover documento para a raiz.');
                 }
             });
         } else {
@@ -4799,11 +4869,18 @@ function renderizarBibliotecaDocumentos() {
         });
         card.querySelector('[data-action="renomear-pasta"]').addEventListener('click', (e) => {
             e.stopPropagation();
-            const novoNome = prompt('Novo nome da pasta:', p.nome);
-            if (novoNome && novoNome.trim() && novoNome.trim() !== p.nome) {
-                renomearPasta(p.id, novoNome.trim());
-            }
+            abrirModalEditarTituloPasta(p.id);
         });
+        
+        // Listener no título da pasta (clique para editar)
+        const nomePastaEl = card.querySelector('h3');
+        if (nomePastaEl) {
+            nomePastaEl.style.cursor = 'pointer';
+            nomePastaEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                abrirModalEditarTituloPasta(p.id);
+            });
+        }
         card.querySelector('[data-action="excluir-pasta"]').addEventListener('click', (e) => {
             e.stopPropagation();
             excluirPasta(p.id);
@@ -5112,7 +5189,7 @@ const setupActivityTracker = () => {
                     await signOut(auth);
                 }
                 // Mostra mensagem ao usuário
-                alert('Sua sessão foi encerrada automaticamente por inatividade. Por favor, faça login novamente.');
+                mostrarModalAviso('Sua sessão foi encerrada automaticamente por inatividade. Por favor, faça login novamente.', 'Sessão expirada');
             } catch (e) {
                 console.error('Erro ao fazer logout automático:', e);
             }
@@ -5567,7 +5644,7 @@ const fecharModalSprint = () => {
 
 const abrirModalTarefa = () => {
     if (!sprintSelecionadaId) {
-        alert('Selecione uma Sprint antes de criar uma Tarefa.');
+        mostrarModalAviso('Selecione uma Sprint antes de criar uma Tarefa.', 'Atenção');
         return;
     }
     const modal = document.getElementById('modal-tarefa');
@@ -5651,7 +5728,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
     if (!sprint) return;
     const tarefa = getTarefa(sprintId, tarefaId);
     if (!tarefa || !tarefa.cenarios || tarefa.cenarios.length === 0) {
-        alert('Esta tarefa não possui cenários para exportar.');
+        mostrarModalAviso('Esta tarefa não possui cenários para exportar.', 'Nenhum cenário');
         return;
     }
 
@@ -5968,10 +6045,10 @@ const exportarTarefa = async (sprintId, tarefaId) => {
         a.click();
         URL.revokeObjectURL(url);
 
-        alert('Exportação realizada com sucesso!');
+        mostrarModalSucesso('Exportação realizada com sucesso!');
     } catch (e) {
         console.error('Erro ao exportar tarefa:', e);
-        alert('Não foi possível exportar a tarefa.');
+        mostrarModalErro('Não foi possível exportar a tarefa.');
     }
 }
 
@@ -5981,13 +6058,13 @@ const exportarTarefa = async (sprintId, tarefaId) => {
 async function exportarCenariosParaAzureDevOps(sprintId, tarefaId) {
     const sprint = getSprint(sprintId);
     if (!sprint) {
-        alert('Sprint não encontrada.');
+        mostrarModalErro('Sprint não encontrada.');
         return;
     }
     
     const tarefa = getTarefa(sprintId, tarefaId);
     if (!tarefa || !tarefa.cenarios || tarefa.cenarios.length === 0) {
-        alert('Esta tarefa não possui cenários para exportar.');
+        mostrarModalAviso('Esta tarefa não possui cenários para exportar.', 'Nenhum cenário');
         return;
     }
     
@@ -6093,17 +6170,17 @@ async function exportarCenariosParaAzureDevOps(sprintId, tarefaId) {
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
         
-        alert(`CSV exportado com sucesso!\n\n${totalCenarios} cenário(s) exportado(s).\n\nImporte o arquivo no Azure DevOps usando a opção "Import Work Items" (CSV).`);
+        mostrarModalSucesso(`CSV exportado com sucesso!\n\n${totalCenarios} cenário(s) exportado(s).\n\nImporte o arquivo no Azure DevOps usando a opção "Import Work Items" (CSV).`, 'Exportação concluída');
     } catch (error) {
         console.error('Erro ao exportar para Azure DevOps:', error);
-        alert('Erro ao exportar para Azure DevOps. Verifique o console para mais detalhes.');
+        mostrarModalErro('Erro ao exportar para Azure DevOps. Verifique o console para mais detalhes.');
     }
 }
 
 async function exportarTodosCenariosSprint(sprintId) {
     const sprint = getSprint(sprintId);
     if (!sprint) {
-        alert('Sprint não encontrada.');
+        mostrarModalErro('Sprint não encontrada.');
         return;
     }
     
@@ -6122,7 +6199,7 @@ async function exportarTodosCenariosSprint(sprintId) {
     });
     
     if (todosCenarios.length === 0) {
-        alert('Esta sprint não possui cenários para exportar.');
+        mostrarModalAviso('Esta sprint não possui cenários para exportar.', 'Nenhum cenário');
         return;
     }
     
@@ -6194,10 +6271,10 @@ async function exportarTodosCenariosSprint(sprintId) {
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
         
-        alert(`CSV exportado com sucesso!\n\n${todosCenarios.length} cenário(s) exportado(s).\n\nImporte o arquivo no Azure DevOps usando a opção "Import Work Items" (CSV).`);
+        mostrarModalSucesso(`CSV exportado com sucesso!\n\n${todosCenarios.length} cenário(s) exportado(s).\n\nImporte o arquivo no Azure DevOps usando a opção "Import Work Items" (CSV).`, 'Exportação concluída');
     } catch (error) {
         console.error('Erro ao exportar sprint para Azure DevOps:', error);
-        alert('Erro ao exportar para Azure DevOps. Verifique o console para mais detalhes.');
+        mostrarModalErro('Erro ao exportar para Azure DevOps. Verifique o console para mais detalhes.');
     }
 }
 
@@ -6429,12 +6506,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnCompartilharSprint) {
         btnCompartilharSprint.addEventListener('click', () => {
             if (!sprintSelecionadaId) {
-                alert('Selecione uma Sprint para compartilhar.');
+                mostrarModalAviso('Selecione uma Sprint para compartilhar.', 'Atenção');
                 return;
             }
             const sprint = getSprint(sprintSelecionadaId);
             if (!sprint) {
-                alert('Sprint não encontrada.');
+                mostrarModalErro('Sprint não encontrada.');
                 return;
             }
             abrirModalCompartilhar('sprint', sprintSelecionadaId, sprint);
@@ -6505,6 +6582,37 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // Event Listeners: Modal de Notificação
+    const btnFecharModalNotificacao = document.getElementById('btn-fechar-modal-notificacao');
+    if (btnFecharModalNotificacao) {
+        btnFecharModalNotificacao.addEventListener('click', fecharModalNotificacao);
+    }
+    
+    const btnOkModalNotificacao = document.getElementById('btn-ok-modal-notificacao');
+    if (btnOkModalNotificacao) {
+        btnOkModalNotificacao.addEventListener('click', fecharModalNotificacao);
+    }
+    
+    // Fechar modal ao clicar fora dele (backdrop)
+    const modalNotificacao = document.getElementById('modal-notificacao');
+    if (modalNotificacao) {
+        modalNotificacao.addEventListener('click', (e) => {
+            if (e.target === modalNotificacao) {
+                fecharModalNotificacao();
+            }
+        });
+    }
+    
+    // Fechar modal com tecla ESC
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('modal-notificacao');
+            if (modal && !modal.classList.contains('hidden')) {
+                fecharModalNotificacao();
+            }
+        }
+    });
 
     // Event Listeners: Modal de Suporte para Registro
     const btnFecharModalSuporte = document.getElementById('btn-fechar-modal-suporte');
@@ -6604,7 +6712,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         if (!dadosCenario.funcionalidade || !dadosCenario.titulo) {
-            alert('Os campos Funcionalidade/Componente e Título são obrigatórios.');
+            mostrarModalAviso('Os campos Funcionalidade/Componente e Título são obrigatórios.', 'Campos obrigatórios');
             return;
         }
 
@@ -6614,10 +6722,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 fecharModalCenario();
             } catch (e) {
                 console.error('Erro ao salvar:', e);
-                alert('Erro ao salvar o cenário. Verifique a console para mais detalhes.');
+                mostrarModalErro('Erro ao salvar o cenário. Verifique a console para mais detalhes.');
             }
         } else {
-            alert('Erro: Nenhuma Sprint ou Tarefa selecionada.');
+            mostrarModalAviso('Nenhuma Sprint ou Tarefa selecionada.', 'Atenção');
         }
     });
     
@@ -6656,7 +6764,7 @@ document.addEventListener('DOMContentLoaded', () => {
         files.forEach(file => {
             // Valida tamanho (10MB)
             if (file.size > 10 * 1024 * 1024) {
-                alert(`O arquivo "${file.name}" excede o tamanho máximo de 10MB.`);
+                mostrarModalAviso(`O arquivo "${file.name}" excede o tamanho máximo de 10MB.`, 'Arquivo muito grande');
                 return;
             }
 
@@ -6688,12 +6796,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const url = linkInput.value.trim();
         
         if (!url) {
-            alert('Por favor, informe uma URL válida.');
+            mostrarModalAviso('Por favor, informe uma URL válida.', 'URL inválida');
             return;
         }
 
         if (!validarURL(url)) {
-            alert('Por favor, informe uma URL válida (deve começar com http:// ou https://).');
+            mostrarModalAviso('Por favor, informe uma URL válida (deve começar com http:// ou https://).', 'URL inválida');
             return;
         }
 
@@ -6759,7 +6867,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         if (!dadosCenario.funcionalidade || !dadosCenario.titulo) {
-            alert('Os campos Funcionalidade/Componente e Título são obrigatórios.');
+            mostrarModalAviso('Os campos Funcionalidade/Componente e Título são obrigatórios.', 'Campos obrigatórios');
             return;
         }
 
@@ -6770,10 +6878,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 fecharViewCenario(true);
             } catch (e) {
                 console.error('Erro ao salvar:', e);
-                alert('Erro ao salvar o cenário. Verifique a console para mais detalhes.');
+                mostrarModalErro('Erro ao salvar o cenário. Verifique a console para mais detalhes.');
             }
         } else {
-            alert('Erro: Nenhuma Sprint ou Tarefa selecionada.');
+            mostrarModalAviso('Nenhuma Sprint ou Tarefa selecionada.', 'Atenção');
         }
     });
 
@@ -6793,7 +6901,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('form-tarefa').addEventListener('submit', (e) => {
         e.preventDefault();
         if (!sprintSelecionadaId) {
-            alert('Selecione uma Sprint antes de adicionar uma Tarefa.');
+            mostrarModalAviso('Selecione uma Sprint antes de adicionar uma Tarefa.', 'Atenção');
             return;
         }
         const titulo = document.getElementById('tarefa-titulo').value.trim();
@@ -6805,293 +6913,274 @@ document.addEventListener('DOMContentLoaded', () => {
     // 15. Evento: Cancelar Nova Tarefa
     document.getElementById('btn-cancelar-tarefa').addEventListener('click', fecharModalTarefa);
 
-    // 15.7. Evento: Editar Título da Tarefa (Inline)
     // =================================================================
-    // FUNÇÕES DE EDIÇÃO DE TÍTULO DA TAREFA
+    // FUNÇÕES DE EDIÇÃO DE TÍTULO VIA MODAL
     // =================================================================
     
-    // Cache de elementos DOM e estado
-    const getTituloEditElements = () => {
-        const cache = getTituloEditElements._cache || {};
-        if (!cache.tituloTarefaEl) {
-            cache.tituloTarefaEl = document.getElementById('titulo-tarefa-selecionada');
-            cache.btnEditarTituloTarefa = document.getElementById('btn-editar-titulo-tarefa');
-            cache.inputTituloTarefaEdit = document.getElementById('input-titulo-tarefa-edit');
-            cache.breadcrumbTarefa = document.getElementById('breadcrumb-tarefa');
-            getTituloEditElements._cache = cache;
-        }
-        return cache;
-    };
+    // Estado do modal de edição
+    let tipoEdicaoTitulo = null; // 'sprint', 'tarefa', 'pasta'
+    let idEdicaoTitulo = null; // ID do recurso sendo editado
+    let idEdicaoTituloAux = null; // ID auxiliar (sprintId para tarefa)
     
-    let tituloTarefaOriginal = '';
-    let isSalvandoTitulo = false; // Flag para evitar salvamentos simultâneos
-
     /**
-     * Verifica se o usuário pode editar a tarefa
-     * Centraliza a lógica de verificação de permissões
+     * Abre modal para editar título da sprint
      */
-    const verificarPermissaoEdicaoTarefa = (sprint, tarefa) => {
-        if (!sprint || !tarefa) {
-            return { podeEditar: false, erro: 'Sprint ou tarefa não encontrada.' };
+    window.abrirModalEditarTituloSprint = (sprintId) => {
+        if (!sprintId) {
+            mostrarModalAviso('Sprint não selecionada.', 'Atenção');
+            return;
         }
         
+        const sprint = getSprint(sprintId);
+        if (!sprint) {
+            mostrarModalAviso('Sprint não encontrada.', 'Erro');
+            return;
+        }
+        
+        // Verifica permissões
+        const podeEditar = ehOwnerRecurso(sprint) || podeEditarRecurso(sprint);
+        if (!podeEditar) {
+            mostrarModalAviso('Você não tem permissão para editar esta Sprint.', 'Permissão negada');
+            return;
+        }
+        
+        const modal = document.getElementById('modal-editar-titulo');
+        const tituloModal = document.getElementById('modal-editar-titulo-titulo');
+        const input = document.getElementById('input-editar-titulo');
+        
+        if (!modal || !tituloModal || !input) {
+            console.error('Elementos do modal de edição não encontrados');
+            return;
+        }
+        
+        tipoEdicaoTitulo = 'sprint';
+        idEdicaoTitulo = sprintId;
+        idEdicaoTituloAux = null;
+        
+        tituloModal.textContent = 'Editar Título da Sprint';
+        input.value = sprint.nome || '';
+        input.placeholder = 'Digite o novo título da sprint';
+        
+        modal.classList.remove('hidden');
+        input.focus();
+        input.select();
+    };
+    
+    /**
+     * Abre modal para editar título da tarefa
+     */
+    window.abrirModalEditarTituloTarefa = (sprintId, tarefaId) => {
+        if (!sprintId || !tarefaId) {
+            mostrarModalAviso('Sprint ou tarefa não selecionada.', 'Atenção');
+            return;
+        }
+        
+        const sprint = getSprint(sprintId);
+        const tarefa = getTarefa(sprintId, tarefaId);
+        
+        if (!sprint || !tarefa) {
+            mostrarModalAviso('Sprint ou tarefa não encontrada.', 'Erro');
+            return;
+        }
+        
+        // Verifica permissões
         const podeEditar = ehOwnerRecurso(sprint) || 
                           (tarefa.ownerId === currentUser?.uid) || 
                           podeEditarRecurso(sprint);
-        
         if (!podeEditar) {
-            return { podeEditar: false, erro: 'Você não tem permissão para editar esta Tarefa.' };
-        }
-        
-        return { podeEditar: true };
-    };
-
-    /**
-     * Valida o título da tarefa
-     * Centraliza a lógica de validação
-     */
-    const validarTituloTarefa = (titulo) => {
-        const tituloTrimmed = titulo?.trim();
-        if (!tituloTrimmed) {
-            return { valido: false, erro: 'O título da tarefa não pode estar vazio.' };
-        }
-        return { valido: true, titulo: tituloTrimmed };
-    };
-
-    /**
-     * Obtém sprint e tarefa com tratamento de erros
-     */
-    const obterSprintETarefa = () => {
-        if (!sprintSelecionadaId || !tarefaSelecionadaId) {
-            return { sucesso: false, erro: 'Sprint ou tarefa não selecionada.' };
-        }
-        
-        try {
-            const sprint = getSprint(sprintSelecionadaId);
-            if (!sprint) {
-                return { sucesso: false, erro: 'Sprint não encontrada.' };
-            }
-            
-            const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
-            if (!tarefa) {
-                return { sucesso: false, erro: 'Tarefa não encontrada.' };
-            }
-            
-            return { sucesso: true, sprint, tarefa };
-        } catch (error) {
-            console.error('Erro ao obter sprint e tarefa:', error);
-            return { sucesso: false, erro: 'Erro ao acessar dados da tarefa.' };
-        }
-    };
-
-    /**
-     * Atualiza a UI para modo de edição
-     */
-    const ativarModoEdicao = () => {
-        const elements = getTituloEditElements();
-        if (!elements.inputTituloTarefaEdit || !elements.tituloTarefaEl || !elements.btnEditarTituloTarefa) {
-            console.warn('Elementos de edição de título não encontrados no DOM');
-            return false;
-        }
-        
-        elements.inputTituloTarefaEdit.classList.remove('hidden');
-        elements.tituloTarefaEl.classList.add('hidden');
-        elements.btnEditarTituloTarefa.classList.add('hidden');
-        elements.inputTituloTarefaEdit.focus();
-        elements.inputTituloTarefaEdit.select();
-        return true;
-    };
-
-    /**
-     * Desativa o modo de edição e restaura a visualização
-     */
-    const desativarModoEdicao = () => {
-        const elements = getTituloEditElements();
-        if (!elements.inputTituloTarefaEdit || !elements.tituloTarefaEl || !elements.btnEditarTituloTarefa) {
+            mostrarModalAviso('Você não tem permissão para editar esta Tarefa.', 'Permissão negada');
             return;
         }
         
-        elements.inputTituloTarefaEdit.classList.add('hidden');
-        elements.tituloTarefaEl.classList.remove('hidden');
-        elements.btnEditarTituloTarefa.classList.remove('hidden');
-        elements.inputTituloTarefaEdit.value = '';
-        tituloTarefaOriginal = '';
-    };
-
-    /**
-     * Atualiza o breadcrumb se existir
-     */
-    const atualizarBreadcrumbTarefa = (novoTitulo) => {
-        const elements = getTituloEditElements();
-        if (elements.breadcrumbTarefa) {
-            elements.breadcrumbTarefa.textContent = novoTitulo;
+        const modal = document.getElementById('modal-editar-titulo');
+        const tituloModal = document.getElementById('modal-editar-titulo-titulo');
+        const input = document.getElementById('input-editar-titulo');
+        
+        if (!modal || !tituloModal || !input) {
+            console.error('Elementos do modal de edição não encontrados');
+            return;
         }
+        
+        tipoEdicaoTitulo = 'tarefa';
+        idEdicaoTitulo = tarefaId;
+        idEdicaoTituloAux = sprintId;
+        
+        tituloModal.textContent = 'Editar Título da Tarefa';
+        input.value = tarefa.titulo || '';
+        input.placeholder = 'Digite o novo título da tarefa';
+        
+        modal.classList.remove('hidden');
+        input.focus();
+        input.select();
     };
-
+    
     /**
-     * Entra no modo de edição do título
+     * Abre modal para editar nome da pasta
      */
-    const entrarModoEdicaoTitulo = () => {
-        try {
-            // Valida seleção
-            const dados = obterSprintETarefa();
-            if (!dados.sucesso) {
-                if (dados.erro) {
-                    console.warn('Erro ao entrar em modo de edição:', dados.erro);
-                }
-                return;
-            }
-            
-            const { sprint, tarefa } = dados;
-            
-            // Verifica permissões
-            const permissao = verificarPermissaoEdicaoTarefa(sprint, tarefa);
-            if (!permissao.podeEditar) {
-                alert(permissao.erro || 'Você não tem permissão para editar esta Tarefa.');
-                return;
-            }
-            
-            // Prepara para edição
-            const elements = getTituloEditElements();
-            if (!elements.inputTituloTarefaEdit) {
-                console.warn('Campo de edição de título não encontrado');
-                return;
-            }
-            
-            tituloTarefaOriginal = tarefa.titulo || '';
-            elements.inputTituloTarefaEdit.value = tituloTarefaOriginal;
-            
-            // Ativa modo de edição
-            if (!ativarModoEdicao()) {
-                console.warn('Falha ao ativar modo de edição');
-            }
-        } catch (error) {
-            console.error('Erro inesperado ao entrar em modo de edição:', error);
-            alert('Erro ao iniciar edição do título. Tente novamente.');
+    window.abrirModalEditarTituloPasta = (pastaId) => {
+        if (!pastaId) {
+            mostrarModalAviso('Pasta não selecionada.', 'Atenção');
+            return;
         }
+        
+        const pasta = tiptapFoldersList.find(p => p.id === pastaId);
+        if (!pasta) {
+            mostrarModalAviso('Pasta não encontrada.', 'Erro');
+            return;
+        }
+        
+        const modal = document.getElementById('modal-editar-titulo');
+        const tituloModal = document.getElementById('modal-editar-titulo-titulo');
+        const input = document.getElementById('input-editar-titulo');
+        
+        if (!modal || !tituloModal || !input) {
+            console.error('Elementos do modal de edição não encontrados');
+            return;
+        }
+        
+        tipoEdicaoTitulo = 'pasta';
+        idEdicaoTitulo = pastaId;
+        idEdicaoTituloAux = null;
+        
+        tituloModal.textContent = 'Editar Nome da Pasta';
+        input.value = pasta.nome || '';
+        input.placeholder = 'Digite o novo nome da pasta';
+        
+        modal.classList.remove('hidden');
+        input.focus();
+        input.select();
     };
-
+    
     /**
-     * Salva o título da tarefa
+     * Fecha o modal de edição de título
      */
-    const salvarTituloTarefa = async () => {
-        // Previne salvamentos simultâneos
-        if (isSalvandoTitulo) {
+    const fecharModalEditarTitulo = () => {
+        const modal = document.getElementById('modal-editar-titulo');
+        const input = document.getElementById('input-editar-titulo');
+        
+        if (modal) {
+            modal.classList.add('hidden');
+        }
+        if (input) {
+            input.value = '';
+        }
+        
+        tipoEdicaoTitulo = null;
+        idEdicaoTitulo = null;
+        idEdicaoTituloAux = null;
+    };
+    
+    /**
+     * Salva o título editado no modal
+     */
+    const salvarTituloModal = async () => {
+        const input = document.getElementById('input-editar-titulo');
+        if (!input) {
+            console.error('Campo de edição não encontrado');
+            return;
+        }
+        
+        const novoTitulo = input.value.trim();
+        
+        // Validação básica
+        if (!novoTitulo) {
+            mostrarModalAviso('O título não pode estar vazio.', 'Validação');
+            return;
+        }
+        
+        if (novoTitulo.length > 100) {
+            mostrarModalAviso('O título não pode ter mais de 100 caracteres.', 'Validação');
             return;
         }
         
         try {
-            // Valida seleção
-            const dados = obterSprintETarefa();
-            if (!dados.sucesso) {
-                if (dados.erro) {
-                    console.warn('Erro ao salvar título:', dados.erro);
-                }
-                desativarModoEdicao();
+            if (tipoEdicaoTitulo === 'sprint') {
+                await atualizarTituloSprint(idEdicaoTitulo, novoTitulo);
+                mostrarModalSucesso('Título da sprint atualizado com sucesso!');
+            } else if (tipoEdicaoTitulo === 'tarefa') {
+                await atualizarTituloTarefa(idEdicaoTituloAux, idEdicaoTitulo, novoTitulo);
+                mostrarModalSucesso('Título da tarefa atualizado com sucesso!');
+            } else if (tipoEdicaoTitulo === 'pasta') {
+                await renomearPasta(idEdicaoTitulo, novoTitulo, false);
+                mostrarModalSucesso('Nome da pasta atualizado com sucesso!');
+            } else {
+                console.error('Tipo de edição desconhecido:', tipoEdicaoTitulo);
+                mostrarModalErro('Erro ao salvar. Tipo de edição desconhecido.');
                 return;
             }
             
-            const elements = getTituloEditElements();
-            if (!elements.inputTituloTarefaEdit) {
-                console.warn('Campo de edição não encontrado');
-                return;
-            }
-            
-            // Valida título
-            const validacao = validarTituloTarefa(elements.inputTituloTarefaEdit.value);
-            if (!validacao.valido) {
-                alert(validacao.erro);
-                elements.inputTituloTarefaEdit.value = tituloTarefaOriginal;
-                desativarModoEdicao();
-                return;
-            }
-            
-            const novoTitulo = validacao.titulo;
-            
-            // Verifica se houve mudança
-            if (novoTitulo === tituloTarefaOriginal) {
-                desativarModoEdicao();
-                return;
-            }
-            
-            // Marca como salvando
-            isSalvandoTitulo = true;
-            
-            // Salva no Firestore
-            await atualizarTituloTarefa(sprintSelecionadaId, tarefaSelecionadaId, novoTitulo);
-            
-            // Atualiza breadcrumb imediatamente (otimização UX)
-            atualizarBreadcrumbTarefa(novoTitulo);
-            
-            // onSnapshot atualizará a UI automaticamente
-            desativarModoEdicao();
+            fecharModalEditarTitulo();
         } catch (error) {
             console.error('Erro ao salvar título:', error);
-            
-            // Mensagem de erro mais específica
             const mensagemErro = error.message || 'Erro ao salvar o título. Tente novamente.';
-            alert(mensagemErro);
-            
-            // Restaura valor original
-            const elements = getTituloEditElements();
-            if (elements.inputTituloTarefaEdit) {
-                elements.inputTituloTarefaEdit.value = tituloTarefaOriginal;
-            }
-        } finally {
-            // Sempre libera o flag, mesmo em caso de erro
-            isSalvandoTitulo = false;
-        }
-    };
-
-    /**
-     * Cancela a edição do título
-     */
-    const cancelarEdicaoTitulo = () => {
-        const elements = getTituloEditElements();
-        if (elements.inputTituloTarefaEdit) {
-            elements.inputTituloTarefaEdit.value = tituloTarefaOriginal;
-        }
-        desativarModoEdicao();
-    };
-
-    // Configura event listeners para edição de título
-    const configurarEventListenersTitulo = () => {
-        const elements = getTituloEditElements();
-        
-        // Listener no título (clique para editar)
-        if (elements.tituloTarefaEl) {
-            elements.tituloTarefaEl.addEventListener('click', entrarModoEdicaoTitulo);
-        }
-        
-        // Listener no botão de editar
-        if (elements.btnEditarTituloTarefa) {
-            elements.btnEditarTituloTarefa.addEventListener('click', (e) => {
-                e.stopPropagation();
-                entrarModoEdicaoTitulo();
-            });
-        }
-        
-        // Listeners no campo de edição
-        if (elements.inputTituloTarefaEdit) {
-            // Salva ao perder foco
-            elements.inputTituloTarefaEdit.addEventListener('blur', salvarTituloTarefa);
-            
-            // Tratamento de teclas
-            elements.inputTituloTarefaEdit.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    // Remove foco para disparar blur e salvar
-                    elements.inputTituloTarefaEdit.blur();
-                } else if (e.key === 'Escape') {
-                    e.preventDefault();
-                    cancelarEdicaoTitulo();
-                }
-            });
+            mostrarModalErro(mensagemErro);
         }
     };
     
-    // Inicializa listeners
-    configurarEventListenersTitulo();
+    // Event listeners do modal de edição
+    const formEditarTitulo = document.getElementById('form-editar-titulo');
+    if (formEditarTitulo) {
+        formEditarTitulo.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await salvarTituloModal();
+        });
+    }
+    
+    const btnCancelarEditarTitulo = document.getElementById('btn-cancelar-editar-titulo');
+    if (btnCancelarEditarTitulo) {
+        btnCancelarEditarTitulo.addEventListener('click', fecharModalEditarTitulo);
+    }
+    
+    // Fechar modal com ESC
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('modal-editar-titulo');
+            if (modal && !modal.classList.contains('hidden')) {
+                fecharModalEditarTitulo();
+            }
+        }
+    });
+    
+    // Fechar modal ao clicar no backdrop
+    const modalEditarTitulo = document.getElementById('modal-editar-titulo');
+    if (modalEditarTitulo) {
+        modalEditarTitulo.addEventListener('click', (e) => {
+            if (e.target === modalEditarTitulo) {
+                fecharModalEditarTitulo();
+            }
+        });
+    }
+    
+    // Event listeners para abrir modais
+    // Título da sprint
+    const tituloSprintEl = document.getElementById('titulo-sprint-selecionada');
+    if (tituloSprintEl) {
+        tituloSprintEl.addEventListener('click', () => {
+            if (sprintSelecionadaId) {
+                abrirModalEditarTituloSprint(sprintSelecionadaId);
+            }
+        });
+    }
+    
+    // Título da tarefa
+    const tituloTarefaEl = document.getElementById('titulo-tarefa-selecionada');
+    if (tituloTarefaEl) {
+        tituloTarefaEl.addEventListener('click', () => {
+            if (sprintSelecionadaId && tarefaSelecionadaId) {
+                abrirModalEditarTituloTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+            }
+        });
+    }
+    
+    const btnEditarTituloTarefa = document.getElementById('btn-editar-titulo-tarefa');
+    if (btnEditarTituloTarefa) {
+        btnEditarTituloTarefa.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (sprintSelecionadaId && tarefaSelecionadaId) {
+                abrirModalEditarTituloTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+            }
+        });
+    }
 
     // 15.5. Evento: Submit Nova Sprint
     const formSprint = document.getElementById('form-sprint');
@@ -7100,7 +7189,7 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             const nome = document.getElementById('sprint-nome').value.trim();
             if (!nome) {
-                alert('Por favor, informe o nome da sprint.');
+                mostrarModalAviso('Por favor, informe o nome da sprint.', 'Campo obrigatório');
                 return;
             }
             
@@ -7111,7 +7200,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // A sprint aparecerá automaticamente na lista via onSnapshot
             } catch (error) {
                 console.error('Erro ao criar sprint:', error);
-                alert('Erro ao criar sprint. Tente novamente.');
+                mostrarModalErro('Erro ao criar sprint. Tente novamente.');
             }
         });
     }
@@ -7443,7 +7532,7 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             const nome = document.getElementById('pasta-nome').value.trim();
             if (!nome) {
-                alert('Nome da pasta é obrigatório.');
+                mostrarModalAviso('Nome da pasta é obrigatório.', 'Campo obrigatório');
                 return;
             }
             const pastaIdPai = document.getElementById('pasta-pai').value;
@@ -7792,7 +7881,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
                 
-                alert('Configurações salvas com sucesso!');
+                mostrarModalSucesso('Configurações salvas com sucesso!');
                 
                 // Fecha o modal
                 const modal = document.getElementById('modal-settings');
@@ -7810,7 +7899,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 
             } catch (error) {
                 console.error('Erro ao salvar configurações:', error);
-                alert(error.message || 'Erro ao salvar configurações. Verifique os campos e tente novamente.');
+                mostrarModalErro(error.message || 'Erro ao salvar configurações. Verifique os campos e tente novamente.');
             } finally {
                 if (loadingText) loadingText.classList.remove('hidden');
                 if (loadingSpinner) loadingSpinner.classList.add('hidden');
@@ -7856,7 +7945,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const email = input.value.trim();
             if (!email) {
-                alert('Por favor, digite o email do novo proprietário.');
+                mostrarModalAviso('Por favor, digite o email do novo proprietário.', 'Campo obrigatório');
                 return;
             }
             
@@ -7867,18 +7956,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const recursoId = modal.dataset.recursoId;
             
             if (!tipo || !recursoId) {
-                alert('Erro: informações do recurso não encontradas.');
+                mostrarModalErro('Informações do recurso não encontradas.', 'Erro');
                 return;
             }
             
             try {
                 await transferirPropriedade(tipo, recursoId, email);
                 input.value = '';
-                alert('Propriedade transferida com sucesso!');
+                mostrarModalSucesso('Propriedade transferida com sucesso!');
                 modal.classList.add('hidden');
             } catch (error) {
                 console.error('Erro ao transferir propriedade:', error);
-                alert(error.message || 'Erro ao transferir propriedade.');
+                mostrarModalErro(error.message || 'Erro ao transferir propriedade.');
             }
         });
     }
@@ -7998,19 +8087,19 @@ const removerListenersDetectarMudancas = () => {
 const salvarDocumentoView = async () => {
     // Verificar autenticação
     if (!currentUser || !currentUser.uid) {
-        alert('Você precisa estar autenticado para salvar documentos.');
+        mostrarModalAviso('Você precisa estar autenticado para salvar documentos.', 'Autenticação necessária');
         return;
     }
     
     if (!documentoEditor) {
-        alert('Editor não inicializado. Por favor, recarregue a página.');
+        mostrarModalAviso('Editor não inicializado. Por favor, recarregue a página.', 'Editor indisponível');
         console.error('Editor não inicializado ao tentar salvar');
         return;
     }
     
     const titulo = document.getElementById('documento-titulo-view').value.trim();
     if (!titulo) {
-        alert('O título do documento é obrigatório.');
+        mostrarModalAviso('O título do documento é obrigatório.', 'Campo obrigatório');
         const tituloInput = document.getElementById('documento-titulo-view');
         if (tituloInput) {
             tituloInput.focus();
@@ -8023,7 +8112,7 @@ const salvarDocumentoView = async () => {
         conteudo = documentoEditor.getMarkdown();
     } catch (error) {
         console.error('Erro ao obter conteúdo do editor:', error);
-        alert('Erro ao obter conteúdo do editor. Por favor, tente novamente.');
+        mostrarModalErro('Erro ao obter conteúdo do editor. Por favor, tente novamente.');
         return;
     }
     
@@ -8050,13 +8139,13 @@ const salvarDocumentoView = async () => {
             if (firestoreService && firestoreService.get) {
                 dadosExistentes = await firestoreService.get(DOCUMENTS_COLLECTION, documentoEditandoId);
                 if (!dadosExistentes) {
-                    alert('Documento não encontrado.');
+                    mostrarModalErro('Documento não encontrado.');
                     return;
                 }
             } else {
                 const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId));
                 if (!docSnap.exists()) {
-                    alert('Documento não encontrado.');
+                    mostrarModalErro('Documento não encontrado.');
                     return;
                 }
                 dadosExistentes = docSnap.data();
@@ -8185,7 +8274,7 @@ const salvarDocumentoView = async () => {
         }
         
         mostrarStatusDocumento(mensagemErro, 'error');
-        alert(mensagemErro);
+        mostrarModalErro(mensagemErro);
     } finally {
         // Reabilita botão e esconde loading
         if (btnSalvar) btnSalvar.disabled = false;
@@ -8203,7 +8292,7 @@ const salvarDocumento = async () => {
     }
     
     // Se ainda está usando o modal antigo (deprecated - não deve acontecer mais)
-    alert('Por favor, use a nova tela de edição de documentos.');
+    mostrarModalInfo('Por favor, use a nova tela de edição de documentos.', 'Informação');
     console.warn('Tentativa de usar modal deprecated de documentos');
     return;
 };
@@ -8212,19 +8301,19 @@ const salvarDocumento = async () => {
 const salvarDocumentoOld = async () => {
     // Verificar autenticação
     if (!currentUser || !currentUser.uid) {
-        alert('Você precisa estar autenticado para salvar documentos.');
+        mostrarModalAviso('Você precisa estar autenticado para salvar documentos.', 'Autenticação necessária');
         return;
     }
     
     if (!documentoEditor) {
-        alert('Editor não inicializado. Por favor, feche e abra o modal novamente.');
+        mostrarModalAviso('Editor não inicializado. Por favor, feche e abra o modal novamente.', 'Editor indisponível');
         console.error('Editor não inicializado ao tentar salvar');
         return;
     }
     
     const titulo = document.getElementById('documento-titulo').value.trim();
     if (!titulo) {
-        alert('O título do documento é obrigatório.');
+        mostrarModalAviso('O título do documento é obrigatório.', 'Campo obrigatório');
         return;
     }
     
@@ -8233,7 +8322,7 @@ const salvarDocumentoOld = async () => {
         conteudo = documentoEditor.getMarkdown();
     } catch (error) {
         console.error('Erro ao obter conteúdo do editor:', error);
-        alert('Erro ao obter conteúdo do editor. Por favor, tente novamente.');
+        mostrarModalErro('Erro ao obter conteúdo do editor. Por favor, tente novamente.');
         return;
     }
     
@@ -8248,13 +8337,13 @@ const salvarDocumentoOld = async () => {
             if (firestoreService && firestoreService.get) {
                 dadosExistentes = await firestoreService.get(DOCUMENTS_COLLECTION, documentoEditandoId);
                 if (!dadosExistentes) {
-                    alert('Documento não encontrado.');
+                    mostrarModalErro('Documento não encontrado.');
                     return;
                 }
             } else {
                 const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId));
                 if (!docSnap.exists()) {
-                    alert('Documento não encontrado.');
+                    mostrarModalErro('Documento não encontrado.');
                     return;
                 }
                 dadosExistentes = docSnap.data();
@@ -8274,7 +8363,7 @@ const salvarDocumentoOld = async () => {
             } else {
                 await updateDoc(doc(db, DOCUMENTS_COLLECTION, documentoEditandoId), dadosDocumento);
             }
-            alert('Documento atualizado com sucesso!');
+            mostrarModalSucesso('Documento atualizado com sucesso!');
             
             // Se é documento de biblioteca, atualiza a lista do modal de gerenciamento se estiver aberto
             const bibliotecaIdAtual = dadosExistentes.bibliotecaId || bibliotecaIdFromModal;
@@ -8287,7 +8376,7 @@ const salvarDocumentoOld = async () => {
         } else {
             // Criação
             if (!currentUser || !currentUser.uid) {
-                alert('Você precisa estar autenticado para criar documentos.');
+                mostrarModalAviso('Você precisa estar autenticado para criar documentos.', 'Autenticação necessária');
                 return;
             }
             
@@ -8340,7 +8429,7 @@ const salvarDocumentoOld = async () => {
                 }
             }
             
-            alert('Documento criado com sucesso!');
+            mostrarModalSucesso('Documento criado com sucesso!');
         }
         
         // Limpa bibliotecaId do modal
@@ -8365,7 +8454,7 @@ const salvarDocumentoOld = async () => {
             mensagemErro = `Erro ao salvar: ${e.message}`;
         }
         
-        alert(mensagemErro);
+        mostrarModalErro(mensagemErro);
     }
 };
 
@@ -8434,10 +8523,10 @@ const excluirDocumento = async (documentoId) => {
             }
         }
         
-        alert('Documento excluído com sucesso!');
+        mostrarModalSucesso('Documento excluído com sucesso!');
     } catch (e) {
         console.error('Erro ao excluir documento:', e);
-        alert('Não foi possível excluir o documento.');
+        mostrarModalErro('Não foi possível excluir o documento.');
     }
 };
 
@@ -8471,13 +8560,13 @@ const fecharModalBiblioteca = () => {
 
 const salvarBiblioteca = async () => {
     if (!currentUser || !currentUser.uid) {
-        alert('Você precisa estar autenticado para criar bibliotecas.');
+        mostrarModalAviso('Você precisa estar autenticado para criar bibliotecas.', 'Autenticação necessária');
         return;
     }
     
     const nome = document.getElementById('biblioteca-nome').value.trim();
     if (!nome) {
-        alert('O nome da biblioteca é obrigatório.');
+        mostrarModalAviso('O nome da biblioteca é obrigatório.', 'Campo obrigatório');
         return;
     }
     
@@ -8502,7 +8591,7 @@ const salvarBiblioteca = async () => {
             } else {
                 await updateDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaEditandoId), dadosBiblioteca);
             }
-            alert('Biblioteca atualizada com sucesso!');
+            mostrarModalSucesso('Biblioteca atualizada com sucesso!');
         } else {
             // Criação
             dadosBiblioteca.documentos = [];
@@ -8516,7 +8605,7 @@ const salvarBiblioteca = async () => {
             } else {
                 await addDoc(collection(db, BIBLIOTECAS_COLLECTION), dadosBiblioteca);
             }
-            alert('Biblioteca criada com sucesso!');
+            mostrarModalSucesso('Biblioteca criada com sucesso!');
         }
         
         fecharModalBiblioteca();
@@ -8533,7 +8622,7 @@ const salvarBiblioteca = async () => {
             mensagemErro = `Erro ao salvar: ${e.message}`;
         }
         
-        alert(mensagemErro);
+        mostrarModalErro(mensagemErro);
     }
 };
 
@@ -8568,10 +8657,10 @@ const excluirBiblioteca = async (bibliotecaId) => {
         } else {
             await deleteDoc(doc(db, BIBLIOTECAS_COLLECTION, bibliotecaId));
         }
-        alert('Biblioteca excluída com sucesso!');
+        mostrarModalSucesso('Biblioteca excluída com sucesso!');
     } catch (e) {
         console.error('Erro ao excluir biblioteca:', e);
-        alert('Não foi possível excluir a biblioteca.');
+        mostrarModalErro('Não foi possível excluir a biblioteca.');
     }
 };
 
@@ -8631,7 +8720,7 @@ const abrirModalDocumentoBiblioteca = async (documentoId, bibliotecaId) => {
 const abrirModalDocumentoBibliotecaOld = async (documentoId, bibliotecaId) => {
     // Verificar autenticação
     if (!currentUser || !currentUser.uid) {
-        alert('Você precisa estar autenticado para criar ou editar documentos.');
+        mostrarModalAviso('Você precisa estar autenticado para criar ou editar documentos.', 'Autenticação necessária');
         return;
     }
     
@@ -8645,7 +8734,7 @@ const abrirModalDocumentoBibliotecaOld = async (documentoId, bibliotecaId) => {
         // Tenta o namespace global direto
         ToastUIEditor = Editor;
     } else {
-        alert('Editor Markdown não está disponível. Por favor, recarregue a página.');
+        mostrarModalErro('Editor Markdown não está disponível. Por favor, recarregue a página.', 'Editor não disponível');
         console.error('Toast UI Editor não está carregado');
         return;
     }
@@ -8656,13 +8745,13 @@ const abrirModalDocumentoBibliotecaOld = async (documentoId, bibliotecaId) => {
     const container = document.getElementById('documento-md-editor-container');
     
     if (!modal || !form || !container) {
-        alert('Erro ao abrir modal de documento. Elementos não encontrados.');
+        mostrarModalErro('Erro ao abrir modal de documento. Elementos não encontrados.');
         console.error('Elementos do modal não encontrados:', { modal, form, container });
         return;
     }
     
     if (!bibliotecaId) {
-        alert('ID da biblioteca não informado.');
+        mostrarModalAviso('ID da biblioteca não informado.', 'Informação faltando');
         return;
     }
     
@@ -8673,7 +8762,7 @@ const abrirModalDocumentoBibliotecaOld = async (documentoId, bibliotecaId) => {
             // Busca o documento
             const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
             if (!docSnap.exists()) {
-                alert('Documento não encontrado.');
+                mostrarModalErro('Documento não encontrado.');
                 return;
             }
             
@@ -8713,7 +8802,7 @@ const abrirModalDocumentoBibliotecaOld = async (documentoId, bibliotecaId) => {
                 });
             } catch (editorError) {
                 console.error('Erro ao inicializar ToastUI Editor:', editorError);
-                alert('Erro ao inicializar o editor. Por favor, tente novamente.');
+                mostrarModalErro('Erro ao inicializar o editor. Por favor, tente novamente.', 'Erro no editor');
                 return;
             }
         } else {
@@ -8748,7 +8837,7 @@ const abrirModalDocumentoBibliotecaOld = async (documentoId, bibliotecaId) => {
                 });
             } catch (editorError) {
                 console.error('Erro ao inicializar ToastUI Editor:', editorError);
-                alert('Erro ao inicializar o editor. Por favor, tente novamente.');
+                mostrarModalErro('Erro ao inicializar o editor. Por favor, tente novamente.', 'Erro no editor');
                 return;
             }
         }
@@ -8765,7 +8854,7 @@ const abrirModalDocumentoBibliotecaOld = async (documentoId, bibliotecaId) => {
             mensagemErro = `Erro ao carregar documento: ${error.message}`;
         }
         
-        alert(mensagemErro);
+        mostrarModalErro(mensagemErro);
     }
 };
 
@@ -8787,7 +8876,7 @@ const mostrarOpcoesExportacao = async (documentoId, tituloDocumento, tipo) => {
     } else if (opcao === '2') {
         await exportarDocumentoPDFLegacy(documentoId, tituloDocumento);
     } else {
-        alert('Opção inválida.');
+        mostrarModalAviso('Opção inválida.', 'Opção inválida');
     }
 };
 
@@ -8795,7 +8884,7 @@ const exportarDocumentoMarkdown = async (documentoId, tituloDocumento) => {
     try {
         const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
         if (!docSnap.exists()) {
-            alert('Documento não encontrado.');
+            mostrarModalErro('Documento não encontrado.');
             return;
         }
         
@@ -8811,10 +8900,10 @@ const exportarDocumentoMarkdown = async (documentoId, tituloDocumento) => {
         a.click();
         URL.revokeObjectURL(url);
         
-        alert('Documento exportado com sucesso!');
+        mostrarModalSucesso('Documento exportado com sucesso!');
     } catch (e) {
         console.error('Erro ao exportar documento:', e);
-        alert('Não foi possível exportar o documento.');
+        mostrarModalErro('Não foi possível exportar o documento.');
     }
 };
 
@@ -8826,13 +8915,13 @@ const exportarDocumentoPDFLegacy = async (documentoId, tituloDocumento) => {
         if (firestoreService && firestoreService.get) {
             documento = await firestoreService.get(DOCUMENTS_COLLECTION, documentoId);
             if (!documento) {
-                alert('Documento não encontrado.');
+                mostrarModalErro('Documento não encontrado.');
                 return;
             }
         } else {
             const docSnap = await getDoc(doc(db, DOCUMENTS_COLLECTION, documentoId));
             if (!docSnap.exists()) {
-                alert('Documento não encontrado.');
+                mostrarModalErro('Documento não encontrado.');
                 return;
             }
             documento = docSnap.data();
@@ -8853,7 +8942,7 @@ const exportarDocumentoPDFLegacy = async (documentoId, tituloDocumento) => {
         }, 500);
     } catch (e) {
         console.error('Erro ao exportar PDF:', e);
-        alert('Não foi possível exportar o PDF.');
+        mostrarModalErro('Não foi possível exportar o PDF.');
     }
 };
 
@@ -8889,10 +8978,10 @@ const removerDocumentoDaBiblioteca = async (documentoId, bibliotecaId) => {
         }
         
         renderizarDocumentosBiblioteca(bibliotecaId);
-        alert('Documento removido da biblioteca!');
+        mostrarModalSucesso('Documento removido da biblioteca!');
     } catch (e) {
         console.error('Erro ao remover documento da biblioteca:', e);
-        alert('Não foi possível remover o documento.');
+        mostrarModalErro('Não foi possível remover o documento.');
     }
 };
 
