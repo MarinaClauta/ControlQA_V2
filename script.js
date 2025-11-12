@@ -7229,20 +7229,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     // 16.1. Navegação Mobile
-    const btnMobileMenu = document.getElementById('btn-mobile-menu');
-    const mobileMenu = document.getElementById('mobile-menu');
+    // Menu mobile do topo foi removido - usando barra de navegação no rodapé
     const mobileOverlay = document.getElementById('mobile-overlay');
     const painelSprints = document.getElementById('painel-sprints');
     const painelCenarios = document.getElementById('painel-cenarios');
     
-    const abrirMenuMobile = () => {
-        mobileMenu.classList.remove('hidden');
-    };
-    
-    const fecharMenuMobile = () => {
-        mobileMenu.classList.add('hidden');
-        if (mobileOverlay) mobileOverlay.classList.add('hidden');
-    };
+    // Funções para menu mobile removidas - não são mais necessárias
+    const abrirMenuMobile = () => {};
+    const fecharMenuMobile = () => {};
     
     const abrirSidebarMobile = () => {
         if (painelSprints) {
@@ -7272,38 +7266,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
     
-    // O handler do menu hambúrguer será definido mais abaixo com lógica condicional
-    
-    // Botões mobile do menu
-    const btnOpenAppMobile = document.getElementById('btn-open-app-mobile');
-    const btnOpenDashboardMobile = document.getElementById('btn-open-dashboard-mobile');
-    const btnOpenBibliotecaMobile = document.getElementById('btn-open-biblioteca-mobile');
-    const btnOpenSettingsMobile = document.getElementById('btn-open-settings-mobile');
+    // Botões mobile do menu do topo foram removidos - usando barra de navegação no rodapé
     const btnLogoutMobile = document.getElementById('btn-logout-mobile');
     
-    if (btnOpenAppMobile) {
-        btnOpenAppMobile.addEventListener('click', () => {
+    // Botões da barra de navegação do rodapé (mobile/tablet)
+    const btnBottomApp = document.getElementById('btn-bottom-app');
+    const btnBottomDashboard = document.getElementById('btn-bottom-dashboard');
+    const btnBottomBiblioteca = document.getElementById('btn-bottom-biblioteca');
+    const btnBottomSettings = document.getElementById('btn-bottom-settings');
+    
+    if (btnBottomApp) {
+        btnBottomApp.addEventListener('click', () => {
             mostrarView('app');
-            fecharMenuMobile();
         });
     }
     
-    if (btnOpenDashboardMobile) {
-        btnOpenDashboardMobile.addEventListener('click', () => {
+    if (btnBottomDashboard) {
+        btnBottomDashboard.addEventListener('click', () => {
             mostrarView('dashboard');
-            fecharMenuMobile();
         });
     }
     
-    if (btnOpenBibliotecaMobile) {
-        btnOpenBibliotecaMobile.addEventListener('click', () => {
+    if (btnBottomBiblioteca) {
+        btnBottomBiblioteca.addEventListener('click', () => {
             mostrarView('biblioteca');
-            fecharMenuMobile();
         });
     }
     
-    if (btnOpenSettingsMobile) {
-        btnOpenSettingsMobile.addEventListener('click', () => {
+    if (btnBottomSettings) {
+        btnBottomSettings.addEventListener('click', () => {
             const modal = document.getElementById('modal-settings');
             if (modal) {
                 // Preenche email atual
@@ -7346,7 +7337,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 modal.classList.remove('hidden');
             }
-            fecharMenuMobile();
         });
     }
     
@@ -7380,34 +7370,8 @@ document.addEventListener('DOMContentLoaded', () => {
         btnFecharSidebarMobile.addEventListener('click', fecharSidebarMobile);
     }
     
-    // Botão no header para abrir sidebar em mobile
-    // Quando estiver na view-app, o menu hambúrguer abre a sidebar de sprints
-    if (btnMobileMenu) {
-        // Remover listener anterior se existir
-        const newBtnMobileMenu = btnMobileMenu.cloneNode(true);
-        btnMobileMenu.parentNode.replaceChild(newBtnMobileMenu, btnMobileMenu);
-        
-        newBtnMobileMenu.addEventListener('click', (e) => {
-            const viewApp = document.getElementById('view-app');
-            if (viewApp && !viewApp.classList.contains('hidden')) {
-                // Na view-app, abrir/fechar sidebar de sprints
-                e.preventDefault();
-                e.stopPropagation();
-                if (painelSprints && painelSprints.classList.contains('mobile-open')) {
-                    fecharSidebarMobile();
-                } else {
-                    abrirSidebarMobile();
-                }
-            } else {
-                // Fora da view-app, abrir/fechar menu mobile
-                if (mobileMenu && mobileMenu.classList.contains('hidden')) {
-                    abrirMenuMobile();
-                } else {
-                    fecharMenuMobile();
-                }
-            }
-        });
-    }
+    // Botão hambúrguer removido - usando barra de navegação no rodapé
+    // A sidebar de sprints pode ser aberta através de outros métodos se necessário
     
     // Exportar funções para uso global
     window.abrirSidebarMobile = abrirSidebarMobile;

@@ -148,11 +148,7 @@
 <body class="bg-gray-50 font-sans">
 
     <header class="bg-indigo-700 text-white shadow-lg h-16 flex items-center px-4 sm:px-6 fixed top-0 w-full z-40 hidden">
-        <button id="btn-mobile-menu" class="lg:hidden mr-3 p-2 rounded hover:bg-indigo-600 transition">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-            </svg>
-        </button>
+        <!-- Botão hambúrguer removido - usando barra de navegação no rodapé -->
         <h1 class="text-lg sm:text-xl font-bold flex items-center flex-1 min-w-0">
             <img src="2.svg" alt="Logo" class="w-5 h-5 sm:w-6 sm:h-6 mr-2 flex-shrink-0">
             <span class="truncate hidden sm:inline">Gerenciador de Cenários de Teste (v2)</span>
@@ -170,18 +166,10 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
             </svg>
         </button>
-        <!-- Menu Mobile -->
-        <div id="mobile-menu" class="lg:hidden fixed top-16 left-0 w-full bg-indigo-700 shadow-lg z-30 hidden">
-            <div class="flex flex-col">
-                <button id="btn-open-app-mobile" class="px-4 py-3 text-left hover:bg-indigo-600 transition border-b border-indigo-600">App</button>
-                <button id="btn-open-dashboard-mobile" class="px-4 py-3 text-left hover:bg-indigo-600 transition border-b border-indigo-600">Dashboard</button>
-                <button id="btn-open-biblioteca-mobile" class="px-4 py-3 text-left hover:bg-indigo-600 transition border-b border-indigo-600">Biblioteca</button>
-                <button id="btn-open-settings-mobile" class="px-4 py-3 text-left hover:bg-indigo-600 transition">Configurações</button>
-            </div>
-        </div>
+        <!-- Menu Mobile removido - usando barra de navegação no rodapé -->
     </header>
 
-    <main id="view-app" class="flex pt-16 h-screen-minus-header hidden">
+    <main id="view-app" class="flex pt-16 pb-16 lg:pb-0 h-screen-minus-header hidden">
         <!-- Overlay para mobile -->
         <div id="mobile-overlay" class="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-20 hidden"></div>
         
@@ -335,7 +323,7 @@
     </main>
 
     <!-- View: Dashboard -->
-    <section id="view-dashboard" class="pt-20 px-6 pb-8 hidden bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+    <section id="view-dashboard" class="pt-20 px-6 pb-24 lg:pb-8 hidden bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
         <div class="max-w-7xl mx-auto">
             <!-- Header -->
             <div class="mb-8">
@@ -809,7 +797,7 @@
     </section>
 
     <!-- View: Editor Avançado de Documentos (TipTap) -->
-    <section id="view-editor-documentos" class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 hidden pt-16">
+    <section id="view-editor-documentos" class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 hidden pt-16 pb-16 lg:pb-0">
         <div class="min-h-full flex flex-col items-center p-4">
             <!-- Área Central do Documento (Simulando uma folha A4) -->
             <div class="w-full max-w-4xl bg-white shadow-2xl rounded-xl overflow-hidden flex flex-col" style="min-height: calc(100vh - 8rem);">
@@ -868,7 +856,7 @@
     </section>
     
     <!-- View: Biblioteca de Documentos (TipTap) -->
-    <section id="view-biblioteca-documentos" class="pt-20 px-6 pb-8 hidden bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+    <section id="view-biblioteca-documentos" class="pt-20 px-6 pb-24 lg:pb-8 hidden bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
         <div class="max-w-6xl mx-auto">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
                 <div>
@@ -1489,5 +1477,36 @@
             }
         });
     </script>
+
+    <!-- Barra de Navegação Fixa no Rodapé (Mobile/Tablet) -->
+    <nav id="bottom-nav-mobile" class="lg:hidden fixed bottom-0 left-0 right-0 bg-indigo-700 text-white shadow-lg z-50 border-t border-indigo-600">
+        <div class="flex justify-around items-center h-16">
+            <button id="btn-bottom-app" class="flex flex-col items-center justify-center flex-1 h-full hover:bg-indigo-600 transition active:bg-indigo-500">
+                <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                </svg>
+                <span class="text-xs font-medium">App</span>
+            </button>
+            <button id="btn-bottom-dashboard" class="flex flex-col items-center justify-center flex-1 h-full hover:bg-indigo-600 transition active:bg-indigo-500">
+                <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                </svg>
+                <span class="text-xs font-medium">Dashboard</span>
+            </button>
+            <button id="btn-bottom-biblioteca" class="flex flex-col items-center justify-center flex-1 h-full hover:bg-indigo-600 transition active:bg-indigo-500">
+                <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                </svg>
+                <span class="text-xs font-medium">Biblioteca</span>
+            </button>
+            <button id="btn-bottom-settings" class="flex flex-col items-center justify-center flex-1 h-full hover:bg-indigo-600 transition active:bg-indigo-500">
+                <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+                <span class="text-xs font-medium">Config</span>
+            </button>
+        </div>
+    </nav>
 </body>
 </html>
