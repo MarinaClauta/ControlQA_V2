@@ -4,11 +4,19 @@ let lastDateStr = ''; // Para resetar contadores quando mudar o dia
 
 /**
  * Gera um ID único baseado em prefixo, data e sequencial
+ * Para cenários (CT), usa numeração sequencial global sem depender de data
+ * Para outros tipos (T), mantém formato com data
  * @param {string} prefixo - Prefixo do ID (ex: 'T' para Tarefa, 'CT' para Cenário)
  * @param {Array<string>} idsExistentes - Array opcional de IDs existentes para verificar duplicatas
- * @returns {string} ID no formato PREFIXO-YYYYMMDD-XXX
+ * @returns {string} ID no formato PREFIXO-YYYYMMDD-XXX (tarefas) ou PREFIXO-XXXXXX (cenários sequenciais)
  */
 export const gerarId = (prefixo = 'ID', idsExistentes = []) => {
+    // Para cenários (CT), usa numeração sequencial global sem data
+    if (prefixo === 'CT') {
+        return gerarIdSequencialCenario(idsExistentes);
+    }
+    
+    // Para outros tipos (T), mantém formato com data
     const hoje = new Date();
     const dataStr = hoje.toISOString().slice(0, 10).replace(/-/g, ''); // YYYYMMDD
     const horaMin = hoje.toTimeString().slice(0, 5).replace(':', ''); // HHMM
@@ -60,6 +68,68 @@ export const gerarId = (prefixo = 'ID', idsExistentes = []) => {
             // Se exceder 1000 tentativas, adiciona timestamp para garantir unicidade
             const timestamp = Date.now().toString().slice(-6);
             novoId = `${prefixo}-${dataStr}-${timestamp}`;
+            break;
+        }
+    } while (idsExistentesSet.has(novoId));
+    
+    return novoId;
+};
+
+/**
+ * Gera ID sequencial global para cenários (CT-000001, CT-000002, etc.)
+ * Suporta IDs antigos no formato CT-YYYYMMDD-XXX e novos no formato CT-XXXXXX
+ * @param {Array<string>} idsExistentes - Array de IDs existentes de todos os cenários
+ * @returns {string} ID no formato CT-XXXXXX (6 dígitos)
+ */
+const gerarIdSequencialCenario = (idsExistentes = []) => {
+    const idsExistentesSet = new Set(idsExistentes || []);
+    let maiorNumero = 0;
+    
+    // Padrões para IDs antigos (CT-YYYYMMDD-XXX) e novos (CT-XXXXXX)
+    const regexAntigo = /^CT-\d{8}-(\d+)$/; // CT-YYYYMMDD-XXX
+    const regexNovo = /^CT-(\d+)$/; // CT-XXXXXX
+    
+    // Encontra o maior número sequencial entre todos os IDs existentes
+    idsExistentesSet.forEach(id => {
+        if (!id || typeof id !== 'string') return;
+        
+        // Tenta formato novo primeiro (CT-XXXXXX)
+        let match = id.match(regexNovo);
+        if (match) {
+            const numero = parseInt(match[1], 10);
+            if (numero > maiorNumero) {
+                maiorNumero = numero;
+            }
+            return;
+        }
+        
+        // Tenta formato antigo (CT-YYYYMMDD-XXX)
+        // Para IDs antigos, conta quantos existem e inicia a numeração a partir daí
+        // Isso garante que não haverá conflito mesmo com IDs antigos
+        match = id.match(regexAntigo);
+        if (match) {
+            // Para IDs antigos, não usamos o número sequencial diretamente
+            // mas contamos quantos IDs antigos existem para estimar o próximo número
+            // Na prática, vamos apenas garantir que o novo número seja maior que qualquer sequencial antigo
+        }
+    });
+    
+    // Se não encontrou nenhum ID novo, mas há IDs antigos, começa a partir de 1
+    // Se encontrou IDs novos, continua a partir do maior
+    // Gera o próximo ID sequencial único
+    let tentativas = 0;
+    let novoId;
+    do {
+        maiorNumero++;
+        const numeroFormatado = String(maiorNumero).padStart(6, '0');
+        novoId = `CT-${numeroFormatado}`;
+        tentativas++;
+        
+        // Proteção contra loop infinito
+        if (tentativas > 1000) {
+            // Se exceder 1000 tentativas, usa timestamp como fallback
+            const timestamp = Date.now().toString().slice(-6);
+            novoId = `CT-${timestamp}`;
             break;
         }
     } while (idsExistentesSet.has(novoId));

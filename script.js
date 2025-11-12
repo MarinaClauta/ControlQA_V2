@@ -907,15 +907,36 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
     
     // Fallback para implementação legada
     try {
-        // Coleta IDs existentes de todos os cenários de todas as tarefas para garantir unicidade
+        // Coleta IDs existentes de TODAS as sprints para garantir unicidade global
         const idsExistentes = [];
-        sprint.tarefas.forEach(t => {
-            (t.cenarios || []).forEach(c => {
-                if (c.id && typeof c.id === 'string') {
-                    idsExistentes.push(c.id);
-                }
+        
+        // Primeiro tenta usar appState (mais rápido, já está em memória)
+        if (appState && appState.sprints && Array.isArray(appState.sprints)) {
+            appState.sprints.forEach(s => {
+                if (!s || !s.tarefas) return;
+                s.tarefas.forEach(t => {
+                    if (!t || !t.cenarios) return;
+                    t.cenarios.forEach(c => {
+                        if (c && c.id && typeof c.id === 'string') {
+                            idsExistentes.push(c.id);
+                        }
+                    });
+                });
             });
-        });
+        } else if (estado && Array.isArray(estado)) {
+            // Fallback para estado local legado
+            estado.forEach(s => {
+                if (!s || !s.tarefas) return;
+                s.tarefas.forEach(t => {
+                    if (!t || !t.cenarios) return;
+                    t.cenarios.forEach(c => {
+                        if (c && c.id && typeof c.id === 'string') {
+                            idsExistentes.push(c.id);
+                        }
+                    });
+                });
+            });
+        }
         
         const tarefasAtualizadas = sprint.tarefas.map(tarefa => {
             if (tarefa.id !== tarefaId) return tarefa;

@@ -217,6 +217,53 @@ export class SprintService {
     }
     
     /**
+     * Coleta todos os IDs de cenários de todas as sprints (global)
+     * @returns {Promise<Array<string>>} Array com todos os IDs de cenários existentes
+     */
+    async coletarTodosIdsCenarios() {
+        const idsExistentes = [];
+        
+        // Primeiro tenta usar appState (mais rápido, já está em memória)
+        if (this.appState && this.appState.sprints && Array.isArray(this.appState.sprints)) {
+            this.appState.sprints.forEach(sprint => {
+                if (!sprint || !sprint.tarefas) return;
+                sprint.tarefas.forEach(tarefa => {
+                    if (!tarefa || !tarefa.cenarios) return;
+                    tarefa.cenarios.forEach(cenario => {
+                        if (cenario && cenario.id && typeof cenario.id === 'string') {
+                            idsExistentes.push(cenario.id);
+                        }
+                    });
+                });
+            });
+            return idsExistentes;
+        }
+        
+        // Fallback: busca todas as sprints do banco
+        try {
+            const todasSprints = await this.firestore.getAll(SPRINT_COLLECTION, []);
+            if (todasSprints && Array.isArray(todasSprints)) {
+                todasSprints.forEach(sprint => {
+                    if (!sprint || !sprint.tarefas) return;
+                    sprint.tarefas.forEach(tarefa => {
+                        if (!tarefa || !tarefa.cenarios) return;
+                        tarefa.cenarios.forEach(cenario => {
+                            if (cenario && cenario.id && typeof cenario.id === 'string') {
+                                idsExistentes.push(cenario.id);
+                            }
+                        });
+                    });
+                });
+            }
+        } catch (error) {
+            console.warn('Erro ao buscar todas as sprints para coletar IDs de cenários:', error);
+            // Continua mesmo com erro, usando apenas os IDs já coletados do appState
+        }
+        
+        return idsExistentes;
+    }
+    
+    /**
      * Adiciona um cenário a uma tarefa
      * @param {string} sprintId - ID da sprint
      * @param {string} tarefaId - ID da tarefa
@@ -239,17 +286,10 @@ export class SprintService {
             throw new Error('Tarefa não encontrada');
         }
         
-        // Coleta IDs existentes de todos os cenários de todas as tarefas para garantir unicidade
-        const idsExistentes = [];
-        (sprint.tarefas || []).forEach(t => {
-            (t.cenarios || []).forEach(c => {
-                if (c.id && typeof c.id === 'string') {
-                    idsExistentes.push(c.id);
-                }
-            });
-        });
+        // Coleta IDs existentes de TODAS as sprints para garantir unicidade global
+        const idsExistentes = await this.coletarTodosIdsCenarios();
         
-        // Gera ID obrigatoriamente - formato CT-YYYYMMDD-XXX, verificando IDs existentes
+        // Gera ID obrigatoriamente - formato CT-XXXXXX (sequencial global), verificando IDs existentes
         const cenarioId = gerarId('CT', idsExistentes);
         
         // Remove id do cenarioData se existir (para garantir que o ID gerado seja usado)
