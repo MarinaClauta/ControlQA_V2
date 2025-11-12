@@ -615,7 +615,12 @@ export class AuthService {
         };
         
         const message = errorMessages[errorCode] || error.message || 'Erro ao autenticar. Tente novamente.';
-        return new Error(message);
+        const newError = new Error(message);
+        // Preserva o código original do erro para permitir verificação no código que captura o erro
+        if (errorCode) {
+            newError.code = errorCode;
+        }
+        return newError;
     }
     
     /**

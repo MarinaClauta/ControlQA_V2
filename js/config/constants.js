@@ -14,3 +14,6 @@ export const STATUS_MAP = {
     'Aprovado': { label: 'Aprovado', color: 'bg-green-500', text: 'text-green-800', border: 'border-green-500' },
     'Falhou':   { label: 'Falhou',   color: 'bg-red-500',   text: 'text-red-800',   border: 'border-red-500' },
 };
+
+// Email de suporte para solicitação de registro
+export const SUPPORT_EMAIL = 'ninaoliveira94@gmail.com';

@@ -16,7 +16,7 @@ if (window.appState) {
 // Importa constantes e utilitários dos módulos refatorados
 import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField } from './js/utils/helpers.js';
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from './js/utils/validators.js';
-import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP } from './js/config/constants.js';
+import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP, SUPPORT_EMAIL } from './js/config/constants.js';
 
 // Importa auth do módulo de configuração do Firebase (já inicializado)
 // db não é mais necessário pois usamos firestoreService (que agora usa Realtime Database)
@@ -3306,14 +3306,20 @@ async function salvarTipTapDocumento() {
             };
             
             // Usa firestoreService se disponível
-            if (firestoreService && firestoreService.update) {
-                await firestoreService.update(TIPTAP_DOCUMENTS_COLLECTION, tiptapDocumentId, dadosDocumento);
+            const firestoreSvc = window.firestoreService || firestoreService;
+            if (firestoreSvc && firestoreSvc.update) {
+                await firestoreSvc.update(TIPTAP_DOCUMENTS_COLLECTION, tiptapDocumentId, dadosDocumento);
             } else {
                 // Fallback para implementação legada
                 const docRef = doc(db, TIPTAP_DOCUMENTS_COLLECTION, tiptapDocumentId);
                 await updateDoc(docRef, dadosDocumento);
             }
             alert(`Documento "${title}" atualizado com sucesso!`);
+            
+            // Fecha o editor após salvar com sucesso
+            setTimeout(() => {
+                fecharEditorTipTap();
+            }, 500);
         } else {
             // Cria novo documento
             const dadosDocumento = {
@@ -3330,8 +3336,9 @@ async function salvarTipTapDocumento() {
             };
             
             // Usa firestoreService se disponível
-            if (firestoreService && firestoreService.add) {
-                const docId = await firestoreService.add(TIPTAP_DOCUMENTS_COLLECTION, dadosDocumento);
+            const firestoreSvc = window.firestoreService || firestoreService;
+            if (firestoreSvc && firestoreSvc.add) {
+                const docId = await firestoreSvc.add(TIPTAP_DOCUMENTS_COLLECTION, dadosDocumento);
                 tiptapDocumentId = docId;
             } else {
                 // Fallback para implementação legada
@@ -3339,6 +3346,11 @@ async function salvarTipTapDocumento() {
                 tiptapDocumentId = docRef.id;
             }
             alert(`Documento "${title}" salvo com sucesso!`);
+            
+            // Fecha o editor após salvar com sucesso
+            setTimeout(() => {
+                fecharEditorTipTap();
+            }, 500);
         }
     } catch (error) {
         console.error('Erro ao salvar documento:', error);
@@ -4053,10 +4065,23 @@ async function abrirEditorTipTap(documentId = null) {
     // Carrega documento se editando
     if (documentId) {
         try {
-            const docRef = doc(db, TIPTAP_DOCUMENTS_COLLECTION, documentId);
-            const docSnap = await getDoc(docRef);
-            if (docSnap.exists()) {
-                const data = docSnap.data();
+            // Usa firestoreService se disponível
+            let data = null;
+            const firestoreSvc = window.firestoreService || firestoreService;
+            
+            if (firestoreSvc && typeof firestoreSvc.get === 'function') {
+                data = await firestoreSvc.get(TIPTAP_DOCUMENTS_COLLECTION, documentId);
+            } else {
+                // Fallback: tenta buscar da lista de documentos já carregada
+                if (Array.isArray(tiptapDocumentsList)) {
+                    const documentoExistente = tiptapDocumentsList.find(d => d && d.id === documentId);
+                    if (documentoExistente) {
+                        data = documentoExistente;
+                    }
+                }
+            }
+            
+            if (data) {
                 initializeTipTapEditor(documentId, data.titulo || 'Sem Título', data.conteudoHTML || data.conteudoJSON);
                 // Define pastaId no seletor
                 const pastaSelect = document.getElementById('document-pasta-select');
@@ -6176,6 +6201,36 @@ async function exportarTodosCenariosSprint(sprintId) {
     }
 }
 
+/**
+ * Exibe modal de suporte para registro quando usuário não encontrado
+ */
+function exibirModalSuporteRegistro() {
+    const modal = document.getElementById('modal-suporte-registro');
+    const emailLink = document.getElementById('modal-suporte-email-link');
+    
+    if (!modal || !emailLink) {
+        console.warn('Elementos do modal de suporte não encontrados');
+        return;
+    }
+    
+    // Preenche o email de suporte
+    emailLink.textContent = SUPPORT_EMAIL;
+    emailLink.href = `mailto:${SUPPORT_EMAIL}?subject=Solicitação de Registro - ControlQA&body=Olá,%0D%0A%0D%0AGostaria de solicitar o registro de uma nova conta no sistema ControlQA.%0D%0A%0D%0AAtenciosamente`;
+    
+    // Exibe o modal
+    modal.classList.remove('hidden');
+}
+
+/**
+ * Fecha o modal de suporte para registro
+ */
+function fecharModalSuporteRegistro() {
+    const modal = document.getElementById('modal-suporte-registro');
+    if (modal) {
+        modal.classList.add('hidden');
+    }
+}
+
 // ===============================
 // Event Listeners
 // ===============================
@@ -6184,6 +6239,12 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 1. INICIALIZAÇÃO: subscribeToSprints será chamado após autenticação em onAuthStateChanged
     // Não chama aqui para evitar problemas de timing com currentUserProfile
+
+    // Preenche email de suporte na tela de login
+    const loginSupportEmail = document.getElementById('login-support-email');
+    if (loginSupportEmail) {
+        loginSupportEmail.textContent = SUPPORT_EMAIL;
+    }
 
     // 1.5. Eventos de Autenticação
     // Formulário de Login
@@ -6242,23 +6303,41 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.error('Erro ao fazer login:', error);
                 if (errorDiv) {
                     let errorMessage = 'Erro ao fazer login. Tente novamente.';
-                    if (error.message) {
-                        errorMessage = error.message;
-                    } else if (error.code === 'auth/user-not-found') {
+                    let mostrarModalSuporte = false;
+                    
+                    // Verifica código de erro (quando disponível - erro direto do Firebase)
+                    if (error.code === 'auth/user-not-found') {
                         errorMessage = 'Usuário não encontrado. Verifique o email.';
+                        mostrarModalSuporte = true;
+                    } else if (error.code === 'auth/invalid-credential') {
+                        errorMessage = 'Email ou senha incorretos.';
+                        mostrarModalSuporte = true;
                     } else if (error.code === 'auth/wrong-password') {
                         errorMessage = 'Senha incorreta.';
                     } else if (error.code === 'auth/invalid-email') {
                         errorMessage = 'Email inválido.';
-                    } else if (error.code === 'auth/invalid-credential') {
-                        errorMessage = 'Email ou senha incorretos.';
                     } else if (error.code === 'auth/network-request-failed') {
                         errorMessage = 'Erro de conexão. Verifique sua internet.';
                     } else if (error.code === 'auth/too-many-requests') {
                         errorMessage = 'Muitas tentativas. Tente novamente mais tarde.';
+                    } else if (error.message) {
+                        // Quando o erro vem do AuthService.handleAuthError, verifica a mensagem
+                        errorMessage = error.message;
+                        
+                        // Verifica se a mensagem indica usuário não encontrado ou credenciais inválidas
+                        if (errorMessage.includes('Usuário não encontrado') || 
+                            errorMessage.includes('Email ou senha incorretos')) {
+                            mostrarModalSuporte = true;
+                        }
                     }
+                    
                     errorDiv.textContent = errorMessage;
                     errorDiv.classList.remove('hidden');
+                    
+                    // Exibe modal de suporte se usuário não encontrado
+                    if (mostrarModalSuporte) {
+                        exibirModalSuporteRegistro();
+                    }
                 }
             } finally {
                 // Restaura botões
@@ -6423,6 +6502,27 @@ document.addEventListener('DOMContentLoaded', () => {
         modalCompartilhar.addEventListener('click', (e) => {
             if (e.target === modalCompartilhar) {
                 modalCompartilhar.classList.add('hidden');
+            }
+        });
+    }
+
+    // Event Listeners: Modal de Suporte para Registro
+    const btnFecharModalSuporte = document.getElementById('btn-fechar-modal-suporte');
+    if (btnFecharModalSuporte) {
+        btnFecharModalSuporte.addEventListener('click', fecharModalSuporteRegistro);
+    }
+    
+    const btnFecharModalSuporteFooter = document.getElementById('btn-fechar-modal-suporte-footer');
+    if (btnFecharModalSuporteFooter) {
+        btnFecharModalSuporteFooter.addEventListener('click', fecharModalSuporteRegistro);
+    }
+    
+    // Fechar modal ao clicar fora dele (backdrop)
+    const modalSuporteRegistro = document.getElementById('modal-suporte-registro');
+    if (modalSuporteRegistro) {
+        modalSuporteRegistro.addEventListener('click', (e) => {
+            if (e.target === modalSuporteRegistro) {
+                fecharModalSuporteRegistro();
             }
         });
     }

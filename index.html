@@ -699,6 +699,7 @@
                         </div>
                     </div>
                     <p class="text-gray-600 leading-relaxed">Gerencie sprints, tarefas e cenários de teste com praticidade. Acompanhe status, exporte manuais e visualize métricas no dashboard.</p>
+                    <p class="text-gray-600 leading-relaxed mt-4">Se não puder logar com a conta do Google entre em contato com <span id="login-support-email" class="font-semibold text-indigo-600"></span> informando o email que será cadastrado.</p>
                 </div>
             </div>
             <div>
@@ -1051,6 +1052,28 @@
                     <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">Criar</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Modal: Suporte para Registro -->
+    <div id="modal-suporte-registro" class="fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex justify-center items-center hidden p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold text-indigo-700">Conta não encontrada</h3>
+                <button id="btn-fechar-modal-suporte" class="text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+            </div>
+            <div class="space-y-4">
+                <p class="text-gray-700">
+                    Não encontramos uma conta cadastrada com este email. Para solicitar o registro de uma nova conta, entre em contato com o suporte.
+                </p>
+                <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
+                    <p class="text-sm text-gray-600 mb-2">Email de suporte:</p>
+                    <a id="modal-suporte-email-link" href="#" class="text-indigo-600 hover:text-indigo-700 font-semibold text-lg break-all"></a>
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button id="btn-fechar-modal-suporte-footer" type="button" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">Fechar</button>
+                </div>
+            </div>
         </div>
     </div>
 
