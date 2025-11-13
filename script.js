@@ -4198,6 +4198,7 @@ const mostrarView = (view) => {
     const editorView = document.getElementById('view-editor-documentos');
     const bibliotecaView = document.getElementById('view-biblioteca-documentos');
     const header = document.querySelector('header');
+    const bottomNav = document.getElementById('bottom-nav-mobile');
     if (!app || !dash || !login) return;
     const isAuthed = !!currentUser;
     if (!isAuthed) {
@@ -4208,6 +4209,7 @@ const mostrarView = (view) => {
         if (editorView) editorView.classList.add('hidden');
         if (bibliotecaView) bibliotecaView.classList.add('hidden');
         if (header) header.classList.add('hidden');
+        if (bottomNav) bottomNav.classList.add('hidden');
         // Não alterar views de auth (login, signup, forgot, reset) aqui
         // Elas são controladas por seus próprios handlers
         if (view === 'login') {
@@ -4220,6 +4222,7 @@ const mostrarView = (view) => {
     }
     // Autenticado: mostra header e a view solicitada
     if (header) header.classList.remove('hidden');
+    if (bottomNav) bottomNav.classList.remove('hidden');
     app.classList.add('hidden');
     dash.classList.add('hidden');
     if (editarCenario) editarCenario.classList.add('hidden');
@@ -4256,6 +4259,19 @@ function subscribeToTipTapDocuments() {
     
     // Error callback
     const handleError = (err) => {
+        // Ignora erros de permissão (esperados quando não autenticado ou sem permissão)
+        if (err && (
+            err.code === 'permission-denied' || 
+            err.code === 'PERMISSION_DENIED' ||
+            err.message?.includes('permission_denied') ||
+            err.message?.includes('permission-denied')
+        )) {
+            // Erro de permissão - não logar, apenas limpar lista
+            tiptapDocumentsList = [];
+            renderizarBibliotecaDocumentos();
+            return;
+        }
+        // Log apenas erros inesperados
         console.error('Erro no listener da biblioteca:', err);
     };
     
@@ -4302,6 +4318,18 @@ function subscribeToTipTapFolders() {
     
     // Error callback
     const handleError = (err) => {
+        // Ignora erros de permissão (esperados quando não autenticado ou sem permissão)
+        if (err && (
+            err.code === 'permission-denied' || 
+            err.code === 'PERMISSION_DENIED' ||
+            err.message?.includes('permission_denied') ||
+            err.message?.includes('permission-denied')
+        )) {
+            // Erro de permissão - não logar, apenas limpar lista
+            tiptapFoldersList = [];
+            return;
+        }
+        // Log apenas erros inesperados
         console.error('Erro no listener de pastas:', err);
     };
     
@@ -5249,6 +5277,10 @@ onAuthStateChanged(auth, async (user) => {
             keepAliveInterval = null;
         }
         
+        // Ocultar barra de navegação do rodapé
+        const bottomNav = document.getElementById('bottom-nav-mobile');
+        if (bottomNav) bottomNav.classList.add('hidden');
+        
         // Limpa campos do formulário de login
         const loginEmail = document.getElementById('login-email');
         const loginPassword = document.getElementById('login-password');
@@ -5307,6 +5339,12 @@ onAuthStateChanged(auth, async (user) => {
         currentView.id === 'view-forgot-password' || 
         currentView.id === 'view-reset-password'
     );
+    
+    // Mostrar barra de navegação do rodapé quando autenticado
+    const bottomNav = document.getElementById('bottom-nav-mobile');
+    if (bottomNav && user) {
+        bottomNav.classList.remove('hidden');
+    }
     
     // Redireciona se:
     // 1. É a primeira inicialização (não autenticado antes)
@@ -5857,6 +5895,17 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 }
                 
                 if (c.observacao) estimatedHeight += 8;
+                
+                // Calcula altura para links de evidência
+                const evidenciasParaCalc = normalizarEvidencias(c.evidencias || c.evidencia);
+                const linksEvidenciaParaCalc = evidenciasParaCalc.filter(e => e.tipo === 'link');
+                if (linksEvidenciaParaCalc.length > 0) {
+                    estimatedHeight += 8; // Label
+                    linksEvidenciaParaCalc.forEach(link => {
+                        const linkLines = doc.splitTextToSize(link.dados, contentWidth - 16);
+                        estimatedHeight += linkLines.length * 4.5 + 2;
+                    });
+                }
 
                 const startY = yPos - 10;
 
@@ -5982,6 +6031,37 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     doc.setFont(undefined, 'normal');
                     doc.setTextColor(0, 0, 0);
                     currentY += 5;
+                }
+
+                // Links de Evidência
+                const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
+                const linksEvidencia = evidencias.filter(e => e.tipo === 'link');
+                if (linksEvidencia.length > 0) {
+                    currentY += 3;
+                    doc.setFontSize(9);
+                    doc.setFont(undefined, 'bold');
+                    doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+                    doc.text('Links de Evidência:', margin + 8, currentY);
+                    doc.setFont(undefined, 'normal');
+                    currentY += 5;
+                    
+                    linksEvidencia.forEach((link, linkIdx) => {
+                        // Nome do link (se houver e for diferente da URL)
+                        if (link.nome && link.nome !== link.dados) {
+                            doc.setFontSize(8);
+                            doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                            doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 12, currentY);
+                            currentY += 4;
+                        }
+                        
+                        // URL do link
+                        doc.setFontSize(8);
+                        doc.setTextColor(59, 130, 246); // Azul para links
+                        const linkLines = doc.splitTextToSize(link.dados, contentWidth - 16);
+                        doc.text(linkLines, margin + 12, currentY);
+                        currentY += linkLines.length * 4.5 + 2;
+                        doc.setTextColor(0, 0, 0);
+                    });
                 }
 
                 yPos = currentY + 10;
