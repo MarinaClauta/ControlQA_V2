@@ -247,9 +247,11 @@ export class RealtimeDatabaseService {
                     }
                 },
                 (error) => {
+                    // Se houver errorCallback, sempre chama (deixa o callback decidir como tratar)
                     if (errorCallback) {
                         errorCallback(error);
                     } else {
+                        // Se não houver callback, usa handleError padrão
                         this.handleError(error);
                     }
                 }
@@ -567,10 +569,13 @@ export class RealtimeDatabaseService {
             return;
         }
         
-        // Trata erros de permissão (não são recuperáveis)
+        // Trata erros de permissão (não são recuperáveis, mas não devem ser logados como erro crítico)
         if (error.code === 'PERMISSION_DENIED' || 
+            error.code === 'permission-denied' ||
+            error.message?.includes('permission_denied') ||
             error.message?.includes('permission-denied')) {
-            console.error('Realtime Database: Permissão negada. Verifique as regras de segurança.');
+            // Não loga erro de permissão - é esperado quando não autenticado ou sem permissão
+            // O callback de erro deve tratar isso adequadamente
             return;
         }
         

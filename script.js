@@ -19,9 +19,9 @@ import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacao
 import { mostrarModalSucesso, mostrarModalErro, mostrarModalAviso, mostrarModalInfo, fecharModalNotificacao } from './js/utils/notifications.js';
 import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP, SUPPORT_EMAIL } from './js/config/constants.js';
 
-// Importa auth do módulo de configuração do Firebase (já inicializado)
+// Importa auth e funções do Firestore do módulo de configuração do Firebase (já inicializado)
 // db não é mais necessário pois usamos firestoreService (que agora usa Realtime Database)
-import { auth } from './js/config/firebase.js';
+import { auth, db, getDoc, doc } from './js/config/firebase.js';
 
 // Importa funções do Auth
 import {
@@ -257,14 +257,26 @@ const subscribeToSprints = () => {
             
             // Atualiza badge de contador da lixeira (usa a variável global atualizada)
             const badgeContador = document.getElementById('badge-lixeira-contador');
+            const badgeContadorDashboard = document.getElementById('badge-lixeira-contador-dashboard');
+            const count = sprintsExcluidas.length;
+            
             if (badgeContador) {
-                const count = sprintsExcluidas.length;
                 console.log('Atualizando badge com contagem:', count, 'sprints excluídas');
                 if (count > 0) {
                     badgeContador.textContent = count > 99 ? '99+' : count;
                     badgeContador.classList.remove('hidden');
                 } else {
                     badgeContador.classList.add('hidden');
+                }
+            }
+            
+            // Atualiza badge do dashboard também
+            if (badgeContadorDashboard) {
+                if (count > 0) {
+                    badgeContadorDashboard.textContent = count > 99 ? '99+' : count;
+                    badgeContadorDashboard.classList.remove('hidden');
+                } else {
+                    badgeContadorDashboard.classList.add('hidden');
                 }
             }
             
@@ -290,6 +302,16 @@ const subscribeToSprints = () => {
 
             // 4. Re-renderiza a UI
             renderizarUI();
+            
+            // 4.1. Atualiza o campo cenario-status-view se a view de edição estiver aberta
+            atualizarStatusViewSeDadosMudaram();
+            
+            // 5. Se estiver na view-app, renderiza o dashboard também
+            const viewApp = document.getElementById('view-app');
+            if (viewApp && !viewApp.classList.contains('hidden')) {
+                renderizarSprintsDashboard();
+            }
+            
             if (!document.getElementById('view-dashboard').classList.contains('hidden')) {
                 renderizarDashboard();
             }
@@ -604,6 +626,196 @@ const restaurarSprint = async (sprintId) => {
 };
 
 /**
+ * @function atualizarStatusTarefa
+ * Atualiza o status de uma tarefa específica
+ */
+const atualizarStatusTarefa = async (sprintId, tarefaId, novoStatus) => {
+    if (!['pendente', 'aprovado', 'falhou'].includes(novoStatus)) {
+        console.error('Status inválido:', novoStatus);
+        return;
+    }
+    
+    const sprint = getSprint(sprintId);
+    if (!sprint || !sprint.tarefas) {
+        console.error('Sprint ou tarefas não encontradas');
+        return;
+    }
+    
+    // Verifica permissões
+    if (!podeEditarRecurso(sprint)) {
+        mostrarModalAviso('Você não tem permissão para editar esta Sprint.', 'Permissão negada');
+        return;
+    }
+    
+    // Encontra a tarefa e atualiza o status
+    const tarefasAtualizadas = sprint.tarefas.map(t => {
+        if (t.id === tarefaId) {
+            return { ...t, status: novoStatus };
+        }
+        return t;
+    });
+    
+    // Verifica se a tarefa foi encontrada
+    const tarefaAtualizada = tarefasAtualizadas.find(t => t.id === tarefaId);
+    if (!tarefaAtualizada) {
+        console.error('Tarefa não encontrada');
+        return;
+    }
+    
+    try {
+        await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
+        // A UI será atualizada automaticamente via onSnapshot
+    } catch (error) {
+        console.error('Erro ao atualizar status da tarefa:', error);
+        mostrarModalErro('Não foi possível atualizar o status da tarefa. Verifique a console.');
+    }
+};
+
+// Torna a função global para ser acessível no HTML
+window.atualizarStatusTarefa = atualizarStatusTarefa;
+
+/**
+ * @function atualizarStatusCenario
+ * Atualiza o status de um cenário específico
+ */
+const atualizarStatusCenario = async (sprintId, tarefaId, cenarioId, novoStatus) => {
+    if (!['pendente', 'em-progresso', 'aprovado', 'falhou'].includes(novoStatus)) {
+        console.error('Status inválido:', novoStatus);
+        return;
+    }
+    
+    const sprint = getSprint(sprintId);
+    if (!sprint || !sprint.tarefas) {
+        console.error('Sprint ou tarefas não encontradas');
+        return;
+    }
+    
+    const tarefa = getTarefa(sprintId, tarefaId);
+    if (!tarefa || !tarefa.cenarios) {
+        console.error('Tarefa ou cenários não encontrados');
+        return;
+    }
+    
+    // Verifica permissões
+    const podeEditar = ehOwnerRecurso(sprint) || 
+                       (tarefa.ownerId === currentUser?.uid) || 
+                       podeEditarRecurso(sprint);
+    
+    if (!podeEditar) {
+        mostrarModalAviso('Você não tem permissão para editar esta Sprint.', 'Permissão negada');
+        return;
+    }
+    
+    // Encontra o cenário específico e atualiza apenas ele
+    const cenariosAtualizados = tarefa.cenarios.map(c => {
+        if (c.id === cenarioId) {
+            return { ...c, status: novoStatus };
+        }
+        return c;
+    });
+    
+    // Verifica se o cenário foi encontrado
+    const cenarioAtualizado = cenariosAtualizados.find(c => c.id === cenarioId);
+    if (!cenarioAtualizado) {
+        console.error('Cenário não encontrado');
+        return;
+    }
+    
+    // Atualiza a tarefa com os cenários atualizados
+    const tarefasAtualizadas = sprint.tarefas.map(t => {
+        if (t.id === tarefaId) {
+            return { ...t, cenarios: cenariosAtualizados };
+        }
+        return t;
+    });
+    
+    try {
+        await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
+        
+        // Atualiza o campo cenario-status-view se a view de edição estiver aberta para este cenário
+        atualizarStatusViewSeAberto(cenarioId, novoStatus);
+        
+        // A UI será atualizada automaticamente via onSnapshot
+    } catch (error) {
+        console.error('Erro ao atualizar status do cenário:', error);
+        mostrarModalErro('Não foi possível atualizar o status do cenário. Verifique a console.');
+    }
+};
+
+/**
+ * @function normalizarStatusParaView
+ * Normaliza o status para o formato usado na view (primeira letra maiúscula)
+ */
+const normalizarStatusParaView = (status) => {
+    if (!status) return 'Pendente';
+    
+    // Mapeia o status do formato do Kanban para o formato da view
+    const statusMap = {
+        'pendente': 'Pendente',
+        'em-progresso': 'Em progresso',
+        'aprovado': 'Aprovado',
+        'falhou': 'Falhou',
+        'Pendente': 'Pendente',
+        'Em progresso': 'Em progresso',
+        'Aprovado': 'Aprovado',
+        'Falhou': 'Falhou'
+    };
+    
+    return statusMap[status] || status;
+};
+
+/**
+ * @function atualizarStatusViewSeAberto
+ * Atualiza o campo cenario-status-view se a view de edição estiver aberta para o cenário especificado
+ */
+const atualizarStatusViewSeAberto = (cenarioId, novoStatus) => {
+    const cenarioStatusView = document.getElementById('cenario-status-view');
+    const cenarioIdView = document.getElementById('cenario-id-view');
+    const viewEditarCenario = document.getElementById('view-editar-cenario');
+    
+    // Verifica se a view está aberta e se é o mesmo cenário
+    if (cenarioStatusView && cenarioIdView && viewEditarCenario && 
+        !viewEditarCenario.classList.contains('hidden') && 
+        cenarioIdView.value === cenarioId) {
+        
+        const statusView = normalizarStatusParaView(novoStatus);
+        cenarioStatusView.value = statusView;
+        console.log('Campo cenario-status-view atualizado para:', statusView);
+    }
+};
+
+/**
+ * @function atualizarStatusViewSeDadosMudaram
+ * Atualiza o campo cenario-status-view quando os dados são atualizados via onSnapshot
+ */
+const atualizarStatusViewSeDadosMudaram = () => {
+    const cenarioStatusView = document.getElementById('cenario-status-view');
+    const cenarioIdView = document.getElementById('cenario-id-view');
+    const viewEditarCenario = document.getElementById('view-editar-cenario');
+    
+    // Verifica se a view está aberta e se há um cenário sendo editado
+    if (cenarioStatusView && cenarioIdView && viewEditarCenario && 
+        !viewEditarCenario.classList.contains('hidden') && 
+        cenarioIdView.value && 
+        sprintSelecionadaId && tarefaSelecionadaId) {
+        
+        // Busca o cenário atualizado do estado
+        const cenario = getCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioIdView.value);
+        if (cenario && cenario.status) {
+            const statusView = normalizarStatusParaView(cenario.status);
+            // Só atualiza se o valor for diferente para evitar loops
+            if (cenarioStatusView.value !== statusView) {
+                cenarioStatusView.value = statusView;
+                console.log('Campo cenario-status-view atualizado via onSnapshot para:', statusView);
+            }
+        }
+    }
+};
+
+// Torna a função global para ser acessível no HTML
+window.atualizarStatusCenario = atualizarStatusCenario;
+
+/**
  * @function atualizarTarefasDaSprint
  * Função genérica para modificar o array de tarefas de uma Sprint e salvar no Firestore.
  */
@@ -707,11 +919,30 @@ const adicionarTarefa = async (sprintId, titulo) => {
  * Usa sprintService se disponível, senão usa implementação legada
  */
 const excluirTarefa = async (sprintId, tarefaId) => {
+    console.log('excluirTarefa chamado com sprintId:', sprintId, 'tarefaId:', tarefaId);
+    
+    // Validação: garante que ambos os IDs estão presentes
+    if (!sprintId || !tarefaId) {
+        console.error('excluirTarefa: sprintId ou tarefaId não fornecido');
+        mostrarModalErro('Erro: IDs de sprint ou tarefa não fornecidos.');
+        return;
+    }
+    
     const sprint = getSprint(sprintId);
-    if (!sprint) return;
+    if (!sprint) {
+        console.error('excluirTarefa: Sprint não encontrada com ID:', sprintId);
+        mostrarModalErro('Sprint não encontrada.');
+        return;
+    }
     
     const tarefa = getTarefa(sprintId, tarefaId);
-    if (!tarefa) return;
+    if (!tarefa) {
+        console.error('excluirTarefa: Tarefa não encontrada com ID:', tarefaId);
+        mostrarModalErro('Tarefa não encontrada.');
+        return;
+    }
+    
+    console.log('excluirTarefa: Excluindo tarefa:', tarefa.titulo, 'da sprint:', sprint.nome);
     
     // Verifica permissões: owner da sprint OU owner da tarefa OU editor da sprint
     const podeExcluir = ehOwnerRecurso(sprint) || 
@@ -1140,7 +1371,14 @@ const excluirCenario = async (cenarioId) => {
 
 const getStatusBadge = (status) => {
     const map = STATUS_MAP[status] || STATUS_MAP['Pendente'];
-    return `<span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium ${map.color} ${map.text.replace('text', 'text-white')}">
+    // Cores Notion para status
+    const statusColors = {
+        'Pendente': { bg: 'rgb(234, 179, 8)', text: 'rgb(55, 53, 47)' },
+        'Aprovado': { bg: 'rgb(34, 197, 94)', text: 'rgb(55, 53, 47)' },
+        'Falhou': { bg: 'rgb(239, 68, 68)', text: 'rgb(55, 53, 47)' }
+    };
+    const colors = statusColors[status] || statusColors['Pendente'];
+    return `<span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium" style="background: ${colors.bg}; color: ${colors.text};">
                 ${map.label}
             </span>`;
 };
@@ -1158,9 +1396,31 @@ const calcularResumoStatus = (cenarios) => {
 };
 
 const renderizarGraficoResumo = (resumo) => {
+    // Atualiza o resumo flutuante
+    const resumoFlutuante = document.getElementById('resumo-status-flutuante');
+    if (resumoFlutuante) {
+        const pendenteEl = document.getElementById('resumo-pendente');
+        const aprovadoEl = document.getElementById('resumo-aprovado');
+        const falhouEl = document.getElementById('resumo-falhou');
+        
+        if (pendenteEl) pendenteEl.textContent = resumo.counts?.Pendente || resumo.pendente || 0;
+        if (aprovadoEl) aprovadoEl.textContent = resumo.counts?.Aprovado || resumo.aprovado || 0;
+        if (falhouEl) falhouEl.textContent = resumo.counts?.Falhou || resumo.falhou || 0;
+        
+        // Mostra o resumo flutuante se houver uma sprint selecionada
+        if (sprintSelecionadaId) {
+            resumoFlutuante.classList.remove('hidden');
+        } else {
+            resumoFlutuante.classList.add('hidden');
+        }
+    }
+    
+    // Mantém compatibilidade com o resumo antigo (se ainda existir)
     const container = document.getElementById('resumo-sprint');
     const graficoDiv = document.getElementById('grafico-resumo');
     const legendaDiv = document.getElementById('legenda-resumo');
+    
+    if (!container || !graficoDiv || !legendaDiv) return;
     
     container.classList.remove('hidden');
     graficoDiv.innerHTML = '';
@@ -1169,33 +1429,39 @@ const renderizarGraficoResumo = (resumo) => {
     const totalCenarios = resumo.total;
 
     if (totalCenarios === 0) {
-        graficoDiv.innerHTML = '<div class="flex items-center justify-center w-full h-full text-gray-500">Nenhum cenário registrado nesta Sprint.</div>';
+        graficoDiv.innerHTML = '<div class="w-full flex items-center justify-center text-xs" style="background: rgba(242, 241, 238, 0.6); color: rgba(55, 53, 47, 0.4);">Nenhum cenário</div>';
         legendaDiv.innerHTML = '';
         return;
     }
+
+    // Mapear status para cores Notion
+    const statusColors = {
+        'Pendente': 'rgb(234, 179, 8)',
+        'Aprovado': 'rgb(34, 197, 94)',
+        'Falhou': 'rgb(239, 68, 68)'
+    };
 
     Object.keys(STATUS_MAP).forEach(status => {
         const map = STATUS_MAP[status];
         const percent = resumo.percents[status];
         const count = resumo.counts[status];
+        const color = statusColors[map.label] || map.color;
 
         // Só adicionar barra se a porcentagem for maior que 0
         if (percent > 0) {
             const bar = document.createElement('div');
-            bar.className = `${map.color} h-full transition-all duration-500 ease-out flex items-center justify-center text-xs text-white font-bold`;
             bar.style.width = `${percent}%`;
             bar.style.minWidth = '0';
             bar.style.flexShrink = '0';
-            
-            if (percent > 5) { bar.textContent = `${count}`; }
-
+            bar.style.background = color;
+            bar.style.height = '100%';
             graficoDiv.appendChild(bar);
         }
         
         legendaDiv.innerHTML += `
-            <div class="flex items-center">
-                <span class="inline-block w-3 h-3 rounded-full ${map.color.replace('bg-', 'bg-')}" aria-hidden="true"></span>
-                <span class="ml-1 text-gray-600">${map.label}: ${percent.toFixed(0)}%</span>
+            <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded" style="background: ${color};"></div>
+                <span style="color: rgba(55, 53, 47, 0.65);">${map.label}: <strong style="color: rgb(55, 53, 47);">${count}</strong></span>
             </div>
         `;
     });
@@ -1239,6 +1505,420 @@ const renderizarSprints = () => {
             btnAdicionar.classList.remove('opacity-50', 'cursor-not-allowed');
         }
     }
+    
+    // Renderiza também o dashboard de sprints
+    renderizarSprintsDashboard();
+};
+
+// Função para renderizar sprints no dashboard (cards)
+const renderizarSprintsDashboard = async () => {
+    const grid = document.getElementById('sprints-grid');
+    const mensagem = document.getElementById('mensagem-nenhuma-sprint');
+    const dashboardContainer = document.getElementById('dashboard-sprints-container');
+    const painelTarefas = document.getElementById('painel-tarefas');
+    
+    if (!grid) {
+        console.warn('sprints-grid não encontrado no DOM');
+        return;
+    }
+    
+    // Garante que o estado está sincronizado com appState
+    if (appState && appState.sprints) {
+        estado = appState.sprints;
+    }
+    
+    // Limpa grid
+    grid.innerHTML = '';
+    
+    // Filtra sprints baseado no modo (ativas ou lixeira)
+    // Nota: o estado já contém apenas sprints ativas (filtradas em subscribeToSprints)
+    // Para lixeira, precisamos usar sprintsExcluidas
+    let sprintsParaRenderizar = [];
+    if (mostrarLixeira) {
+        // Usa sprintsExcluidas para a lixeira
+        sprintsParaRenderizar = sprintsExcluidas || [];
+    } else {
+        // Para sprints ativas, o estado já está filtrado em subscribeToSprints
+        // Mas vamos garantir que todas as sprints no estado sejam incluídas
+        // (o estado já contém apenas sprints ativas)
+        sprintsParaRenderizar = estado || [];
+    }
+    
+    // Verifica se há sprints
+    if (sprintsParaRenderizar.length === 0) {
+        grid.classList.add('hidden');
+        if (mensagem) {
+            mensagem.classList.remove('hidden');
+            const tituloMsg = mensagem.querySelector('h3');
+            const textoMsg = mensagem.querySelector('p');
+            const btnCriarPrimeira = mensagem.querySelector('#btn-criar-primeira-sprint-dashboard');
+            
+            if (tituloMsg && mostrarLixeira) {
+                tituloMsg.textContent = 'Nenhuma sprint excluída';
+                if (textoMsg) textoMsg.textContent = 'As sprints excluídas aparecerão aqui.';
+                if (btnCriarPrimeira) btnCriarPrimeira.classList.add('hidden');
+            } else if (tituloMsg && !mostrarLixeira) {
+                tituloMsg.textContent = 'Nenhuma sprint cadastrada';
+                if (textoMsg) textoMsg.textContent = 'Crie sua primeira sprint para começar a organizar suas tarefas e cenários de teste.';
+                if (btnCriarPrimeira) {
+                    btnCriarPrimeira.classList.remove('hidden');
+                    // Garante que o event listener está configurado (pode ter sido criado dinamicamente)
+                    if (!btnCriarPrimeira.hasAttribute('data-listener-attached')) {
+                        btnCriarPrimeira.addEventListener('click', abrirModalSprint);
+                        btnCriarPrimeira.setAttribute('data-listener-attached', 'true');
+                    }
+                }
+            }
+        }
+        return;
+    }
+    
+    // Mostra grid e esconde mensagem (garante que não está oculto)
+    grid.classList.remove('hidden');
+    if (mensagem) mensagem.classList.add('hidden');
+    
+    // Garante que o container também está visível
+    if (dashboardContainer) dashboardContainer.classList.remove('hidden');
+    
+    // Desabilita botão de criar sprint quando na lixeira
+    const btnCriarNovaSprint = document.getElementById('btn-criar-nova-sprint-dashboard');
+    if (btnCriarNovaSprint) {
+        if (mostrarLixeira) {
+            btnCriarNovaSprint.disabled = true;
+            btnCriarNovaSprint.style.opacity = '0.5';
+            btnCriarNovaSprint.style.cursor = 'not-allowed';
+        } else {
+            btnCriarNovaSprint.disabled = false;
+            btnCriarNovaSprint.style.opacity = '1';
+            btnCriarNovaSprint.style.cursor = 'pointer';
+        }
+    }
+    
+    // Renderiza cada sprint
+    sprintsParaRenderizar.forEach(sprint => {
+        const card = document.createElement('div');
+        card.className = 'sprint-card bg-white rounded-lg border p-6 cursor-pointer fade-in';
+        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.setAttribute('data-sprint-id', sprint.id);
+        
+        // Hover effects (exatamente como no exemplo)
+        card.onmouseover = function() {
+            this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px';
+        };
+        card.onmouseout = function() {
+            this.style.boxShadow = 'none';
+        };
+        
+        // Verificar permissões e se está na lixeira
+        const isOwner = ehOwnerRecurso(sprint);
+        const podeEditar = podeEditarRecurso(sprint);
+        const estaNaLixeira = mostrarLixeira && (sprint.excluida === true || sprint.excluida === "true");
+        
+        // Click para abrir painel de tarefas (apenas se não estiver na lixeira)
+        if (!estaNaLixeira) {
+            card.onclick = function() {
+                abrirTelaTarefas(sprint);
+            };
+        } else {
+            card.style.cursor = 'default';
+        }
+        
+        // Calcular métricas (exatamente como no exemplo)
+        const totalTarefas = sprint.tarefas ? sprint.tarefas.length : 0;
+        const totalCenarios = sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios?.length || 0), 0) : 0;
+        
+        // Calcular taxa de aprovação
+        let taxaAprovacao = 0;
+        if (totalCenarios > 0) {
+            const aprovados = sprint.tarefas ? sprint.tarefas.reduce((acc, t) => {
+                return acc + (t.cenarios?.filter(c => c.status === 'Aprovado').length || 0);
+            }, 0) : 0;
+            taxaAprovacao = Math.round((aprovados / totalCenarios) * 100);
+        }
+        
+        // Usar valores diretos se disponíveis (para compatibilidade com exemplo)
+        const tarefasCount = sprint.tarefasCount !== undefined ? sprint.tarefasCount : totalTarefas;
+        const cenariosCount = sprint.cenariosCount !== undefined ? sprint.cenariosCount : totalCenarios;
+        const taxaAprovacaoFinal = sprint.taxaAprovacao !== undefined ? sprint.taxaAprovacao : taxaAprovacao;
+        
+        // Calcular cores baseadas na taxa de aprovação (exatamente como no exemplo)
+        let corTaxa = 'rgb(34, 197, 94)'; // Verde
+        let bgTaxa = 'rgba(34, 197, 94, 0.1)';
+        if (taxaAprovacaoFinal < 70) {
+            corTaxa = 'rgb(235, 87, 87)'; // Vermelho
+            bgTaxa = 'rgba(235, 87, 87, 0.1)';
+        } else if (taxaAprovacaoFinal < 85) {
+            corTaxa = 'rgb(251, 191, 36)'; // Amarelo
+            bgTaxa = 'rgba(251, 191, 36, 0.1)';
+        }
+        
+        card.innerHTML = `
+            <div class="flex items-start justify-between mb-4">
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
+                            <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-semibold truncate" style="color: rgb(55, 53, 47);">${escapeHtml(sprint.nome)}</h3>
+                    </div>
+                    ${sprint.descricao ? `
+                    <p class="text-sm mt-2 line-clamp-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(sprint.descricao)}</p>
+                    ` : ''}
+                </div>
+                <!-- Menu de ações -->
+                <div class="flex items-center gap-1 flex-shrink-0 ml-2" onclick="event.stopPropagation();">
+                    ${estaNaLixeira && isOwner ? `
+                    <button 
+                        class="btn-restaurar-sprint-dashboard p-1.5 rounded transition-colors"
+                        data-sprint-id="${sprint.id}"
+                        style="color: rgba(34, 197, 94, 0.8);"
+                        onmouseover="this.style.backgroundColor='rgba(34, 197, 94, 0.1)'; this.style.color='rgb(34, 197, 94)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(34, 197, 94, 0.8)'"
+                        title="Restaurar Sprint"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                    </button>
+                    ` : ''}
+                    ${!estaNaLixeira ? `
+                    ${podeEditar ? `
+                    <button 
+                        class="btn-editar-sprint-dashboard p-1.5 rounded transition-colors"
+                        data-sprint-id="${sprint.id}"
+                        style="color: rgba(55, 53, 47, 0.65);"
+                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'"
+                        title="Editar Sprint"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                    </button>
+                    ` : ''}
+                    ${isOwner ? `
+                    <button 
+                        class="btn-compartilhar-sprint-dashboard p-1.5 rounded transition-colors"
+                        data-sprint-id="${sprint.id}"
+                        style="color: rgba(55, 53, 47, 0.65);"
+                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'"
+                        title="Compartilhar Sprint"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                        </svg>
+                    </button>
+                    <button 
+                        class="btn-excluir-sprint-dashboard p-1.5 rounded transition-colors"
+                        data-sprint-id="${sprint.id}"
+                        style="color: rgba(235, 87, 87, 0.8);"
+                        onmouseover="this.style.backgroundColor='rgba(235, 87, 87, 0.1)'; this.style.color='rgb(235, 87, 87)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(235, 87, 87, 0.8)'"
+                        title="Excluir Sprint"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
+                    ` : ''}
+                    ` : ''}
+                </div>
+            </div>
+            
+            <!-- Métricas -->
+            <div class="flex gap-3 mb-4">
+                <div class="px-3 py-2 rounded flex-1" style="background: rgba(46, 170, 220, 0.08); border: 1px solid rgba(46, 170, 220, 0.2); width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
+                    <div class="flex items-center gap-2 mb-1">
+                        <svg width="13.9" height="13.9" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        </svg>
+                        <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Tarefas</span>
+                    </div>
+                    <div class="text-xl font-semibold" style="color: rgb(55, 53, 47);">${tarefasCount}</div>
+                </div>
+                <div class="px-3 py-2 rounded flex-1" style="background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.2); width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
+                    <div class="flex items-center gap-2 mb-1">
+                        <svg width="13.9" height="13.9" style="color: rgb(34, 197, 94);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Cenários</span>
+                    </div>
+                    <div class="text-xl font-semibold" style="color: rgb(55, 53, 47);">${cenariosCount}</div>
+                </div>
+            </div>
+            
+            <!-- Taxa de Aprovação -->
+            <div class="pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Taxa de Aprovação</span>
+                    <span class="text-sm font-semibold" style="color: ${corTaxa};">${taxaAprovacaoFinal}%</span>
+                </div>
+                <div class="w-full h-2 rounded-full overflow-hidden" style="background: rgba(55, 53, 47, 0.06);">
+                    <div class="h-full rounded-full transition-all" style="background: ${corTaxa}; width: ${taxaAprovacaoFinal}%;"></div>
+                </div>
+            </div>
+            
+            <!-- Informações Adicionais -->
+            <div class="mt-4 pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                ${sprint.criadaEm ? `
+                <div class="flex items-center gap-1.5 mb-3 text-sm" style="color: rgba(55, 53, 47, 0.65);">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    <span>${formatarDataRelativa(sprint.criadaEm?.toDate ? sprint.criadaEm.toDate() : sprint.criadaEm)}</span>
+                </div>
+                ` : ''}
+                ${sprint.sharedWith && Object.keys(sprint.sharedWith).length > 0 ? `
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold mb-2" style="color: rgba(55, 53, 47, 0.65);">Compartilhado com:</div>
+                    <div id="shared-users-${sprint.id}" class="space-y-2">
+                        <!-- Usuários compartilhados serão renderizados aqui -->
+                    </div>
+                </div>
+                ` : ''}
+            </div>
+            
+            ${!estaNaLixeira ? `
+            <!-- Indicador de clique -->
+            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: rgba(55, 53, 47, 0.09); color: rgba(55, 53, 47, 0.4);">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path>
+                </svg>
+                Clique para abrir tarefas
+            </div>
+            ` : `
+            <!-- Indicador de lixeira -->
+            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: rgba(55, 53, 47, 0.09); color: rgba(235, 87, 87, 0.6);">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+                Sprint excluída
+            </div>
+            `}
+        `;
+        
+        // Adicionar event listeners para os botões de ação
+        const btnEditar = card.querySelector('.btn-editar-sprint-dashboard');
+        if (btnEditar) {
+            btnEditar.addEventListener('click', (e) => {
+                e.stopPropagation();
+                sprintSelecionadaId = sprint.id;
+                abrirModalSprint();
+            });
+        }
+        
+        const btnCompartilhar = card.querySelector('.btn-compartilhar-sprint-dashboard');
+        if (btnCompartilhar) {
+            btnCompartilhar.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const sprintId = e.currentTarget.getAttribute('data-sprint-id');
+                const sprintData = getSprint(sprintId);
+                if (sprintData) {
+                    await abrirModalCompartilhar('sprint', sprintId, sprintData);
+                }
+            });
+        }
+        
+        const btnExcluir = card.querySelector('.btn-excluir-sprint-dashboard');
+        if (btnExcluir) {
+            btnExcluir.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const sprintId = e.currentTarget.getAttribute('data-sprint-id');
+                await excluirSprint(sprintId);
+                // Re-renderiza o dashboard após exclusão
+                renderizarSprintsDashboard();
+            });
+        }
+        
+        const btnRestaurar = card.querySelector('.btn-restaurar-sprint-dashboard');
+        if (btnRestaurar) {
+            btnRestaurar.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const sprintId = e.currentTarget.getAttribute('data-sprint-id');
+                await restaurarSprint(sprintId);
+                // Re-renderiza o dashboard após restauração
+                renderizarSprintsDashboard();
+            });
+        }
+        
+        grid.appendChild(card);
+    });
+    
+    // Renderizar usuários compartilhados após todos os cards serem criados
+    const promises = estado
+        .filter(sprint => sprint.sharedWith && Object.keys(sprint.sharedWith).length > 0)
+        .map(sprint => renderizarUsuariosCompartilhadosCard(sprint.id, sprint));
+    
+    await Promise.all(promises);
+};
+
+// Função para renderizar usuários compartilhados no card
+const renderizarUsuariosCompartilhadosCard = async (sprintId, sprint) => {
+    const container = document.getElementById(`shared-users-${sprintId}`);
+    if (!container) return;
+    
+    const sharedWith = sprint.sharedWith || {};
+    const sharedWithIds = sprint.sharedWithIds || [];
+    
+    container.innerHTML = '';
+    
+    // Renderiza cada usuário compartilhado
+    for (const userId of sharedWithIds) {
+        const role = sharedWith[userId] || 'viewer';
+        try {
+            // Busca dados do usuário
+            let userData = null;
+            if (firestoreService && firestoreService.get) {
+                try {
+                    userData = await firestoreService.get(USERS_COLLECTION, userId);
+                } catch (error) {
+                    // Se não encontrar, usa o userId como fallback
+                    console.warn(`Usuário ${userId} não encontrado:`, error);
+                }
+            }
+            
+            const userEmail = userData?.email || userId;
+            const userName = userData?.displayName || userEmail;
+            const userInitials = userName.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) || userEmail[0].toUpperCase();
+            
+            // Determina cor do botão baseado na permissão
+            const permissaoTexto = role === 'editor' ? 'Editar' : 'Visualizar';
+            
+            const userItem = document.createElement('div');
+            userItem.className = 'flex flex-wrap items-center gap-2 text-sm';
+            userItem.innerHTML = `
+                <div class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style="background: rgba(147, 51, 234, 0.15);">
+                    <svg class="w-3.5 h-3.5" style="color: rgba(147, 51, 234, 0.7);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                </div>
+                <span class="font-semibold" style="color: rgb(55, 53, 47);">${escapeHtml(userEmail)}</span>
+                <span class="font-normal" style="color: rgba(55, 53, 47, 0.65);">(${escapeHtml(userEmail)})</span>
+                <span class="w-1 h-1 rounded-full flex-shrink-0" style="background: rgba(55, 53, 47, 0.3);"></span>
+                <span style="color: rgba(55, 53, 47, 0.65);">Permissão:</span>
+                <button 
+                    class="px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1.5 transition-colors flex-shrink-0"
+                    style="background: rgba(46, 170, 220, 0.15); color: rgb(46, 170, 220);"
+                    onmouseover="this.style.backgroundColor='rgba(46, 170, 220, 0.25)'"
+                    onmouseout="this.style.backgroundColor='rgba(46, 170, 220, 0.15)'"
+                    disabled
+                >
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+                        <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+                    </svg>
+                    ${permissaoTexto}
+                </button>
+            `;
+            
+            container.appendChild(userItem);
+        } catch (error) {
+            console.error(`Erro ao carregar usuário ${userId}:`, error);
+        }
+    }
 };
 
 const renderizarSprintsAtivas = (lista) => {
@@ -1250,40 +1930,116 @@ const renderizarSprintsAtivas = (lista) => {
     newList.addEventListener('click', (e) => {
         const item = e.target.closest('[data-sprint-id]');
         if (item && item.dataset.sprintId) {
+            // Feedback visual imediato
+            item.style.transform = 'scale(0.98)';
+            setTimeout(() => {
+                item.style.transform = '';
+            }, 100);
+            
             selecionarSprint(item.dataset.sprintId);
+        }
+    });
+
+    // Suporte para teclado
+    newList.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            const item = e.target.closest('[data-sprint-id]');
+            if (item && item.dataset.sprintId) {
+                e.preventDefault();
+                selecionarSprint(item.dataset.sprintId);
+            }
         }
     });
 
     if (estado.length === 0) {
         newList.innerHTML = `
-            <li class="p-6 text-center">
-                <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                </svg>
-                <p class="text-sm font-medium text-gray-600 mb-1">Nenhuma sprint encontrada</p>
-                <p class="text-xs text-gray-500">Crie sua primeira sprint</p>
+            <li class="py-12 px-4 text-center">
+                <div class="w-16 h-16 mx-auto mb-4 rounded flex items-center justify-center" style="background: rgba(46, 170, 220, 0.1);">
+                    <svg class="w-8 h-8" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <p class="text-sm font-semibold mb-1" style="color: rgb(55, 53, 47);">Nenhuma sprint encontrada</p>
+                <p class="text-xs mb-4" style="color: rgba(55, 53, 47, 0.65);">Crie sua primeira sprint para começar</p>
+                <button 
+                    id="btn-criar-primeira-sprint" 
+                    class="px-3 py-1.5 rounded text-sm text-white transition-colors" 
+                    style="background: rgb(46, 170, 220);"
+                    onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                    onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                >
+                    Criar Sprint
+                </button>
             </li>
         `;
+        
+        // Adicionar event listener para o botão
+        setTimeout(() => {
+            const btnCriar = document.getElementById('btn-criar-primeira-sprint');
+            if (btnCriar) {
+                btnCriar.addEventListener('click', () => {
+                    const btnAdicionar = document.getElementById('btn-adicionar-sprint');
+                    if (btnAdicionar) {
+                        btnAdicionar.click();
+                    }
+                });
+            }
+        }, 0);
+        
         return;
     }
 
     estado.forEach(sprint => {
         const item = document.createElement('li');
         const isSelected = sprint.id === sprintSelecionadaId;
-        item.className = `p-4 rounded-xl cursor-pointer transition-all duration-200 ${
-            isSelected 
-                ? 'bg-gradient-to-r from-indigo-500 to-indigo-600 text-white shadow-lg transform scale-105' 
-                : 'bg-white hover:bg-indigo-50 text-gray-700 hover:text-indigo-700 hover:shadow-md border border-gray-100'
-        }`;
+        item.className = `notion-card px-2 py-1.5 rounded mb-0.5 ${isSelected ? 'selected' : ''}`;
+        item.setAttribute('data-sprint-id', sprint.id);
+        item.setAttribute('role', 'button');
+        item.setAttribute('tabindex', '0');
+        item.setAttribute('aria-label', `Selecionar sprint ${escapeHtml(sprint.nome)}`);
+        
+        // Hover effects inline (para garantir funcionamento)
+        if (!isSelected) {
+            item.onmouseover = function() {
+                this.style.backgroundColor = 'rgba(55, 53, 47, 0.03)';
+                this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+            };
+            item.onmouseout = function() {
+                this.style.backgroundColor = 'transparent';
+                this.style.boxShadow = 'none';
+            };
+        }
+        
+        // Calcular métricas
+        const totalTarefas = sprint.tarefas ? sprint.tarefas.length : 0;
+        const totalCenarios = sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios?.length || 0), 0) : 0;
+        
         item.innerHTML = `
-            <div class="flex items-center">
-                <svg class="w-5 h-5 mr-2 ${isSelected ? 'text-white' : 'text-indigo-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <div class="flex items-center gap-2 ${totalTarefas > 0 || totalCenarios > 0 ? 'mb-1' : ''}">
+                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: ${isSelected ? 'rgb(46, 170, 220)' : 'rgba(55, 53, 47, 0.4)'};">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
-                <span class="font-medium">${sprint.nome}</span>
+                <span class="text-sm font-medium flex-1 truncate sprint-name" style="color: rgb(55, 53, 47);">
+                    ${escapeHtml(sprint.nome)}
+                </span>
             </div>
+            ${totalTarefas > 0 || totalCenarios > 0 ? `
+                <div class="flex items-center gap-3 text-xs ml-5" style="color: rgba(55, 53, 47, 0.4);">
+                    <span class="flex items-center gap-1 whitespace-nowrap">
+                        <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        </svg>
+                        ${totalTarefas} tarefa${totalTarefas !== 1 ? 's' : ''}
+                    </span>
+                    <span class="flex items-center gap-1 whitespace-nowrap">
+                        <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        ${totalCenarios} cenário${totalCenarios !== 1 ? 's' : ''}
+                    </span>
+                </div>
+            ` : ''}
         `;
-        item.dataset.sprintId = sprint.id;
         newList.appendChild(item);
     });
 };
@@ -1325,18 +2081,23 @@ const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
             minute: '2-digit'
         }) : 'Data desconhecida';
         
-        item.className = 'p-4 rounded-xl bg-gray-50 border border-gray-200 opacity-75';
+        item.className = 'px-2 py-1.5 rounded mb-0.5 border border-transparent opacity-75';
+        item.style.backgroundColor = 'rgba(242, 241, 238, 0.6)';
+        item.style.color = 'rgba(55, 53, 47, 0.65)';
         item.innerHTML = `
-            <div class="flex items-start justify-between mb-2">
+            <div class="flex items-start justify-between mb-1">
                 <div class="flex items-center flex-1 min-w-0">
-                    <svg class="w-5 h-5 mr-2 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <svg class="w-3.5 h-3.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(55, 53, 47, 0.4);">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                     </svg>
-                    <span class="font-medium text-gray-700 truncate">${sprint.nome || 'Sprint sem nome'}</span>
+                    <span class="text-sm font-medium truncate">${escapeHtml(sprint.nome || 'Sprint sem nome')}</span>
                 </div>
-                <button class="btn-restaurar-sprint ml-2 p-2 text-green-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition flex-shrink-0" 
+                <button class="btn-restaurar-sprint ml-2 p-1.5 rounded transition flex-shrink-0" 
                         data-sprint-id="${sprint.id}" 
-                        title="Restaurar Sprint">
+                        title="Restaurar Sprint"
+                        style="color: rgb(34, 197, 94);" 
+                        onmouseover="this.style.backgroundColor='rgba(34, 197, 94, 0.1)'" 
+                        onmouseout="this.style.backgroundColor='transparent'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
                     </svg>
@@ -1361,18 +2122,193 @@ const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
     console.log('Total de itens adicionados à lista de excluídas:', lista.children.length);
 };
 
+// Função auxiliar para determinar status da tarefa
+const determinarStatusTarefa = (tarefa) => {
+    // Se a tarefa tem um status definido, usa ele
+    if (tarefa.status && ['pendente', 'aprovado', 'falhou'].includes(tarefa.status)) {
+        return tarefa.status;
+    }
+    
+    // Caso contrário, calcula baseado nos cenários
+    if (!tarefa.cenarios || tarefa.cenarios.length === 0) {
+        return 'pendente';
+    }
+    
+    const todosAprovados = tarefa.cenarios.every(c => c.status === 'aprovado');
+    const algumFalhou = tarefa.cenarios.some(c => c.status === 'falhou');
+    
+    if (algumFalhou) return 'falhou';
+    if (todosAprovados) return 'aprovado';
+    return 'pendente';
+};
+
+// Função auxiliar para formatar data relativa
+const formatarDataRelativa = (data) => {
+    if (!data) return '';
+    const agora = new Date();
+    const dataObj = data instanceof Date ? data : new Date(data);
+    const diffMs = agora - dataObj;
+    const diffDias = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    
+    if (diffDias === 0) return 'Hoje';
+    if (diffDias === 1) return 'Há 1 dia';
+    if (diffDias < 7) return `Há ${diffDias} dias`;
+    if (diffDias < 30) return `Há ${Math.floor(diffDias / 7)} semanas`;
+    return `Há ${Math.floor(diffDias / 30)} meses`;
+};
+
+// Função para criar card de tarefa no estilo Kanban
+const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
+    const totalCenarios = tarefa.cenarios ? tarefa.cenarios.length : 0;
+    const statusTarefa = determinarStatusTarefa(tarefa);
+    
+    // Formatar data
+    const dataFormatada = tarefa.criadaEm ? formatarDataRelativa(tarefa.criadaEm) : '';
+    
+    // Botões desabilitados se for apenas visualizador
+    const disabledClass = apenasVisualizador ? 'opacity-50 cursor-not-allowed' : '';
+    const disabledAttr = apenasVisualizador ? 'disabled' : '';
+    
+    return `
+        <div class="trello-card p-3 cursor-pointer" data-tarefa-id="${tarefa.id}" style="background: #ffffff; border-radius: 8px; box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; transition: box-shadow 100ms ease-in 0s; word-wrap: break-word; overflow-wrap: break-word;" onmouseover="this.style.boxShadow='rgba(15, 15, 15, 0.2) 0px 2px 4px'" onmouseout="this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 1px 2px'">
+            <h4 class="text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47); word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4;">${escapeHtml(tarefa.titulo || tarefa.nome || 'Tarefa sem nome')}</h4>
+            ${tarefa.descricao ? `
+                <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65); word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4; max-height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${escapeHtml(tarefa.descricao)}</p>
+            ` : ''}
+            <div class="flex items-center gap-2 mb-2">
+                <span class="text-xs flex items-center gap-1 whitespace-nowrap" style="color: rgba(55, 53, 47, 0.4);">
+                    <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    ${totalCenarios} cenário${totalCenarios !== 1 ? 's' : ''}
+                </span>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center gap-2">
+                    ${!apenasVisualizador ? `
+                    <select 
+                        data-tarefa-status-id="${tarefa.id}"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer"
+                        style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);"
+                        onchange="atualizarStatusTarefa('${sprint.id}', '${tarefa.id}', this.value)"
+                    >
+                        <option value="pendente" ${statusTarefa === 'pendente' ? 'selected' : ''}>Pendente</option>
+                        <option value="aprovado" ${statusTarefa === 'aprovado' ? 'selected' : ''}>Aprovado</option>
+                        <option value="falhou" ${statusTarefa === 'falhou' ? 'selected' : ''}>Falhou</option>
+                    </select>
+                    ` : `
+                    <span class="px-2 py-1 rounded text-xs font-medium" style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
+                        ${statusTarefa === 'pendente' ? 'Pendente' : statusTarefa === 'aprovado' ? 'Aprovado' : 'Falhou'}
+                    </span>
+                    `}
+                </div>
+                <div class="flex items-center gap-2">
+                    ${totalCenarios > 0 ? `
+                    <button 
+                        data-export-azure-tarefa-id="${tarefa.id}"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 ${disabledClass}"
+                        style="background: rgba(46, 170, 220, 0.1); color: rgb(46, 170, 220);"
+                        onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(46, 170, 220, 0.15)'"
+                        onmouseout="this.style.backgroundColor='rgba(46, 170, 220, 0.1)'"
+                        ${disabledAttr}
+                        title="Exportar para Azure DevOps (CSV)"
+                    >
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        Azure
+                    </button>
+                    <button 
+                        data-export-tarefa-id="${tarefa.id}"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 ${disabledClass}"
+                        style="background: rgba(46, 170, 220, 0.1); color: rgb(46, 170, 220);"
+                        onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(46, 170, 220, 0.15)'"
+                        onmouseout="this.style.backgroundColor='rgba(46, 170, 220, 0.1)'"
+                        ${disabledAttr}
+                        title="Exportar Tarefa (ZIP com PDFs e Evidências)"
+                    >
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                        ZIP
+                    </button>
+                    ` : ''}
+                    ${dataFormatada ? `<span class="text-xs whitespace-nowrap" style="color: rgba(55, 53, 47, 0.4);">${dataFormatada}</span>` : ''}
+                </div>
+            </div>
+        </div>
+    `;
+};
+
+// Função para adicionar event listeners aos cards
+const adicionarEventListenersTarefas = () => {
+    const cards = document.querySelectorAll('[data-tarefa-id]');
+    cards.forEach(card => {
+        // Remove listeners anteriores
+        const newCard = card.cloneNode(true);
+        card.parentNode.replaceChild(newCard, card);
+        
+        newCard.addEventListener('click', (e) => {
+            // Não abrir se clicar em botões de export ou no select de status
+            if (e.target.closest('[data-export-tarefa-id], [data-export-azure-tarefa-id], [data-tarefa-status-id], select')) {
+                return;
+            }
+            const tarefaId = newCard.dataset.tarefaId;
+            if (tarefaId) {
+                console.log('Clicou na tarefa:', tarefaId);
+                const tarefa = getTarefa(sprintSelecionadaId, tarefaId);
+                const titulo = tarefa ? tarefa.titulo : '';
+                selecionarTarefa(tarefaId, titulo);
+            } else {
+                console.warn('Tarefa ID não encontrado no card');
+            }
+        });
+        
+        // Event listeners para botões de export
+        const btnExport = newCard.querySelector('[data-export-tarefa-id]');
+        if (btnExport) {
+            btnExport.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const tarefaId = newCard.dataset.tarefaId;
+                if (tarefaId && sprintSelecionadaId) {
+                    exportarTarefa(sprintSelecionadaId, tarefaId);
+                }
+            });
+        }
+        
+        const btnAzure = newCard.querySelector('[data-export-azure-tarefa-id]');
+        if (btnAzure) {
+            btnAzure.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const tarefaId = newCard.dataset.tarefaId;
+                if (tarefaId && sprintSelecionadaId) {
+                    exportarCenariosParaAzureDevOps(sprintSelecionadaId, tarefaId);
+                }
+            });
+        }
+    });
+};
+
 const renderizarTarefas = () => {
-    const grid = document.getElementById('grid-tarefas');
+    const kanbanBoard = document.getElementById('kanban-board');
     const titulo = document.getElementById('titulo-sprint-selecionada');
     const btnAddTarefa = document.getElementById('btn-adicionar-tarefa');
     const btnExcluirSprint = document.getElementById('btn-excluir-sprint');
-    grid.innerHTML = ''; 
+    
+    if (!kanbanBoard) {
+        console.warn('kanban-board não encontrado');
+        return;
+    }
+    
+    kanbanBoard.innerHTML = ''; 
 
     if (!sprintSelecionadaId) {
         const tituloEl = document.querySelector('#titulo-sprint-selecionada');
-        const descricaoEl = tituloEl?.nextElementSibling;
-        if (tituloEl) tituloEl.textContent = 'Selecione uma Sprint para começar';
-        if (descricaoEl && descricaoEl.tagName === 'P') descricaoEl.textContent = 'Escolha uma sprint no painel lateral';
+        if (tituloEl) {
+            tituloEl.textContent = 'Selecione uma Sprint para começar';
+            tituloEl.style.wordWrap = 'break-word';
+            tituloEl.style.overflowWrap = 'break-word';
+        }
         
         btnAddTarefa.disabled = true;
         btnAddTarefa.classList.add('opacity-50');
@@ -1383,14 +2319,19 @@ const renderizarTarefas = () => {
             btnCompartilharSprint.disabled = true;
             btnCompartilharSprint.classList.add('opacity-50');
         }
-        document.getElementById('resumo-sprint').classList.add('hidden');
-        grid.innerHTML = `
-            <div class="col-span-full bg-white rounded-xl shadow-lg p-12 text-center border border-gray-200">
-                <svg class="w-20 h-20 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        const resumoSprint = document.getElementById('resumo-sprint');
+        if (resumoSprint) resumoSprint.classList.add('hidden');
+        const resumoFlutuante = document.getElementById('resumo-status-flutuante');
+        if (resumoFlutuante) resumoFlutuante.classList.add('hidden');
+        kanbanBoard.innerHTML = `
+            <div class="flex-1 flex items-center justify-center">
+                <div class="text-center">
+                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(55, 53, 47, 0.4);">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
-                <p class="text-xl font-bold text-gray-700 mb-2">Nenhuma Sprint selecionada</p>
-                <p class="text-sm text-gray-500">Selecione uma sprint no painel lateral para visualizar as tarefas</p>
+                    <p class="text-xl font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhuma Sprint selecionada</p>
+                    <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Selecione uma sprint no painel lateral para visualizar as tarefas</p>
+                </div>
             </div>
         `;
         return;
@@ -1405,110 +2346,39 @@ const renderizarTarefas = () => {
     const apenasVisualizador = ehApenasVisualizador(sprint);
     const isShared = !isOwner && (sprint.sharedWithIds || []).includes(currentUser?.uid);
 
-    // Atualiza título e descrição
+    // Atualiza título e métricas
     const tituloEl = document.querySelector('#titulo-sprint-selecionada');
-    const descricaoEl = tituloEl?.nextElementSibling;
     if (tituloEl) {
-        tituloEl.textContent = sprint.nome;
+        tituloEl.textContent = sprint.nome || 'Sprint sem nome';
+        tituloEl.style.wordWrap = 'break-word';
+        tituloEl.style.overflowWrap = 'break-word';
         // Torna clicável se tiver permissão
         if (podeEditar) {
-            tituloEl.classList.add('cursor-pointer', 'hover:text-indigo-600', 'transition-colors');
+            tituloEl.classList.add('cursor-pointer', 'hover:opacity-80', 'transition-opacity');
+            tituloEl.style.color = 'rgb(55, 53, 47)';
         } else {
-            tituloEl.classList.remove('cursor-pointer', 'hover:text-indigo-600', 'transition-colors');
+            tituloEl.classList.remove('cursor-pointer', 'hover:opacity-80', 'transition-opacity');
+            tituloEl.style.color = 'rgb(55, 53, 47)';
         }
     }
     
-    // Carrega informações do proprietário se for sprint compartilhada
-    let descricaoTexto = 'Gerencie tarefas e cenários de teste';
-    if (isShared && sprint.ownerId) {
-        // Carrega informações do proprietário de forma assíncrona
-        (async () => {
-            try {
-                let ownerData = null;
-                if (firestoreService && firestoreService.get) {
-                    ownerData = await firestoreService.get(USERS_COLLECTION, sprint.ownerId);
-                } else {
-                    // Se não há firestoreService, retorna null
-                    ownerData = null;
-                }
-                
-                if (ownerData && descricaoEl) {
-                    const ownerName = ownerData.displayName || ownerData.email || 'Proprietário';
-                    const ownerEmail = ownerData.email || '';
-                    const permissaoTexto = apenasVisualizador ? 'Visualizar' : 'Editar';
-                    const permissaoBadge = apenasVisualizador 
-                        ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>Visualizar</span>'
-                        : '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>Editar</span>';
-                    
-                    descricaoEl.innerHTML = `
-                        <div class="flex flex-wrap items-center gap-2 text-sm">
-                            <span class="flex items-center text-gray-600">
-                                <svg class="w-4 h-4 mr-1.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                </svg>
-                                <span class="font-medium text-gray-700">${escapeHtml(ownerName)}</span>
-                                ${ownerEmail ? `<span class="text-gray-500 ml-1">(${escapeHtml(ownerEmail)})</span>` : ''}
-                            </span>
-                            <span class="text-gray-300">•</span>
-                            <span class="flex items-center text-gray-600">
-                                <span class="mr-1.5">Permissão:</span>
-                                ${permissaoBadge}
-                            </span>
-                        </div>
-                    `;
-                } else if (descricaoEl) {
-                    const permissaoTexto = apenasVisualizador ? 'Visualizar' : 'Editar';
-                    const permissaoBadge = apenasVisualizador 
-                        ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>Visualizar</span>'
-                        : '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>Editar</span>';
-                    
-                    descricaoEl.innerHTML = `
-                        <div class="flex flex-wrap items-center gap-2 text-sm">
-                            <span class="flex items-center text-gray-600">
-                                <svg class="w-4 h-4 mr-1.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                </svg>
-                                <span class="font-medium text-gray-700">Proprietário</span>
-                                <span class="text-gray-500 ml-1">(ID: ${sprint.ownerId.substring(0, 8)}...)</span>
-                            </span>
-                            <span class="text-gray-300">•</span>
-                            <span class="flex items-center text-gray-600">
-                                <span class="mr-1.5">Permissão:</span>
-                                ${permissaoBadge}
-                            </span>
-                        </div>
-                    `;
-                }
-            } catch (error) {
-                console.warn('Erro ao carregar informações do proprietário:', error);
-                if (descricaoEl) {
-                    const permissaoTexto = apenasVisualizador ? 'Visualizar' : 'Editar';
-                    const permissaoBadge = apenasVisualizador 
-                        ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>Visualizar</span>'
-                        : '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>Editar</span>';
-                    
-                    descricaoEl.innerHTML = `
-                        <div class="flex flex-wrap items-center gap-2 text-sm">
-                            <span class="flex items-center text-gray-600">
-                                <svg class="w-4 h-4 mr-1.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                </svg>
-                                <span class="font-medium text-gray-700">Proprietário</span>
-                                <span class="text-gray-500 ml-1">(ID: ${sprint.ownerId.substring(0, 8)}...)</span>
-                            </span>
-                            <span class="text-gray-300">•</span>
-                            <span class="flex items-center text-gray-600">
-                                <span class="mr-1.5">Permissão:</span>
-                                ${permissaoBadge}
-                            </span>
-                        </div>
-                    `;
-                }
-            }
-        })();
-    } else if (descricaoEl) {
-        descricaoEl.textContent = descricaoTexto;
+    // Atualizar métricas no header
+    const sprintMetrics = document.getElementById('sprint-metrics');
+    const totalTarefasEl = document.getElementById('total-tarefas');
+    const totalCenariosEl = document.getElementById('total-cenarios');
+    
+    if (sprint && sprintMetrics) {
+        const totalTarefas = sprint.tarefas ? sprint.tarefas.length : 0;
+        const totalCenarios = sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios?.length || 0), 0) : 0;
+        
+        sprintMetrics.classList.remove('hidden');
+        if (totalTarefasEl) totalTarefasEl.textContent = totalTarefas;
+        if (totalCenariosEl) totalCenariosEl.textContent = totalCenarios;
+    } else if (sprintMetrics) {
+        sprintMetrics.classList.add('hidden');
     }
+    
+    // Header simplificado - mostra apenas nome da sprint e métricas (estilo Notion)
     
     // Desabilita botões se for apenas visualizador
     if (apenasVisualizador) {
@@ -1557,95 +2427,65 @@ const renderizarTarefas = () => {
     renderizarGraficoResumo(resumoSprint);
 
 
+    // Criar estrutura de colunas Kanban
+    const statuses = [
+        { id: 'pendente', nome: 'Pendente', cor: 'rgb(234, 179, 8)' },
+        { id: 'aprovado', nome: 'Aprovado', cor: 'rgb(34, 197, 94)' },
+        { id: 'falhou', nome: 'Falhou', cor: 'rgb(239, 68, 68)' }
+    ];
+
     if (!sprint.tarefas || !Array.isArray(sprint.tarefas) || sprint.tarefas.length === 0) {
-        grid.innerHTML = `
-            <div class="col-span-full bg-white rounded-xl shadow-lg p-12 text-center border border-gray-200">
-                <svg class="w-20 h-20 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        kanbanBoard.innerHTML = `
+            <div class="flex-1 flex items-center justify-center">
+                <div class="text-center">
+                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(55, 53, 47, 0.4);">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                 </svg>
-                <p class="text-xl font-bold text-gray-700 mb-2">Nenhuma tarefa nesta Sprint</p>
-                <p class="text-sm text-gray-500">Clique em "Nova Tarefa" para começar</p>
+                    <p class="text-xl font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhuma tarefa nesta Sprint</p>
+                    <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Clique em "Nova Tarefa" para começar</p>
+                </div>
             </div>
         `;
+        // Ocultar resumo flutuante quando não há tarefas
+        const resumoFlutuante = document.getElementById('resumo-status-flutuante');
+        if (resumoFlutuante) {
+            resumoFlutuante.classList.add('hidden');
+        }
         return;
     }
 
-    if (sprint.tarefas && Array.isArray(sprint.tarefas)) {
-        sprint.tarefas.forEach(tarefa => {
-            const cenarios = Array.isArray(tarefa.cenarios) ? tarefa.cenarios : [];
-            const resumoTarefa = calcularResumoStatus(cenarios);
-        const total = resumoTarefa.total;
-
-        const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl shadow-lg p-6 border border-gray-100 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-200';
-        card.setAttribute('data-tarefa-id', tarefa.id);
+    // Renderizar colunas Kanban
+    kanbanBoard.innerHTML = statuses.map(status => {
+        const tarefasStatus = sprint.tarefas.filter(t => {
+            const statusTarefa = determinarStatusTarefa(t);
+            return statusTarefa === status.id;
+        });
         
-        // Botões desabilitados se for apenas visualizador
-        const disabledClass = apenasVisualizador ? 'opacity-50 cursor-not-allowed' : '';
-        const disabledAttr = apenasVisualizador ? 'disabled' : '';
-        
-        card.innerHTML = `
-            <div class="flex items-start justify-between mb-4">
-                <div class="flex-1 min-w-0">
-                    <h4 class="font-bold text-lg mb-1 text-gray-800 truncate">${tarefa.titulo}</h4>
-                    <p class="text-xs text-gray-500">ID: ${tarefa.id}</p>
+        return `
+            <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: rgba(242, 241, 238, 0.6); border-radius: 8px; width: 280px; height: fit-content; max-height: calc(100vh - 180px);">
+                <div class="px-3 py-2 flex items-center flex-shrink-0">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-3 h-3 rounded flex-shrink-0" style="background: ${status.cor};"></div>
+                        <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${status.nome}</h3>
+                        <span class="px-1.5 py-0.5 text-xs rounded flex-shrink-0 coluna-contador-${status.id}" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">
+                            ${tarefasStatus.length}
+                        </span>
+                    </div>
                 </div>
-                <div class="ml-3 bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg text-xs font-bold">
-                    ${total}
+                <div class="flex-1 overflow-y-auto px-2 pb-2 space-y-2 coluna-tarefas-${status.id} kanban-scroll" style="scrollbar-width: thin; min-height: 0;">
+                    ${tarefasStatus.map(tarefa => criarCardTarefaKanban(tarefa, sprint, apenasVisualizador)).join('')}
+                    ${tarefasStatus.length === 0 ? `
+                        <div class="text-center py-8 px-4">
+                            <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">${status.id === 'falhou' ? 'Nenhuma tarefa falhou' : `Nenhuma tarefa ${status.id}`}</p>
+                        </div>
+                    ` : ''}
                 </div>
-            </div>
-            <div class="space-y-2 mb-5">
-                <div class="flex items-center justify-between text-sm">
-                    <span class="text-gray-600 flex items-center">
-                        <div class="w-2 h-2 rounded-full bg-green-500 mr-2"></div>
-                        Aprovados
-                    </span>
-                    <span class="font-bold text-green-600">${resumoTarefa.counts['Aprovado']}</span>
-                </div>
-                <div class="flex items-center justify-between text-sm">
-                    <span class="text-gray-600 flex items-center">
-                        <div class="w-2 h-2 rounded-full bg-red-500 mr-2"></div>
-                        Falhas
-                    </span>
-                    <span class="font-bold text-red-600">${resumoTarefa.counts['Falhou']}</span>
-                </div>
-                <div class="flex items-center justify-between text-sm">
-                    <span class="text-gray-600 flex items-center">
-                        <div class="w-2 h-2 rounded-full bg-gray-400 mr-2"></div>
-                        Pendentes
-                    </span>
-                    <span class="font-bold text-gray-600">${resumoTarefa.counts['Pendente']}</span>
-                </div>
-            </div>
-            <div class="flex items-center gap-2 pt-4 border-t border-gray-100">
-                <button class="px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 text-xs font-medium shadow-md hover:shadow-lg transition-all flex items-center justify-center ${disabledClass}" data-export-azure-tarefa-id="${tarefa.id}" title="Exportar para Azure DevOps" ${disabledAttr}>
-                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                    Azure
-                </button>
-                <button class="px-3 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 text-xs font-medium shadow-md hover:shadow-lg transition-all flex items-center justify-center ${disabledClass}" data-export-tarefa-id="${tarefa.id}" title="Exportar Cenários" ${disabledAttr}>
-                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    Exportar
-                </button>
             </div>
         `;
-        card.addEventListener('click', () => selecionarTarefa(tarefa.id, tarefa.titulo));
-        const btnExport = card.querySelector('[data-export-tarefa-id]');
-        if (btnExport && !apenasVisualizador) {
-            btnExport.addEventListener('click', (e) => {
-                e.stopPropagation();
-                exportarTarefa(sprintSelecionadaId, tarefa.id);
-            });
-        }
-        const btnAzure = card.querySelector('[data-export-azure-tarefa-id]');
-        if (btnAzure && !apenasVisualizador) {
-            btnAzure.addEventListener('click', (e) => {
-                e.stopPropagation();
-                exportarCenariosParaAzureDevOps(sprintSelecionadaId, tarefa.id);
-            });
-        }
-        grid.appendChild(card);
-        });
-    }
+    }).join('');
+    
+    // Adicionar event listeners aos cards
+    adicionarEventListenersTarefas();
 };
 
 // =================================================================
@@ -1658,8 +2498,8 @@ const renderizarTarefas = () => {
 const getPainelCenariosElements = () => {
     const cache = getPainelCenariosElements._cache || {};
     if (!cache.painelCenarios) {
-        cache.painelCenarios = document.getElementById('painel-cenarios');
-        cache.listaCenarios = document.getElementById('lista-cenarios');
+        cache.painelCenarios = document.getElementById('view-cenarios');
+        cache.listaCenarios = document.getElementById('kanban-cenarios-board'); // Atualizado para Kanban
         cache.btnNovoCenario = document.getElementById('btn-novo-cenario');
         cache.btnExcluirTarefa = document.getElementById('btn-excluir-tarefa');
         cache.tituloTarefaEl = document.getElementById('titulo-tarefa-selecionada');
@@ -1670,20 +2510,55 @@ const getPainelCenariosElements = () => {
 };
 
 /**
- * Abre o painel-cenarios de forma segura
+ * Abre o painel-cenarios de forma segura (agora como view completa)
  */
 const abrirPainelCenarios = () => {
     try {
-        const elements = getPainelCenariosElements();
-        if (!elements.painelCenarios) {
-            console.warn('Painel-cenarios não encontrado no DOM');
+        const viewCenarios = document.getElementById('view-cenarios');
+        const viewApp = document.getElementById('view-app');
+        
+        if (!viewCenarios) {
+            console.warn('View-cenarios não encontrada no DOM');
             return false;
         }
         
-        elements.painelCenarios.classList.remove('hidden');
-        if (window.abrirPainelCenariosMobile) {
-            window.abrirPainelCenariosMobile();
+        // Esconde outras views
+        if (viewApp) {
+            viewApp.classList.add('hidden');
+            viewApp.style.display = 'none';
         }
+        const dash = document.getElementById('view-dashboard');
+        if (dash) {
+            dash.classList.add('hidden');
+            dash.style.display = 'none';
+        }
+        const editarCenario = document.getElementById('view-editar-cenario');
+        if (editarCenario) {
+            editarCenario.classList.add('hidden');
+            editarCenario.style.display = 'none';
+        }
+        const bibliotecaView = document.getElementById('view-biblioteca-documentos');
+        if (bibliotecaView) {
+            bibliotecaView.classList.add('hidden');
+            bibliotecaView.style.display = 'none';
+        }
+        const editorView = document.getElementById('view-editor-documentos');
+        if (editorView) {
+            editorView.classList.add('hidden');
+            editorView.style.display = 'none';
+        }
+        
+        // Mostra view de cenários - remove qualquer bloqueio
+        viewCenarios.classList.remove('hidden');
+        viewCenarios.style.removeProperty('display');
+        // Garante que está visível
+        if (!viewCenarios.style.display) {
+            viewCenarios.style.display = 'block';
+        }
+        
+        // Scroll para o topo
+        window.scrollTo(0, 0);
+        
         return true;
     } catch (error) {
         console.error('Erro ao abrir painel-cenarios:', error);
@@ -1692,20 +2567,32 @@ const abrirPainelCenarios = () => {
 };
 
 /**
- * Fecha o painel-cenarios de forma segura
+ * Fecha o painel-cenarios de forma segura (agora como view completa)
  */
 const fecharPainelCenarios = () => {
     try {
         tarefaSelecionadaId = null;
-        const elements = getPainelCenariosElements();
-        if (!elements.painelCenarios) {
+        const viewCenarios = document.getElementById('view-cenarios');
+        const viewApp = document.getElementById('view-app');
+        
+        if (!viewCenarios) {
             return false;
         }
         
-        elements.painelCenarios.classList.add('hidden');
-        if (window.fecharPainelCenariosMobile) {
-            window.fecharPainelCenariosMobile();
+        // Esconde view de cenários
+        viewCenarios.classList.add('hidden');
+        viewCenarios.style.display = 'none';
+        
+        // Volta para view-app
+        if (viewApp) {
+            viewApp.classList.remove('hidden');
+            viewApp.style.removeProperty('display');
+            // Garante que está visível
+            if (!viewApp.style.display) {
+                viewApp.style.display = 'block';
+            }
         }
+        
         return true;
     } catch (error) {
         console.error('Erro ao fechar painel-cenarios:', error);
@@ -1769,55 +2656,106 @@ const atualizarPermissoesBotoes = (elements, apenasVisualizador, podeEditar, pod
 /**
  * Cria um card de cenário de forma otimizada
  */
+// Função auxiliar para obter classe de status
+const getStatusClass = (status) => {
+    const statusMap = {
+        'Pendente': 'status-pendente',
+        'Aprovado': 'status-aprovado',
+        'Falhou': 'status-falhou'
+    };
+    return statusMap[status] || 'status-pendente';
+};
+
+// Função auxiliar para obter ícone de status
+const getStatusIcon = (status) => {
+    const statusLower = (status || '').toLowerCase();
+    if (statusLower === 'aprovado' || statusLower === 'aprovad') {
+        return `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+        </svg>`;
+    } else if (statusLower === 'falhou' || statusLower === 'falh') {
+        return `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>`;
+    } else if (statusLower === 'em progresso' || statusLower === 'em-progresso' || statusLower === 'em progress') {
+        return `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+        </svg>`;
+    } else {
+        return `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>`;
+    }
+};
+
 const criarCardCenario = (cenario, apenasVisualizador) => {
-    const excluirDisabled = apenasVisualizador ? 'opacity-50 cursor-not-allowed pointer-events-none' : '';
-    const detalhesTexto = apenasVisualizador ? 'Visualizar' : 'Detalhes/Editar';
+    const status = cenario.status || 'Pendente';
+    const statusClass = getStatusClass(status);
+    const statusIcon = getStatusIcon(status);
+    
+    // Contar evidências
+    const evidencias = normalizarEvidencias(cenario.evidencias || cenario.evidencia);
+    const evidenciasCount = evidencias ? evidencias.length : 0;
+    
+    // Descrição (usar passos ou resultadoEsperado se não houver descrição)
+    const descricao = cenario.descricao || cenario.passos || cenario.resultadoEsperado || 'Sem descrição';
     
     const item = document.createElement('div');
-    item.className = 'bg-white p-6 rounded-2xl shadow-md border border-gray-100 hover:shadow-xl hover:border-indigo-200 transition-all duration-300 cursor-pointer transform hover:scale-[1.02] group';
+    item.className = 'cenario-card bg-white rounded-lg border p-5 cursor-pointer fade-in';
+    item.style.borderColor = 'rgba(55, 53, 47, 0.09)';
     item.setAttribute('data-cenario-id', cenario.id);
     
+    // Hover effects
+    item.onmouseover = function() {
+        this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px';
+    };
+    item.onmouseout = function() {
+        this.style.boxShadow = 'none';
+    };
+    
     item.innerHTML = `
-        <div class="flex items-start justify-between mb-4">
-            <div class="flex items-center gap-3 flex-1 min-w-0">
-                <div class="bg-gradient-to-br from-indigo-100 to-indigo-200 p-2.5 rounded-xl group-hover:from-indigo-200 group-hover:to-indigo-300 transition-colors">
-                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                    </svg>
-                </div>
-                <div class="flex-1 min-w-0">
-                    <p class="font-bold text-sm text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg inline-block mb-2">${cenario.id}</p>
-                    <h4 class="font-bold text-lg text-gray-900 mb-1 leading-tight group-hover:text-indigo-600 transition-colors">${cenario.titulo || 'Sem título'}</h4>
-                </div>
+        <div class="flex items-start justify-between mb-3">
+            <div class="flex-1 min-w-0">
+                <h3 class="text-base font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+                <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
             </div>
-            <div class="flex items-center gap-2 ml-3">
-                <button data-id="${cenario.id}" class="btn-excluir-cenario-lista p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all duration-200 hover:scale-110 ${excluirDisabled}" title="Excluir Cenário" ${apenasVisualizador ? 'disabled' : ''}>
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                </button>
+            <div class="status-badge ${statusClass} flex items-center gap-1 flex-shrink-0 ml-2">
+                ${statusIcon}
+                <span>${status}</span>
             </div>
         </div>
-        <div class="mb-4">
-            <div class="flex items-center gap-2 mb-3">
-                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+        
+        <p class="text-sm mb-4 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
+            ${escapeHtml(descricao)}
+        </p>
+        
+        <div class="flex items-center justify-between pt-3 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+            <div class="flex items-center gap-1 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
-                <p class="text-sm text-gray-600 truncate">${cenario.funcionalidade || 'Sem funcionalidade especificada'}</p>
+                <span>${evidenciasCount} evidência${evidenciasCount !== 1 ? 's' : ''}</span>
             </div>
-            <div class="flex items-center justify-between">
-                ${getStatusBadge(cenario.status)}
-                <button class="text-sm text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-semibold btn-detalhes-cenario px-4 py-2 rounded-lg transition-all duration-200 flex items-center gap-2 group/btn" data-id="${cenario.id}">
-                    <span>${detalhesTexto}</span>
-                    <svg class="w-4 h-4 transform group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                    </svg>
-                </button>
-            </div>
+            <button 
+                class="btn-detalhes-cenario px-2 py-1 rounded text-xs transition-colors"
+                data-id="${cenario.id}"
+                style="color: rgba(55, 53, 47, 0.65); background: rgba(55, 53, 47, 0.06);"
+                onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+            >
+                Editar
+            </button>
         </div>
     `;
     
     // Event listeners com tratamento de erros
     try {
-        item.addEventListener('click', () => {
+        // Click no card abre o modal de edição
+        item.addEventListener('click', (e) => {
+            // Não abrir se clicar no botão Editar (ele tem seu próprio handler)
+            if (e.target.closest('.btn-detalhes-cenario')) {
+                return;
+            }
             try {
                 abrirModalCenario(cenario.id);
             } catch (error) {
@@ -1825,30 +2763,22 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
             }
         });
         
+        // Botão Editar
         const btnDetalhes = item.querySelector('.btn-detalhes-cenario');
         if (btnDetalhes) {
             btnDetalhes.addEventListener('click', (e) => {
                 e.stopPropagation();
                 try {
-                    abrirModalCenario(e.currentTarget.dataset.id);
+                    const cenarioId = e.currentTarget.dataset.id;
+                    if (!cenarioId) {
+                        console.error('ID do cenário não encontrado no botão');
+                        return;
+                    }
+                    abrirModalCenario(cenarioId);
                 } catch (error) {
                     console.error('Erro ao abrir detalhes do cenário:', error);
                 }
             });
-        }
-        
-        if (!apenasVisualizador) {
-            const btnExcluir = item.querySelector('.btn-excluir-cenario-lista');
-            if (btnExcluir) {
-                btnExcluir.addEventListener('click', async (e) => {
-                    e.stopPropagation();
-                    try {
-                        await excluirCenario(e.currentTarget.dataset.id);
-                    } catch (error) {
-                        console.error('Erro ao excluir cenário:', error);
-                    }
-                });
-            }
         }
     } catch (error) {
         console.error('Erro ao configurar event listeners do card:', error);
@@ -1860,14 +2790,16 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
 const renderizarCenarios = () => {
     try {
         const elements = getPainelCenariosElements();
+        const kanbanBoard = document.getElementById('kanban-cenarios-board');
+        const mensagemVazia = document.getElementById('mensagem-nenhum-cenario');
         
-        if (!elements.listaCenarios) {
-            console.warn('Lista de cenários não encontrada no DOM');
+        if (!kanbanBoard) {
+            console.warn('Kanban board de cenários não encontrado no DOM');
             return;
         }
 
-        // Limpa a lista
-        elements.listaCenarios.innerHTML = '';
+        // Limpa o board
+        kanbanBoard.innerHTML = '';
 
         // Se não há tarefa selecionada, fecha o painel
         if (!tarefaSelecionadaId) {
@@ -1889,9 +2821,19 @@ const renderizarCenarios = () => {
             return;
         }
 
-        // Atualiza o título da tarefa
+        // Atualiza o título (mantém "Cenários de Teste" como no exemplo)
         if (elements.tituloTarefaEl) {
-            elements.tituloTarefaEl.textContent = tarefa.titulo || 'Cenários da Tarefa';
+            elements.tituloTarefaEl.textContent = 'Cenários de Teste';
+        }
+        
+        // Atualiza breadcrumb
+        const breadcrumbSprint = document.getElementById('breadcrumb-sprint-cenarios');
+        const breadcrumbTarefa = document.getElementById('breadcrumb-tarefa-cenarios');
+        if (breadcrumbSprint && sprint) {
+            breadcrumbSprint.textContent = sprint.nome || 'Sprint';
+        }
+        if (breadcrumbTarefa && tarefa) {
+            breadcrumbTarefa.textContent = tarefa.titulo || 'Tarefa';
         }
 
         // Verifica permissões
@@ -1904,37 +2846,233 @@ const renderizarCenarios = () => {
         // Atualiza permissões dos botões
         atualizarPermissoesBotoes(elements, apenasVisualizador, podeEditar, podeEditarTarefa, sprint);
 
+        // Status disponíveis para Kanban
+        const statuses = [
+            { id: 'pendente', nome: 'Pendente', cor: 'rgb(234, 179, 8)' },
+            { id: 'em-progresso', nome: 'Em progresso', cor: 'rgb(59, 130, 246)' },
+            { id: 'aprovado', nome: 'Aprovado', cor: 'rgb(34, 197, 94)' },
+            { id: 'falhou', nome: 'Falhou', cor: 'rgb(239, 68, 68)' }
+        ];
+
         // Renderiza estado vazio se não há cenários
         if (!tarefa.cenarios || tarefa.cenarios.length === 0) {
-            elements.listaCenarios.innerHTML = `
-                <div class="col-span-full flex flex-col items-center justify-center py-16 px-4">
-                    <div class="bg-gradient-to-br from-indigo-100 to-indigo-200 p-6 rounded-2xl mb-6">
-                        <svg class="w-16 h-16 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                        </svg>
-                    </div>
-                    <h3 class="text-xl font-bold text-gray-800 mb-2">Nenhum cenário de teste ainda</h3>
-                    <p class="text-gray-500 text-center max-w-md mb-6">Comece criando seu primeiro cenário de teste para esta tarefa. Clique no botão acima para adicionar.</p>
-                </div>
-            `;
+            kanbanBoard.classList.add('hidden');
+            if (mensagemVazia) {
+                mensagemVazia.classList.remove('hidden');
+            }
             return;
         }
-
-        // Renderiza os cards de cenários
-        const fragment = document.createDocumentFragment();
-        tarefa.cenarios.forEach(cenario => {
-            try {
-                const card = criarCardCenario(cenario, apenasVisualizador);
-                fragment.appendChild(card);
-            } catch (error) {
-                console.error(`Erro ao criar card do cenário ${cenario.id}:`, error);
-            }
-        });
         
-        elements.listaCenarios.appendChild(fragment);
+        // Mostra board e esconde mensagem vazia
+        kanbanBoard.classList.remove('hidden');
+        if (mensagemVazia) {
+            mensagemVazia.classList.add('hidden');
+        }
+
+        // Função auxiliar para normalizar status
+        const normalizarStatus = (status) => {
+            if (!status) return 'pendente';
+            const statusLower = status.toLowerCase();
+            if (statusLower === 'pendente' || statusLower === 'penden') return 'pendente';
+            if (statusLower === 'em progresso' || statusLower === 'em-progresso' || statusLower === 'em progress') return 'em-progresso';
+            if (statusLower === 'aprovado' || statusLower === 'aprovad') return 'aprovado';
+            if (statusLower === 'falhou' || statusLower === 'falh') return 'falhou';
+            return 'pendente';
+        };
+
+        // Renderiza colunas Kanban
+        kanbanBoard.innerHTML = statuses.map(status => {
+            const cenariosStatus = tarefa.cenarios.filter(c => {
+                const statusNormalizado = normalizarStatus(c.status);
+                return statusNormalizado === status.id;
+            });
+            
+            return `
+                <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: rgba(242, 241, 238, 0.6); border-radius: 8px; width: 280px; max-height: calc(100vh - 220px);">
+                    <div class="px-3 py-2 flex items-center justify-between flex-shrink-0">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-3 h-3 rounded flex-shrink-0" style="background: ${status.cor};"></div>
+                            <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${status.nome}</h3>
+                            <span class="px-1.5 py-0.5 text-xs rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">
+                                ${cenariosStatus.length}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="flex-1 overflow-y-auto px-2 pb-2 space-y-2 kanban-scroll" style="scrollbar-width: thin; min-height: 200px;">
+                        ${cenariosStatus.map(cenario => {
+                            const card = criarCardCenarioKanban(cenario, apenasVisualizador, sprint.id, tarefa.id);
+                            return card.outerHTML;
+                        }).join('')}
+                        ${cenariosStatus.length === 0 ? `
+                            <div class="text-center py-8 px-4">
+                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Nenhum cenário ${status.id}</p>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        // Adiciona event listeners aos cards após renderizar
+        setTimeout(() => {
+            adicionarEventListenersCenarios();
+        }, 0);
     } catch (error) {
         console.error('Erro ao renderizar cenários:', error);
     }
+};
+
+// Função para criar card de cenário no estilo Kanban (compacto)
+const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId) => {
+    // Normalizar status
+    const normalizarStatus = (status) => {
+        if (!status) return 'pendente';
+        const statusLower = status.toLowerCase();
+        if (statusLower === 'pendente' || statusLower === 'penden') return 'pendente';
+        if (statusLower === 'em progresso' || statusLower === 'em-progresso' || statusLower === 'em progress') return 'em-progresso';
+        if (statusLower === 'aprovado' || statusLower === 'aprovad') return 'aprovado';
+        if (statusLower === 'falhou' || statusLower === 'falh') return 'falhou';
+        return 'pendente';
+    };
+    
+    const statusNormalizado = normalizarStatus(cenario.status);
+    const statuses = [
+        { id: 'pendente', nome: 'Pendente', cor: 'rgb(234, 179, 8)' },
+        { id: 'em-progresso', nome: 'Em progresso', cor: 'rgb(59, 130, 246)' },
+        { id: 'aprovado', nome: 'Aprovado', cor: 'rgb(34, 197, 94)' },
+        { id: 'falhou', nome: 'Falhou', cor: 'rgb(239, 68, 68)' }
+    ];
+    const statusInfo = statuses.find(s => s.id === statusNormalizado) || statuses[0];
+    const statusIcon = getStatusIcon(cenario.status || 'Pendente');
+    
+    // Contar evidências
+    const evidencias = normalizarEvidencias(cenario.evidencias || cenario.evidencia);
+    const evidenciasCount = evidencias ? evidencias.length : 0;
+    
+    // Descrição (usar passos ou resultadoEsperado se não houver descrição)
+    const descricao = cenario.descricao || cenario.passos || cenario.resultadoEsperado || 'Sem descrição';
+    
+    const item = document.createElement('div');
+    item.className = 'cenario-card p-3 cursor-pointer fade-in';
+    item.style.background = '#ffffff';
+    item.style.borderRadius = '8px';
+    item.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+    item.style.transition = 'box-shadow 100ms ease-in 0s';
+    item.style.wordWrap = 'break-word';
+    item.style.overflowWrap = 'break-word';
+    item.setAttribute('data-cenario-id', cenario.id);
+    
+    // Hover effects
+    item.onmouseover = function() {
+        this.style.boxShadow = 'rgba(15, 15, 15, 0.2) 0px 2px 4px';
+    };
+    item.onmouseout = function() {
+        this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+    };
+    
+    item.innerHTML = `
+        <div class="flex items-start justify-between mb-2">
+            <div class="flex-1 min-w-0">
+                <h3 class="text-sm font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+                <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
+            </div>
+            <div class="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium flex-shrink-0 ml-2" 
+                 style="background: ${statusInfo.cor.replace('rgb', 'rgba').replace(')', ', 0.2)')}; color: ${statusInfo.cor};">
+                ${statusIcon}
+                <span>${statusInfo.nome}</span>
+            </div>
+        </div>
+        
+        <p class="text-xs mb-3 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
+            ${escapeHtml(descricao)}
+        </p>
+        
+        <div class="flex items-center justify-between pt-2 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+            <div class="flex items-center gap-2">
+                ${!apenasVisualizador ? `
+                <select 
+                    data-cenario-status-id="${cenario.id}"
+                    class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer"
+                    style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);"
+                    onchange="atualizarStatusCenario('${sprintId}', '${tarefaId}', '${cenario.id}', this.value)"
+                    onclick="event.stopPropagation()"
+                >
+                    <option value="pendente" ${statusNormalizado === 'pendente' ? 'selected' : ''}>Pendente</option>
+                    <option value="em-progresso" ${statusNormalizado === 'em-progresso' ? 'selected' : ''}>Em progresso</option>
+                    <option value="aprovado" ${statusNormalizado === 'aprovado' ? 'selected' : ''}>Aprovado</option>
+                    <option value="falhou" ${statusNormalizado === 'falhou' ? 'selected' : ''}>Falhou</option>
+                </select>
+                ` : `
+                <span class="px-2 py-1 rounded text-xs font-medium" style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
+                    ${statusInfo.nome}
+                </span>
+                `}
+
+            <br>
+            </div>
+                    <div class="flex items-center justify-between pt-2" style="border-color: rgba(55, 53, 47, 0.09);">
+            <div class="flex items-center gap-1 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+                <span>${evidenciasCount} evidência${evidenciasCount !== 1 ? 's' : ''}</span>
+            </div>
+        </div>
+        </div>
+    `;
+    
+    return item;
+};
+
+// Função para adicionar event listeners aos cards de cenários
+const adicionarEventListenersCenarios = () => {
+    const cards = document.querySelectorAll('[data-cenario-id]');
+    cards.forEach(card => {
+        // Remove listeners anteriores
+        const newCard = card.cloneNode(true);
+        card.parentNode.replaceChild(newCard, card);
+        
+        newCard.addEventListener('click', (e) => {
+            // Não abrir se clicar no botão Editar ou no select de status
+            if (e.target.closest('.btn-detalhes-cenario, select, [data-cenario-status-id]')) {
+                return;
+            }
+            const cenarioId = newCard.dataset.cenarioId;
+            console.log('Clique no card de cenário:', cenarioId);
+            if (cenarioId) {
+                try {
+                    console.log('Chamando abrirModalCenario com ID:', cenarioId);
+                    abrirModalCenario(cenarioId);
+                } catch (error) {
+                    console.error('Erro ao abrir modal de cenário:', error);
+                }
+            } else {
+                console.warn('Cenário ID não encontrado no card');
+            }
+        });
+        
+        // Botão Editar
+        const btnDetalhes = newCard.querySelector('.btn-detalhes-cenario');
+        if (btnDetalhes) {
+            btnDetalhes.addEventListener('click', (e) => {
+                e.stopPropagation();
+                try {
+                    const cenarioId = e.currentTarget.dataset.id || newCard.dataset.cenarioId;
+                    console.log('Clique no botão Editar, cenarioId:', cenarioId);
+                    if (!cenarioId) {
+                        console.error('ID do cenário não encontrado no botão');
+                        return;
+                    }
+                    console.log('Chamando abrirModalCenario com ID:', cenarioId);
+                    abrirModalCenario(cenarioId);
+                } catch (error) {
+                    console.error('Erro ao abrir detalhes do cenário:', error);
+                }
+            });
+        } else {
+            console.warn('Botão Editar não encontrado no card');
+        }
+    });
 };
 
 
@@ -2026,8 +3164,12 @@ const atualizarUIOtimista = (tipo, itemId, acao, opcoes = {}) => {
                     const btnToggleAtivas = document.getElementById('btn-toggle-ativas');
                     const btnToggleLixeira = document.getElementById('btn-toggle-lixeira');
                     if (btnToggleAtivas && btnToggleLixeira) {
-                        btnToggleAtivas.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 bg-white text-indigo-700 shadow-sm';
-                        btnToggleLixeira.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 text-gray-600 hover:text-gray-800 relative';
+                        btnToggleAtivas.style.background = 'white';
+                        btnToggleAtivas.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+                        btnToggleAtivas.style.color = 'rgb(55, 53, 47)';
+                        btnToggleLixeira.style.background = 'transparent';
+                        btnToggleLixeira.style.boxShadow = 'none';
+                        btnToggleLixeira.style.color = 'rgba(55, 53, 47, 0.65)';
                     }
                 }
             }
@@ -3014,7 +4156,15 @@ const renderizarDashboard = () => {
 
     list.innerHTML = '';
     if (sprintsAtivas.length === 0) {
-        list.innerHTML = '<div class="py-8 text-center text-gray-500"><p class="text-lg">Nenhuma sprint ativa</p><p class="text-sm mt-2">Crie uma nova sprint no App para começar</p></div>';
+        list.innerHTML = `
+            <div class="py-8 text-center" style="color: rgba(55, 53, 47, 0.4);">
+                <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                <p class="text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Nenhuma sprint ativa</p>
+                <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">Crie uma nova sprint no App para começar</p>
+            </div>
+        `;
         return;
     }
     sprintsAtivas.forEach(s => {
@@ -3031,48 +4181,54 @@ const renderizarDashboard = () => {
         const taxaAprovacao = cenTotal > 0 ? Math.round((cenOk / cenTotal) * 100) : 0;
         
         const card = document.createElement('div');
-        card.className = 'bg-gradient-to-r from-white to-gray-50 rounded-lg border border-gray-200 p-5 hover:shadow-md transition-shadow';
+        card.className = 'bg-white rounded-lg border p-4 transition-all';
+        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
+        card.onmouseout = function() { this.style.boxShadow = 'none'; };
+        
         card.innerHTML = `
-            <div class="flex items-start justify-between mb-4">
-                <div class="flex-1">
-                    <h4 class="text-lg font-bold text-gray-800 mb-2">${s.nome}</h4>
-                    <div class="flex items-center space-x-4 text-sm text-gray-600">
-                        <span class="flex items-center">
-                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex-1 min-w-0">
+                    <h4 class="text-base font-semibold mb-2 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(s.nome)}</h4>
+                    <div class="flex items-center gap-4 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                        <span class="flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                             </svg>
                             ${(s.tarefas||[]).length} Tarefas
                         </span>
-                        <span class="flex items-center">
-                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <span class="flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                             </svg>
                             ${cenTotal} Cenários
                         </span>
                     </div>
                 </div>
-                <div class="bg-indigo-100 text-indigo-800 px-4 py-2 rounded-lg font-bold">
+                <div class="px-2 py-1 rounded text-xs font-semibold ml-3 flex-shrink-0" style="background: rgba(34, 197, 94, 0.1); color: rgb(34, 197, 94);">
                     ${taxaAprovacao}%
                 </div>
             </div>
-            <div class="flex items-center space-x-4 mb-3">
-                <div class="flex items-center space-x-2">
-                    <div class="w-3 h-3 rounded-full bg-green-500"></div>
-                    <span class="text-sm font-medium text-gray-700">Aprovados: <span class="text-green-600 font-bold">${cenOk}</span></span>
+            <div class="flex items-center gap-4 mb-3 text-xs">
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgb(34, 197, 94);"></div>
+                    <span style="color: rgba(55, 53, 47, 0.65);">Aprovados: <strong style="color: rgb(55, 53, 47);">${cenOk}</strong></span>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <div class="w-3 h-3 rounded-full bg-red-500"></div>
-                    <span class="text-sm font-medium text-gray-700">Falhas: <span class="text-red-600 font-bold">${cenFail}</span></span>
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgb(235, 87, 87);"></div>
+                    <span style="color: rgba(55, 53, 47, 0.65);">Falhas: <strong style="color: rgb(55, 53, 47);">${cenFail}</strong></span>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <div class="w-3 h-3 rounded-full bg-gray-400"></div>
-                    <span class="text-sm font-medium text-gray-700">Pendentes: <span class="text-gray-600 font-bold">${cenPend}</span></span>
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgba(55, 53, 47, 0.4);"></div>
+                    <span style="color: rgba(55, 53, 47, 0.65);">Pendentes: <strong style="color: rgb(55, 53, 47);">${cenPend}</strong></span>
                 </div>
             </div>
             ${cenTotal > 0 ? `
-            <div class="mt-3 pt-3 border-t border-gray-200">
-                <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-all shadow-sm hover:shadow-md" data-export-azure-sprint-id="${s.id}" title="Exportar todos os cenários para Azure DevOps">
-                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            <div class="pt-3 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                <button class="px-3 py-1.5 rounded text-xs text-white flex items-center gap-1.5 transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'" data-export-azure-sprint-id="${s.id}" title="Exportar todos os cenários para Azure DevOps">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
                     Exportar para Azure DevOps
                 </button>
             </div>
@@ -3100,14 +4256,14 @@ const renderizarGraficosDashboard = (aprovados, falhados, pendentes, sprints) =>
     if (chartStatus) chartStatus.destroy();
     if (chartSprints) chartSprints.destroy();
 
-    // Gráfico de Pizza - Distribuição de Status
+    // Gráfico de Pizza - Distribuição de Status (Cores Notion)
     chartStatus = new Chart(ctxStatus, {
         type: 'pie',
         data: {
             labels: ['Aprovados', 'Falhados', 'Pendentes'],
             datasets: [{
                 data: [aprovados, falhados, pendentes],
-                backgroundColor: ['#10b981', '#ef4444', '#9ca3af'],
+                backgroundColor: ['rgb(34, 197, 94)', 'rgb(239, 68, 68)', 'rgb(234, 179, 8)'],
                 borderWidth: 2,
                 borderColor: '#fff'
             }]
@@ -3140,8 +4296,8 @@ const renderizarGraficosDashboard = (aprovados, falhados, pendentes, sprints) =>
             datasets: [{
                 label: 'Cenários',
                 data: cenariosPorSprint,
-                backgroundColor: '#6366f1',
-                borderColor: '#4f46e5',
+                backgroundColor: 'rgb(46, 170, 220)',
+                borderColor: 'rgb(37, 150, 190)',
                 borderWidth: 1
             }]
         },
@@ -3235,7 +4391,11 @@ const tiptapCommands = [
 function createToolbarButton(command, editorInstance) {
     const button = document.createElement('button');
     button.textContent = command.label;
-    button.className = `p-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-indigo-100 transition duration-150 ${command.tailwindClass || ''}`;
+    button.className = 'px-2 py-1 rounded text-sm transition-colors';
+    button.style.color = 'rgb(55, 53, 47)';
+    button.style.backgroundColor = 'transparent';
+    button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(55, 53, 47, 0.08)'");
+    button.setAttribute('onmouseout', "if (!this.classList.contains('is-active')) { this.style.backgroundColor='transparent'; }");
     
     button.addEventListener('click', (e) => {
         e.preventDefault();
@@ -3245,8 +4405,16 @@ function createToolbarButton(command, editorInstance) {
     const updateState = () => {
         if (command.isActive(editorInstance)) {
             button.classList.add('is-active');
+            button.style.backgroundColor = 'rgba(46, 170, 220, 0.1)';
+            button.style.color = 'rgb(46, 170, 220)';
+            button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(46, 170, 220, 0.15)';");
+            button.setAttribute('onmouseout', "this.style.backgroundColor='rgba(46, 170, 220, 0.1)'; this.style.color='rgb(46, 170, 220)';");
         } else {
             button.classList.remove('is-active');
+            button.style.backgroundColor = 'transparent';
+            button.style.color = 'rgb(55, 53, 47)';
+            button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(55, 53, 47, 0.08)'");
+            button.setAttribute('onmouseout', "this.style.backgroundColor='transparent';");
         }
     };
     
@@ -4101,6 +5269,650 @@ async function exportarDocumentoDOCX() {
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 }
 
+// Funções auxiliares para exportar diretamente do documento salvo (sem abrir editor)
+async function exportarDocumentoPDFPorId(documentId) {
+    try {
+        const firestoreSvc = window.firestoreService || firestoreService;
+        let documento = null;
+        
+        if (firestoreSvc && typeof firestoreSvc.get === 'function') {
+            documento = await firestoreSvc.get(TIPTAP_DOCUMENTS_COLLECTION, documentId);
+        } else {
+            const docSnap = await getDoc(doc(db, TIPTAP_DOCUMENTS_COLLECTION, documentId));
+            if (!docSnap.exists()) {
+                mostrarModalErro('Documento não encontrado.', 'Erro ao exportar');
+                return;
+            }
+            documento = docSnap.data();
+        }
+        
+        if (!documento) {
+            mostrarModalErro('Documento não encontrado.', 'Erro ao exportar');
+            return;
+        }
+        
+        const title = documento.titulo || 'Sem Titulo';
+        const htmlContent = documento.conteudoHTML || '';
+        
+        if (!htmlContent) {
+            mostrarModalAviso('Documento não possui conteúdo para exportar.', 'Atenção');
+            return;
+        }
+        
+        // Usa a função de exportação existente, mas com conteúdo fornecido
+        exportarDocumentoPDFComConteudo(title, htmlContent);
+    } catch (error) {
+        console.error('Erro ao exportar PDF:', error);
+        mostrarModalErro('Não foi possível exportar o PDF.', 'Erro ao exportar');
+    }
+}
+
+async function exportarDocumentoDOCXPorId(documentId) {
+    try {
+        const firestoreSvc = window.firestoreService || firestoreService;
+        let documento = null;
+        
+        if (firestoreSvc && typeof firestoreSvc.get === 'function') {
+            documento = await firestoreSvc.get(TIPTAP_DOCUMENTS_COLLECTION, documentId);
+        } else {
+            const docSnap = await getDoc(doc(db, TIPTAP_DOCUMENTS_COLLECTION, documentId));
+            if (!docSnap.exists()) {
+                mostrarModalErro('Documento não encontrado.', 'Erro ao exportar');
+                return;
+            }
+            documento = docSnap.data();
+        }
+        
+        if (!documento) {
+            mostrarModalErro('Documento não encontrado.', 'Erro ao exportar');
+            return;
+        }
+        
+        const title = documento.titulo || 'Sem Titulo';
+        const jsonContent = documento.conteudoJSON || documento.conteudo || null;
+        
+        if (!jsonContent) {
+            mostrarModalAviso('Documento não possui conteúdo para exportar.', 'Atenção');
+            return;
+        }
+        
+        // Usa a função de exportação existente, mas com conteúdo fornecido
+        await exportarDocumentoDOCXComConteudo(title, jsonContent);
+    } catch (error) {
+        console.error('Erro ao exportar DOCX:', error);
+        mostrarModalErro('Não foi possível exportar o DOCX.', 'Erro ao exportar');
+    }
+}
+
+async function exportarDocumentoWikiPorId(documentId) {
+    try {
+        const firestoreSvc = window.firestoreService || firestoreService;
+        let documento = null;
+        
+        if (firestoreSvc && typeof firestoreSvc.get === 'function') {
+            documento = await firestoreSvc.get(TIPTAP_DOCUMENTS_COLLECTION, documentId);
+        } else {
+            const docSnap = await getDoc(doc(db, TIPTAP_DOCUMENTS_COLLECTION, documentId));
+            if (!docSnap.exists()) {
+                mostrarModalErro('Documento não encontrado.', 'Erro ao exportar');
+                return;
+            }
+            documento = docSnap.data();
+        }
+        
+        if (!documento) {
+            mostrarModalErro('Documento não encontrado.', 'Erro ao exportar');
+            return;
+        }
+        
+        const title = documento.titulo || 'Sem Titulo';
+        const jsonContent = documento.conteudoJSON || documento.conteudo || null;
+        
+        if (!jsonContent) {
+            mostrarModalAviso('Documento não possui conteúdo para exportar.', 'Atenção');
+            return;
+        }
+        
+        // Usa a função de exportação existente, mas com conteúdo fornecido
+        exportarDocumentoAzureWikiComConteudo(title, jsonContent);
+    } catch (error) {
+        console.error('Erro ao exportar Wiki:', error);
+        mostrarModalErro('Não foi possível exportar o Wiki.', 'Erro ao exportar');
+    }
+}
+
+// Versões das funções de exportação que aceitam conteúdo diretamente
+function exportarDocumentoPDFComConteudo(title, htmlContent) {
+    const jsPDFNS = window.jspdf;
+    if (!jsPDFNS || !jsPDFNS.jsPDF) {
+        mostrarModalErro('Biblioteca jsPDF não carregada. Não é possível exportar PDF.', 'Erro ao exportar');
+        return;
+    }
+    
+    const doc = new jsPDFNS.jsPDF({ unit: 'pt', format: 'a4' });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    
+    // Configurações do template
+    const margin = 72;
+    const headerHeight = 100;
+    const footerHeight = 50;
+    const usableWidth = pageWidth - margin * 2;
+    const usableHeight = pageHeight - headerHeight - footerHeight - margin;
+    let currentPage = 1;
+    
+    // Cores profissionais
+    const primaryColor = [79, 70, 229];
+    const secondaryColor = [156, 163, 175];
+    const textColor = [31, 41, 55];
+    const lightGray = [243, 244, 246];
+    
+    // Função para desenhar header
+    const drawHeader = (pageNum) => {
+        doc.setFillColor(...lightGray);
+        doc.rect(0, 0, pageWidth, headerHeight, 'F');
+        doc.setDrawColor(...primaryColor);
+        doc.setLineWidth(2);
+        doc.line(margin, headerHeight - 2, pageWidth - margin, headerHeight - 2);
+        doc.setTextColor(...primaryColor);
+        doc.setFont('Helvetica', 'Bold');
+        doc.setFontSize(22);
+        doc.text(title, margin, 35);
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        doc.setTextColor(...secondaryColor);
+        doc.setFont('Helvetica', 'Normal');
+        doc.setFontSize(9);
+        doc.text(`Gerado em: ${dateStr}`, pageWidth - margin, 35, { align: 'right' });
+        doc.setFontSize(10);
+        doc.setTextColor(...primaryColor);
+        doc.text('Controle QA', margin, 60);
+        doc.setTextColor(0, 0, 0);
+    };
+    
+    // Função para desenhar footer
+    const drawFooter = (pageNum, total) => {
+        const footerY = pageHeight - footerHeight + 20;
+        doc.setDrawColor(...secondaryColor);
+        doc.setLineWidth(0.5);
+        doc.line(margin, footerY - 15, pageWidth - margin, footerY - 15);
+        doc.setTextColor(...secondaryColor);
+        doc.setFont('Helvetica', 'Normal');
+        doc.setFontSize(9);
+        doc.text(`Página ${pageNum} de ${total}`, pageWidth / 2, footerY, { align: 'center' });
+        doc.text('Sistema de Controle de Cenários de Teste', margin, footerY);
+        doc.setTextColor(0, 0, 0);
+    };
+    
+    doc.setProperties({
+        title: title,
+        subject: 'Documento exportado do Controle QA',
+        author: currentUser?.email || 'Usuário',
+        creator: 'Controle QA - Sistema de Gestão',
+        keywords: 'documento, controle, QA'
+    });
+    
+    let yPosition = margin + headerHeight;
+    
+    // Função auxiliar para converter HTML simples para PDF (mesma lógica da função original)
+    const parseHTMLToPDF = (html) => {
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = html;
+        drawHeader(currentPage);
+        
+        const processNode = (node, yStart) => {
+            let y = yStart;
+            const nodeType = node.nodeType;
+            
+            if (nodeType === 1) {
+                const tagName = node.tagName.toLowerCase();
+                const textContent = node.textContent?.trim() || '';
+                
+                if (!textContent) return y;
+                
+                if (y > pageHeight - footerHeight - 40) {
+                    drawFooter(currentPage, currentPage);
+                    doc.addPage();
+                    currentPage++;
+                    drawHeader(currentPage);
+                    y = margin + headerHeight;
+                }
+                
+                doc.setFont('Helvetica', 'Normal');
+                doc.setTextColor(...textColor);
+                
+                if (tagName === 'h1') {
+                    y += 15;
+                    doc.setFontSize(20);
+                    doc.setFont('Helvetica', 'Bold');
+                    doc.setTextColor(...primaryColor);
+                    const lines = doc.splitTextToSize(textContent, usableWidth);
+                    doc.text(lines, margin, y);
+                    y += lines.length * 26;
+                    doc.setDrawColor(...secondaryColor);
+                    doc.setLineWidth(0.5);
+                    doc.line(margin, y - 8, pageWidth - margin, y - 8);
+                    y += 8;
+                    doc.setTextColor(...textColor);
+                } else if (tagName === 'h2') {
+                    y += 12;
+                    doc.setFontSize(18);
+                    doc.setFont('Helvetica', 'Bold');
+                    doc.setTextColor(...primaryColor);
+                    const lines = doc.splitTextToSize(textContent, usableWidth);
+                    doc.text(lines, margin, y);
+                    y += lines.length * 22;
+                    doc.setTextColor(...textColor);
+                } else if (tagName === 'h3') {
+                    y += 10;
+                    doc.setFontSize(16);
+                    doc.setFont('Helvetica', 'Bold');
+                    doc.setTextColor(...primaryColor);
+                    const lines = doc.splitTextToSize(textContent, usableWidth);
+                    doc.text(lines, margin, y);
+                    y += lines.length * 20;
+                    doc.setTextColor(...textColor);
+                } else if (tagName === 'p') {
+                    y += 6;
+                    doc.setFontSize(11);
+                    doc.setFont('Helvetica', 'Normal');
+                    doc.setTextColor(...textColor);
+                    const processTextNode = (textNode) => {
+                        let currentY = y;
+                        let isBold = false;
+                        let isItalic = false;
+                        let currentText = '';
+                        
+                        const traverse = (el) => {
+                            if (el.nodeType === 3) {
+                                currentText += el.textContent;
+                            } else if (el.nodeType === 1) {
+                                if (el.tagName === 'STRONG' || el.tagName === 'B') {
+                                    if (currentText.trim()) {
+                                        doc.setFont('Helvetica', isBold ? 'Bold' : (isItalic ? 'Italic' : 'Normal'));
+                                        doc.setFontSize(11);
+                                        const lines = doc.splitTextToSize(currentText, usableWidth);
+                                        doc.text(lines, margin, currentY);
+                                        currentY += lines.length * 15;
+                                        currentText = '';
+                                    }
+                                    const wasBold = isBold;
+                                    isBold = true;
+                                    Array.from(el.childNodes).forEach(traverse);
+                                    isBold = wasBold;
+                                } else if (el.tagName === 'EM' || el.tagName === 'I') {
+                                    if (currentText.trim()) {
+                                        doc.setFont('Helvetica', isItalic ? 'Italic' : (isBold ? 'Bold' : 'Normal'));
+                                        doc.setFontSize(11);
+                                        const lines = doc.splitTextToSize(currentText, usableWidth);
+                                        doc.text(lines, margin, currentY);
+                                        currentY += lines.length * 15;
+                                        currentText = '';
+                                    }
+                                    const wasItalic = isItalic;
+                                    isItalic = true;
+                                    Array.from(el.childNodes).forEach(traverse);
+                                    isItalic = wasItalic;
+                                } else {
+                                    Array.from(el.childNodes).forEach(traverse);
+                                }
+                            }
+                        };
+                        
+                        Array.from(textNode.childNodes).forEach(traverse);
+                        if (currentText.trim()) {
+                            doc.setFont('Helvetica', (isBold && isItalic) ? 'BoldItalic' : (isBold ? 'Bold' : (isItalic ? 'Italic' : 'Normal')));
+                            doc.setFontSize(11);
+                            const lines = doc.splitTextToSize(currentText, usableWidth);
+                            doc.text(lines, margin, currentY);
+                            currentY += lines.length * 15;
+                        }
+                        
+                        return currentY;
+                    };
+                    
+                    y = processTextNode(node);
+                    y += 10;
+                } else if (tagName === 'ul' || tagName === 'ol') {
+                    y += 8;
+                    doc.setFontSize(11);
+                    doc.setFont('Helvetica', 'Normal');
+                    doc.setTextColor(...textColor);
+                    const items = node.querySelectorAll('li');
+                    items.forEach((item, index) => {
+                        if (y > pageHeight - footerHeight - 30) {
+                            drawFooter(currentPage, currentPage);
+                            doc.addPage();
+                            currentPage++;
+                            drawHeader(currentPage);
+                            y = margin + headerHeight;
+                        }
+                        const marker = tagName === 'ul' ? '•' : `${index + 1}.`;
+                        const itemText = item.textContent.trim();
+                        const lines = doc.splitTextToSize(itemText, usableWidth - 25);
+                        doc.setTextColor(...primaryColor);
+                        doc.text(`${marker}`, margin + 15, y);
+                        doc.setTextColor(...textColor);
+                        doc.text(lines, margin + 35, y);
+                        y += lines.length * 15;
+                    });
+                    y += 8;
+                } else if (tagName === 'blockquote') {
+                    y += 10;
+                    doc.setDrawColor(...primaryColor);
+                    doc.setLineWidth(3);
+                    doc.line(margin + 10, y - 12, margin + 10, y + 50);
+                    doc.setFillColor(...lightGray);
+                    const quoteLines = doc.splitTextToSize(textContent, usableWidth - 35);
+                    const quoteHeight = quoteLines.length * 16 + 20;
+                    doc.rect(margin + 10, y - 12, usableWidth - 20, quoteHeight, 'F');
+                    doc.setFontSize(11);
+                    doc.setFont('Helvetica', 'Italic');
+                    doc.setTextColor(75, 85, 99);
+                    doc.text(quoteLines, margin + 25, y);
+                    y += quoteLines.length * 16;
+                    y += 10;
+                    doc.setTextColor(...textColor);
+                } else if (tagName === 'pre' || tagName === 'code') {
+                    y += 10;
+                    doc.setFillColor(31, 41, 55);
+                    const codeLines = doc.splitTextToSize(textContent, usableWidth - 10);
+                    const codeHeight = codeLines.length * 13 + 15;
+                    doc.rect(margin, y - 12, usableWidth, codeHeight, 'F');
+                    doc.setFont('Courier', 'Normal');
+                    doc.setFontSize(9);
+                    doc.setTextColor(243, 244, 246);
+                    const lines = doc.splitTextToSize(textContent, usableWidth - 10);
+                    doc.text(lines, margin + 5, y);
+                    y += lines.length * 13;
+                    y += 10;
+                    doc.setTextColor(...textColor);
+                    doc.setFont('Helvetica', 'Normal');
+                } else {
+                    Array.from(node.childNodes).forEach(child => {
+                        y = processNode(child, y);
+                    });
+                }
+            } else if (nodeType === 3 && node.textContent.trim()) {
+                doc.setFont('Helvetica', 'Normal');
+                doc.setFontSize(11);
+                doc.setTextColor(...textColor);
+                const lines = doc.splitTextToSize(node.textContent.trim(), usableWidth);
+                doc.text(lines, margin, y);
+                y += lines.length * 15;
+            }
+            
+            return y;
+        };
+        
+        Array.from(tempDiv.childNodes).forEach(child => {
+            yPosition = processNode(child, yPosition);
+        });
+    };
+    
+    parseHTMLToPDF(htmlContent);
+    drawFooter(currentPage, currentPage);
+    
+    const safe = (s) => s.replace(/[^a-z0-9\-\_\s]/gi, '').trim().replace(/\s+/g, '-').toLowerCase();
+    const stamp = new Date().toISOString().replace(/[:\.]/g, '-');
+    doc.save(`${safe(title) || 'documento'}-${stamp}.pdf`);
+}
+
+async function exportarDocumentoDOCXComConteudo(title, jsonContent) {
+    const docxNS = window.docx;
+    if (!docxNS) {
+        mostrarModalErro('Biblioteca DOCX não carregada. Não é possível exportar DOCX.', 'Erro ao exportar');
+        return;
+    }
+    const { Document, Packer, Paragraph, HeadingLevel, TextRun, AlignmentType } = docxNS;
+    
+    // Função para converter nó TipTap para elemento DOCX (mesma lógica da função original)
+    const convertNodeToDocx = (node) => {
+        if (!node || !node.type) return null;
+        
+        const type = node.type;
+        const content = node.content || [];
+        
+        const processContent = (nodes) => {
+            const children = [];
+            nodes.forEach(node => {
+                const result = convertNodeToDocx(node);
+                if (result) {
+                    if (Array.isArray(result)) {
+                        children.push(...result);
+                    } else {
+                        children.push(result);
+                    }
+                }
+            });
+            return children;
+        };
+        
+        switch (type) {
+            case 'heading':
+                const level = node.attrs?.level || 1;
+                const headingLevel = level === 1 ? HeadingLevel.HEADING_1 : 
+                                   level === 2 ? HeadingLevel.HEADING_2 :
+                                   level === 3 ? HeadingLevel.HEADING_3 :
+                                   level === 4 ? HeadingLevel.HEADING_4 :
+                                   level === 5 ? HeadingLevel.HEADING_5 : HeadingLevel.HEADING_6;
+                
+                const headingText = processContent(content);
+                return new Paragraph({
+                    children: headingText.length > 0 ? headingText : [new TextRun('')],
+                    heading: headingLevel,
+                });
+                
+            case 'paragraph':
+                const paraText = processContent(content);
+                return new Paragraph({ children: paraText.length > 0 ? paraText : [new TextRun('')] });
+                
+            case 'text':
+                let text = node.text || '';
+                const marks = node.marks || [];
+                const textRuns = [];
+                
+                marks.forEach(mark => {
+                    if (mark.type === 'bold') {
+                        textRuns.push({ bold: true });
+                    } else if (mark.type === 'italic') {
+                        textRuns.push({ italics: true });
+                    } else if (mark.type === 'code') {
+                        textRuns.push({ font: 'Courier New' });
+                    }
+                });
+                
+                return new TextRun({
+                    text: text,
+                    bold: marks.some(m => m.type === 'bold'),
+                    italics: marks.some(m => m.type === 'italic'),
+                    font: marks.some(m => m.type === 'code') ? 'Courier New' : undefined,
+                });
+                
+            case 'bulletList':
+            case 'orderedList':
+                const listItems = processContent(content);
+                return listItems;
+                
+            case 'listItem':
+                const itemContent = processContent(content);
+                return new Paragraph({
+                    children: itemContent.length > 0 ? itemContent : [new TextRun('')],
+                    bullet: { level: 0 }
+                });
+                
+            case 'blockquote':
+                const quoteContent = processContent(content);
+                return new Paragraph({
+                    children: quoteContent.length > 0 ? quoteContent : [new TextRun('')],
+                    indent: { left: 720 }
+                });
+                
+            case 'codeBlock':
+                const codeText = processContent(content).map(c => c.text || '').join('');
+                return new Paragraph({
+                    children: [new TextRun({ text: codeText, font: 'Courier New' })],
+                });
+                
+            case 'hardBreak':
+                return new TextRun({ text: '\n', break: 1 });
+                
+            default:
+                return processContent(content);
+        }
+    };
+    
+    const paragraphs = [];
+    paragraphs.push(new Paragraph({
+        children: [new TextRun({ text: title, bold: true, size: 32 })],
+        heading: HeadingLevel.HEADING_1,
+    }));
+    paragraphs.push(new Paragraph({ children: [new TextRun('')] }));
+    
+    if (jsonContent.content && Array.isArray(jsonContent.content)) {
+        jsonContent.content.forEach(node => {
+            const result = convertNodeToDocx(node);
+            if (result) {
+                if (Array.isArray(result)) {
+                    paragraphs.push(...result);
+                } else {
+                    paragraphs.push(result);
+                }
+            }
+        });
+    }
+    
+    const doc = new Document({
+        sections: [{
+            properties: {},
+            children: paragraphs,
+            numbering: {
+                config: [{
+                    reference: 'default-numbering',
+                    levels: [{
+                        level: 0,
+                        format: 'decimal',
+                        text: '%1.',
+                        alignment: AlignmentType.START,
+                    }],
+                }],
+            },
+        }],
+    });
+    
+    const blob = await Packer.toBlob(doc);
+    const safe = (s) => s.replace(/[^a-z0-9\-\_\s]/gi, '').trim().replace(/\s+/g, '-').toLowerCase();
+    const stamp = new Date().toISOString().replace(/[:\.]/g, '-');
+    const filename = `${safe(title) || 'documento'}-${stamp}.docx`;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}
+
+function exportarDocumentoAzureWikiComConteudo(title, jsonContent) {
+    // Função para converter nó TipTap para Markdown (mesma lógica da função original)
+    const convertNodeToMarkdown = (node, level = 0) => {
+        if (!node || !node.type) return '';
+        
+        const type = node.type;
+        const content = node.content || [];
+        let markdown = '';
+        
+        const processContent = (nodes) => {
+            return nodes.map(node => convertNodeToMarkdown(node, level)).join('');
+        };
+        
+        switch (type) {
+            case 'heading':
+                const headingLevel = node.attrs?.level || 1;
+                const headingText = processContent(content);
+                const hashes = '#'.repeat(headingLevel);
+                return `${hashes} ${headingText}\n\n`;
+                
+            case 'paragraph':
+                const paraText = processContent(content);
+                if (!paraText.trim()) return '\n';
+                return `${paraText}\n\n`;
+                
+            case 'text':
+                let text = node.text || '';
+                const marks = node.marks || [];
+                
+                marks.forEach(mark => {
+                    if (mark.type === 'code') {
+                        text = `\`${text}\``;
+                    } else if (mark.type === 'strike') {
+                        text = `~~${text}~~`;
+                    } else if (mark.type === 'underline') {
+                        text = `<u>${text}</u>`;
+                    }
+                });
+                
+                marks.forEach(mark => {
+                    if (mark.type === 'bold') {
+                        text = `**${text}**`;
+                    } else if (mark.type === 'italic') {
+                        text = `*${text}*`;
+                    }
+                });
+                
+                return text;
+                
+            case 'bulletList':
+                const bulletItems = processContent(content);
+                return bulletItems;
+                
+            case 'orderedList':
+                const orderedItems = processContent(content);
+                return orderedItems;
+                
+            case 'listItem':
+                const itemText = processContent(content);
+                const indent = '  '.repeat(level);
+                return `${indent}- ${itemText}\n`;
+                
+            case 'blockquote':
+                const quoteText = processContent(content);
+                return quoteText.split('\n').map(line => line.trim() ? `> ${line}` : '').join('\n') + '\n\n';
+                
+            case 'codeBlock':
+                const codeText = processContent(content);
+                const language = node.attrs?.language || '';
+                return `\`\`\`${language}\n${codeText}\n\`\`\`\n\n`;
+                
+            case 'hardBreak':
+                return '\n';
+                
+            default:
+                return processContent(content);
+        }
+    };
+    
+    let markdown = `# ${title}\n\n`;
+    
+    if (jsonContent.content && Array.isArray(jsonContent.content)) {
+        jsonContent.content.forEach(node => {
+            markdown += convertNodeToMarkdown(node);
+        });
+    }
+    
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const safe = (s) => s.replace(/[^a-z0-9\-\_\s]/gi, '').trim().replace(/\s+/g, '-').toLowerCase();
+    const stamp = new Date().toISOString().replace(/[:\.]/g, '-');
+    const filename = `${safe(title) || 'documento'}-${stamp}.md`;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}
+
 // Abre o editor TipTap (para criar ou editar)
 async function abrirEditorTipTap(documentId = null) {
     if (!currentUser || !currentUser.uid) {
@@ -4197,43 +6009,123 @@ const mostrarView = (view) => {
     const editarCenario = document.getElementById('view-editar-cenario');
     const editorView = document.getElementById('view-editor-documentos');
     const bibliotecaView = document.getElementById('view-biblioteca-documentos');
+    const viewCenarios = document.getElementById('view-cenarios');
     const header = document.querySelector('header');
-    const bottomNav = document.getElementById('bottom-nav-mobile');
+    const sidebar = document.getElementById('sidebar-navigation');
     if (!app || !dash || !login) return;
     const isAuthed = !!currentUser;
     if (!isAuthed) {
-        // Sem autenticação, ocultar views autenticadas
+        // Sem autenticação, ocultar TODAS as views autenticadas e garantir que apenas login está visível
         app.classList.add('hidden');
         dash.classList.add('hidden');
         if (editarCenario) editarCenario.classList.add('hidden');
         if (editorView) editorView.classList.add('hidden');
         if (bibliotecaView) bibliotecaView.classList.add('hidden');
+        if (viewCenarios) viewCenarios.classList.add('hidden');
         if (header) header.classList.add('hidden');
-        if (bottomNav) bottomNav.classList.add('hidden');
-        // Não alterar views de auth (login, signup, forgot, reset) aqui
-        // Elas são controladas por seus próprios handlers
+        if (sidebar) sidebar.classList.add('hidden');
+        
+        // Ocultar todas as views de autenticação exceto a solicitada
+        if (signup) signup.classList.add('hidden');
+        if (forgot) forgot.classList.add('hidden');
+        if (reset) reset.classList.add('hidden');
+        
+        // Mostrar apenas a view de login solicitada
         if (view === 'login') {
-            if (signup) signup.classList.add('hidden');
-            if (forgot) forgot.classList.add('hidden');
-            if (reset) reset.classList.add('hidden');
+            login.classList.remove('hidden');
+        } else if (view === 'signup' && signup) {
+            signup.classList.remove('hidden');
+        } else if (view === 'forgot' && forgot) {
+            forgot.classList.remove('hidden');
+        } else if (view === 'reset' && reset) {
+            reset.classList.remove('hidden');
+        } else {
+            // Por padrão, mostrar login se nenhuma view específica foi solicitada
             login.classList.remove('hidden');
         }
         return;
     }
-    // Autenticado: mostra header e a view solicitada
-    if (header) header.classList.remove('hidden');
-    if (bottomNav) bottomNav.classList.remove('hidden');
+    // Autenticado: mostra header, sidebar e a view solicitada
+    if (header) {
+        header.classList.remove('hidden');
+        header.style.display = ''; // Remove inline style que pode estar bloqueando
+    }
+    if (sidebar) {
+        sidebar.classList.remove('hidden');
+        sidebar.style.display = ''; // Remove inline style que pode estar bloqueando
+        // Em desktop, sempre visível; em mobile, controlado pelo botão
+        if (window.innerWidth >= 1024) {
+            sidebar.classList.add('sidebar-open');
+        }
+    }
     app.classList.add('hidden');
+    app.style.display = ''; // Remove inline style para permitir controle via classe
     dash.classList.add('hidden');
+    dash.style.display = ''; // Remove inline style para permitir controle via classe
     if (editarCenario) editarCenario.classList.add('hidden');
     if (editorView) editorView.classList.add('hidden');
     if (bibliotecaView) bibliotecaView.classList.add('hidden');
+    if (viewCenarios) viewCenarios.classList.add('hidden');
     login.classList.add('hidden');
-    if (view === 'app') app.classList.remove('hidden');
-    if (view === 'dashboard') { dash.classList.remove('hidden'); renderizarDashboard(); }
-    if (view === 'login') login.classList.remove('hidden');
+    if (view === 'app') {
+        app.classList.remove('hidden');
+        // Força a exibição usando setProperty com important para sobrescrever CSS
+        app.style.setProperty('display', 'block', 'important');
+        // Garante que o dashboard está visível e o painel de tarefas oculto
+        const dashboardContainer = document.getElementById('dashboard-sprints-container');
+        const painelTarefas = document.getElementById('painel-tarefas');
+        
+        if (dashboardContainer) dashboardContainer.classList.remove('hidden');
+        if (painelTarefas) {
+            painelTarefas.classList.add('hidden');
+        }
+        
+        // Garante que o estado está sincronizado com appState antes de renderizar
+        if (appState && appState.sprints) {
+            estado = appState.sprints;
+        }
+        
+        // Renderiza o dashboard de sprints
+        renderizarSprintsDashboard();
+    }
+    if (view === 'dashboard') {
+        dash.classList.remove('hidden');
+        dash.style.display = ''; // Remove inline style para permitir exibição
+        renderizarDashboard();
+    }
+    if (view === 'login') {
+        login.classList.remove('hidden');
+        login.style.display = 'flex'; // Garante que está visível
+    }
     if (view === 'editor') abrirEditorTipTap();
     if (view === 'biblioteca') abrirBibliotecaDocumentos();
+    
+    // Atualizar estado ativo do menu
+    const navMenuItems = document.querySelectorAll('.nav-menu-item');
+    navMenuItems.forEach(item => {
+        item.classList.remove('active');
+        const dataView = item.getAttribute('data-view');
+        if (dataView === view || 
+            (view === 'biblioteca' && dataView === 'biblioteca') ||
+            (view === 'app' && dataView === 'app') ||
+            (view === 'dashboard' && dataView === 'dashboard') ||
+            (view === 'settings' && dataView === 'settings')) {
+            item.classList.add('active');
+            // Aplicar estilo ativo inline para garantir
+            item.style.backgroundColor = 'rgba(46, 170, 220, 0.1)';
+            const svg = item.querySelector('svg');
+            if (svg) svg.style.color = 'rgb(46, 170, 220)';
+            const span = item.querySelector('span');
+            if (span) span.style.color = 'rgb(55, 53, 47)';
+        } else {
+            // Remover estilos inline quando não ativo
+            item.style.backgroundColor = '';
+            const svg = item.querySelector('svg');
+            if (svg) svg.style.color = 'rgba(55, 53, 47, 0.65)';
+            const span = item.querySelector('span');
+            if (span) span.style.color = 'rgb(55, 53, 47)';
+        }
+    });
 };
 
 // ===============================
@@ -4707,33 +6599,52 @@ function renderizarBreadcrumb() {
     
     breadcrumbItems.forEach((item, index) => {
         const btn = document.createElement('button');
+        const isLast = index === breadcrumbItems.length - 1;
         if (item.id === 'root') {
-            // Botão Raiz com estilo especial
-            btn.className = index === breadcrumbItems.length - 1 
-                ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-100 text-indigo-700 font-semibold hover:bg-indigo-200 transition-all duration-200 shadow-sm' 
-                : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 font-medium hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200';
+            // Botão Raiz com estilo Notion
+            btn.className = 'inline-flex items-center gap-1.5 px-2 py-1 rounded text-sm font-medium transition';
+            if (isLast) {
+                btn.style.background = 'rgba(46, 170, 220, 0.1)';
+                btn.style.color = 'rgb(46, 170, 220)';
+            } else {
+                btn.style.background = 'rgba(55, 53, 47, 0.08)';
+                btn.style.color = 'rgba(55, 53, 47, 0.65)';
+            }
+            btn.setAttribute('onmouseover', isLast ? '' : "this.style.background='rgba(46, 170, 220, 0.1)'; this.style.color='rgb(46, 170, 220)';");
+            btn.setAttribute('onmouseout', isLast ? '' : "this.style.background='rgba(55, 53, 47, 0.08)'; this.style.color='rgba(55, 53, 47, 0.65)';");
             btn.innerHTML = `
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                 </svg>
                 <span>${item.nome}</span>
             `;
         } else {
-            btn.className = index === breadcrumbItems.length - 1 
-                ? 'text-indigo-700 font-semibold' 
-                : 'hover:text-indigo-600 font-medium';
+            btn.className = 'text-sm font-medium transition';
+            if (isLast) {
+                btn.style.color = 'rgb(55, 53, 47)';
+            } else {
+                btn.style.color = 'rgba(55, 53, 47, 0.65)';
+            }
+            btn.setAttribute('onmouseover', isLast ? '' : "this.style.color='rgb(55, 53, 47)';");
+            btn.setAttribute('onmouseout', isLast ? '' : "this.style.color='rgba(55, 53, 47, 0.65)';");
             btn.textContent = item.nome;
         }
         btn.dataset.pastaId = item.id === 'root' ? 'root' : item.id;
         if (index < breadcrumbItems.length - 1 && item.id !== 'root') {
-            btn.innerHTML += ' <span class="mx-1">/</span>';
+            const separator = document.createElement('span');
+            separator.className = 'mx-1';
+            separator.style.color = 'rgba(55, 53, 47, 0.3)';
+            separator.textContent = '/';
+            breadcrumb.appendChild(btn);
+            breadcrumb.appendChild(separator);
+        } else {
+            breadcrumb.appendChild(btn);
         }
         btn.addEventListener('click', () => {
             pastaAtualId = item.id === 'root' ? null : item.id;
             renderizarBibliotecaDocumentos();
             renderizarBreadcrumb();
         });
-        breadcrumb.appendChild(btn);
     });
 }
 
@@ -4768,7 +6679,7 @@ function renderizarBibliotecaDocumentos() {
     
     // Verifica se há itens para exibir
     if (docs.length === 0 && pastas.length === 0) {
-        lista.innerHTML = '<div class="col-span-full text-center text-gray-500 py-8">Nenhum item encontrado.</div>';
+        lista.innerHTML = '<div class="col-span-full text-center py-8" style="color: rgba(55, 53, 47, 0.4);">Nenhum item encontrado.</div>';
         return;
     }
     
@@ -4786,29 +6697,33 @@ function renderizarBibliotecaDocumentos() {
             newDropzoneRaiz.addEventListener('dragover', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                if (e.dataTransfer.types.includes('application/document-id')) {
-                    newDropzoneRaiz.classList.add('ring-4', 'ring-indigo-400', 'ring-offset-2', 'border-indigo-500');
-                }
+            if (e.dataTransfer.types.includes('application/document-id')) {
+                newDropzoneRaiz.style.boxShadow = 'rgba(46, 170, 220, 0.4) 0px 0px 0px 2px';
+                newDropzoneRaiz.style.borderColor = 'rgb(46, 170, 220)';
+            }
             });
             
             newDropzoneRaiz.addEventListener('dragenter', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                if (e.dataTransfer.types.includes('application/document-id')) {
-                    newDropzoneRaiz.classList.add('ring-4', 'ring-indigo-400', 'ring-offset-2', 'border-indigo-500');
-                }
+            if (e.dataTransfer.types.includes('application/document-id')) {
+                newDropzoneRaiz.style.boxShadow = 'rgba(46, 170, 220, 0.4) 0px 0px 0px 2px';
+                newDropzoneRaiz.style.borderColor = 'rgb(46, 170, 220)';
+            }
             });
             
             newDropzoneRaiz.addEventListener('dragleave', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                newDropzoneRaiz.classList.remove('ring-4', 'ring-indigo-400', 'ring-offset-2', 'border-indigo-500');
+                newDropzoneRaiz.style.boxShadow = '';
+                newDropzoneRaiz.style.borderColor = '';
             });
             
             newDropzoneRaiz.addEventListener('drop', async (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                newDropzoneRaiz.classList.remove('ring-4', 'ring-indigo-400', 'ring-offset-2', 'border-indigo-500');
+                newDropzoneRaiz.style.boxShadow = '';
+                newDropzoneRaiz.style.borderColor = '';
                 
                 const documentId = e.dataTransfer.getData('application/document-id');
                 if (!documentId) return;
@@ -4842,48 +6757,35 @@ function renderizarBibliotecaDocumentos() {
         const criadoStr = criado ? new Date(criado).toLocaleDateString('pt-BR') : '';
         
         const card = document.createElement('div');
-        card.className = 'bg-gradient-to-br from-indigo-50 to-blue-50 rounded-xl shadow-lg border-2 border-indigo-200 p-5 flex flex-col cursor-pointer hover:shadow-xl hover:border-indigo-400 hover:from-indigo-100 hover:to-blue-100 transition-all duration-200';
+        card.className = 'bg-white rounded-lg border p-4 cursor-pointer transition-all';
+        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 2px 4px'");
+        card.setAttribute('onmouseout', "this.style.boxShadow='none'");
         card.setAttribute('data-pasta-id', p.id);
         card.setAttribute('data-pasta-dropzone', 'true');
         card.innerHTML = `
-            <div class="flex items-start gap-4 mb-3">
-                <div class="flex-shrink-0 bg-indigo-100 rounded-lg p-3">
-                    <svg class="w-12 h-12 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-start gap-3 mb-2">
+                <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
+                    <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                     </svg>
                 </div>
                 <div class="flex-1 min-w-0">
-                    <h3 class="text-xl font-bold text-gray-800 mb-1 truncate">${escapeHtml(p.nome)}</h3>
-                    <div class="flex items-center gap-3 text-xs text-gray-600">
-                        <span class="flex items-center gap-1">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                            </svg>
-                            ${docsNaPasta} documento${docsNaPasta !== 1 ? 's' : ''}
-                        </span>
-                        ${criadoStr ? `<span class="flex items-center gap-1">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                            </svg>
-                            ${criadoStr}
-                        </span>` : ''}
+                    <h3 class="text-sm font-medium mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(p.nome)}</h3>
+                    <p class="text-xs truncate" style="color: rgba(55, 53, 47, 0.4);">${docsNaPasta} documento${docsNaPasta !== 1 ? 's' : ''}${criadoStr ? ` • ${criadoStr}` : ''}</p>
                     </div>
                 </div>
-            </div>
-            <div class="mt-3 pt-3 border-t border-indigo-200 flex flex-wrap gap-2">
-                <button class="flex-1 px-3 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition shadow-sm" data-action="abrir-pasta" data-id="${p.id}">
-                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
-                    </svg>
+            <div class="mt-2 pt-2 flex items-center gap-1" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                <button class="flex-1 px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgb(46, 170, 220); color: white;" data-action="abrir-pasta" data-id="${p.id}">
                     Abrir
                 </button>
-                <button class="px-3 py-2 bg-white text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition border border-gray-200" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta">
-                    <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                     </svg>
                 </button>
-                <button class="px-3 py-2 bg-white text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 transition border border-red-200" data-action="excluir-pasta" data-id="${p.id}" title="Excluir pasta">
-                    <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir-pasta" data-id="${p.id}" title="Excluir pasta">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                     </svg>
                 </button>
@@ -4919,7 +6821,7 @@ function renderizarBibliotecaDocumentos() {
             e.preventDefault();
             e.stopPropagation();
             if (e.dataTransfer.types.includes('application/document-id')) {
-                card.classList.add('ring-4', 'ring-indigo-400', 'ring-offset-2');
+                card.style.boxShadow = 'rgba(46, 170, 220, 0.4) 0px 0px 0px 2px';
             }
         });
         
@@ -4927,20 +6829,20 @@ function renderizarBibliotecaDocumentos() {
             e.preventDefault();
             e.stopPropagation();
             if (e.dataTransfer.types.includes('application/document-id')) {
-                card.classList.add('ring-4', 'ring-indigo-400', 'ring-offset-2');
+                card.style.boxShadow = 'rgba(46, 170, 220, 0.4) 0px 0px 0px 2px';
             }
         });
         
         card.addEventListener('dragleave', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            card.classList.remove('ring-4', 'ring-indigo-400', 'ring-offset-2');
+            card.style.boxShadow = '';
         });
         
         card.addEventListener('drop', async (e) => {
             e.preventDefault();
             e.stopPropagation();
-            card.classList.remove('ring-4', 'ring-indigo-400', 'ring-offset-2');
+            card.style.boxShadow = '';
             
             const documentId = e.dataTransfer.getData('application/document-id');
             if (!documentId) return;
@@ -4967,26 +6869,31 @@ function renderizarBibliotecaDocumentos() {
         const atualizado = d.atualizadoEm?.toDate ? d.atualizadoEm.toDate() : (d.atualizadoEm || null);
         const atualizadoStr = atualizado ? new Date(atualizado).toLocaleString() : '';
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl shadow-md border border-gray-100 p-4 flex flex-col hover:shadow-lg transition-all cursor-move';
+        card.className = 'bg-white rounded-lg border p-4 cursor-move transition-all';
+        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 2px 4px'");
+        card.setAttribute('onmouseout', "this.style.boxShadow='none'");
         card.setAttribute('draggable', 'true');
         card.setAttribute('data-document-id', d.id);
         card.innerHTML = `
-            <div class="flex-1">
-                <div class="flex items-start gap-2 mb-2">
-                    <svg class="w-5 h-5 text-gray-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-start gap-3 mb-2">
+                <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
+                    <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
-                    <h3 class="text-lg font-semibold text-gray-800 line-clamp-2 flex-1">${escapeHtml(d.titulo || 'Sem Título')}</h3>
                 </div>
-                <p class="text-xs text-gray-500 mt-1 ml-7">Atualizado: ${atualizadoStr}</p>
+                <div class="flex-1 min-w-0">
+                    <h3 class="text-sm font-medium mb-1 line-clamp-2" style="color: rgb(55, 53, 47); word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
+                    <p class="text-xs truncate" style="color: rgba(55, 53, 47, 0.4);">${atualizadoStr ? `Atualizado: ${atualizadoStr}` : ''}</p>
+                </div>
             </div>
-            <div class="mt-3 flex flex-wrap gap-2">
-                <button class="px-3 py-1 bg-indigo-600 text-white rounded" data-action="editar" data-id="${d.id}">Editar</button>
-                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded" data-action="mover" data-id="${d.id}">Mover</button>
-                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded" data-action="export-pdf" data-id="${d.id}">PDF</button>
-                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded" data-action="export-docx" data-id="${d.id}">DOCX</button>
-                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded" data-action="export-wiki" data-id="${d.id}">Wiki</button>
-                <button class="px-3 py-1 bg-red-600 text-white rounded" data-action="excluir" data-id="${d.id}">Excluir</button>
+            <div class="mt-2 pt-2 flex flex-wrap gap-1" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgb(46, 170, 220); color: white;" data-action="editar" data-id="${d.id}">Editar</button>
+                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}">Mover</button>
+                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-pdf" data-id="${d.id}">PDF</button>
+                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-docx" data-id="${d.id}">DOCX</button>
+                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-wiki" data-id="${d.id}">Wiki</button>
+                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir" data-id="${d.id}">Excluir</button>
             </div>
         `;
         
@@ -4994,14 +6901,16 @@ function renderizarBibliotecaDocumentos() {
         card.addEventListener('dragstart', (e) => {
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('application/document-id', d.id);
-            card.classList.add('opacity-50', 'cursor-grabbing');
+            card.style.opacity = '0.5';
+            card.style.cursor = 'grabbing';
         });
         
         card.addEventListener('dragend', (e) => {
-            card.classList.remove('opacity-50', 'cursor-grabbing');
+            card.style.opacity = '';
+            card.style.cursor = '';
             // Remove todos os highlights de pastas
             document.querySelectorAll('[data-pasta-dropzone="true"]').forEach(pasta => {
-                pasta.classList.remove('ring-4', 'ring-indigo-400', 'ring-offset-2');
+                pasta.style.boxShadow = '';
             });
         });
         
@@ -5040,6 +6949,37 @@ const ensureUserProfile = async (user) => {
     }
 };
 
+/**
+ * Atualiza as informações do usuário no sidebar
+ */
+const atualizarInfoUsuarioSidebar = () => {
+    try {
+        const avatarEl = document.getElementById('user-avatar-sidebar');
+        const nameEl = document.getElementById('user-name-sidebar');
+        const emailEl = document.getElementById('user-email-sidebar');
+        
+        if (!avatarEl || !nameEl || !emailEl) {
+            return;
+        }
+        
+        if (currentUser) {
+            const email = currentUser.email || '';
+            const displayName = currentUserProfile?.displayName || currentUser.displayName || email.split('@')[0] || 'Usuário';
+            const initials = displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
+            
+            avatarEl.textContent = initials;
+            nameEl.textContent = displayName;
+            emailEl.textContent = email;
+        } else {
+            avatarEl.textContent = 'U';
+            nameEl.textContent = 'Usuário';
+            emailEl.textContent = 'email@exemplo.com';
+        }
+    } catch (error) {
+        console.error('Erro ao atualizar informações do usuário no sidebar:', error);
+    }
+};
+
 const loadCurrentUserProfile = async () => {
     if (authService && authService.loadCurrentUserProfile) {
         const profile = await authService.loadCurrentUserProfile();
@@ -5047,6 +6987,7 @@ const loadCurrentUserProfile = async () => {
         if (appState) {
             appState.setCurrentUserProfile(profile);
         }
+        atualizarInfoUsuarioSidebar();
         return;
     }
     
@@ -5056,6 +6997,7 @@ const loadCurrentUserProfile = async () => {
         if (appState) {
             appState.setCurrentUserProfile(null);
         }
+        atualizarInfoUsuarioSidebar();
         return; 
     }
     const ref = doc(db, USERS_COLLECTION, currentUser.uid);
@@ -5064,6 +7006,7 @@ const loadCurrentUserProfile = async () => {
     if (appState) {
         appState.setCurrentUserProfile(currentUserProfile);
     }
+    atualizarInfoUsuarioSidebar();
 };
 
 // ===============================
@@ -5245,6 +7188,13 @@ let authInitialized = false;
 let lastAuthUserId = null;
 
 onAuthStateChanged(auth, async (user) => {
+    // Atualiza classe do body para controle de CSS
+    if (user) {
+        document.body.classList.add('authenticated');
+    } else {
+        document.body.classList.remove('authenticated');
+    }
+    
     // Verifica se o usuário realmente mudou
     const userIdChanged = lastAuthUserId !== (user?.uid || null);
     lastAuthUserId = user?.uid || null;
@@ -5277,9 +7227,9 @@ onAuthStateChanged(auth, async (user) => {
             keepAliveInterval = null;
         }
         
-        // Ocultar barra de navegação do rodapé
-        const bottomNav = document.getElementById('bottom-nav-mobile');
-        if (bottomNav) bottomNav.classList.add('hidden');
+        // Ocultar sidebar (será declarada mais abaixo)
+        const sidebarToHide = document.getElementById('sidebar-navigation');
+        if (sidebarToHide) sidebarToHide.classList.add('hidden');
         
         // Limpa campos do formulário de login
         const loginEmail = document.getElementById('login-email');
@@ -5340,10 +7290,21 @@ onAuthStateChanged(auth, async (user) => {
         currentView.id === 'view-reset-password'
     );
     
-    // Mostrar barra de navegação do rodapé quando autenticado
-    const bottomNav = document.getElementById('bottom-nav-mobile');
-    if (bottomNav && user) {
-        bottomNav.classList.remove('hidden');
+    // Mostrar sidebar quando autenticado
+    const sidebar = document.getElementById('sidebar-navigation');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    if (sidebar && user) {
+        sidebar.classList.remove('hidden');
+        if (window.innerWidth >= 1024) {
+            sidebar.classList.add('sidebar-open');
+        }
+    } else if (sidebar) {
+        // Garantir que está oculta se não autenticado
+        sidebar.classList.add('hidden');
+        sidebar.classList.remove('sidebar-open');
+    }
+    if (sidebarOverlay && !user) {
+        sidebarOverlay.classList.add('hidden');
     }
     
     // Redireciona se:
@@ -5353,6 +7314,30 @@ onAuthStateChanged(auth, async (user) => {
     if (!authInitialized || userIdChanged || isAuthView) {
         // Sempre redireciona para app após login bem-sucedido
         if (isAuthView || !authInitialized || userIdChanged) {
+            // Força a exibição da view-app removendo bloqueios CSS
+            const appView = document.getElementById('view-app');
+            if (appView) {
+                appView.classList.remove('hidden');
+                appView.style.setProperty('display', 'block', 'important');
+            }
+            // Oculta a view de login explicitamente
+            const loginView = document.getElementById('view-login');
+            if (loginView) {
+                loginView.classList.add('hidden');
+                loginView.style.setProperty('display', 'none', 'important');
+            }
+            // Garante que header e sidebar estão visíveis
+            const headerEl = document.querySelector('header');
+            if (headerEl) {
+                headerEl.classList.remove('hidden');
+                headerEl.style.setProperty('display', 'flex', 'important');
+            }
+            const sidebarEl = document.getElementById('sidebar-navigation');
+            if (sidebarEl) {
+                sidebarEl.classList.remove('hidden');
+                sidebarEl.style.setProperty('display', 'flex', 'important');
+            }
+            // Também chama mostrarView para manter consistência
             mostrarView('app');
         }
         authInitialized = true;
@@ -5364,13 +7349,19 @@ onAuthStateChanged(auth, async (user) => {
     }
 });
 
-const selecionarSprint = (sprintId) => {
-    sprintSelecionadaId = sprintId;
+// Função para abrir tela de tarefas (exatamente como no exemplo)
+const abrirTelaTarefas = (sprint) => {
+    const viewApp = document.getElementById('view-app');
+    const painelTarefas = document.getElementById('painel-tarefas');
+    const titulo = document.getElementById('titulo-sprint-selecionada');
+    
+    // Seleciona a sprint
+    sprintSelecionadaId = sprint.id || sprint;
     tarefaSelecionadaId = null;
     
     // Atualiza appState se disponível
     if (appState) {
-        appState.selectSprint(sprintId);
+        appState.selectSprint(sprintSelecionadaId);
     }
     
     fecharPainelCenarios();
@@ -5378,11 +7369,57 @@ const selecionarSprint = (sprintId) => {
     if (window.innerWidth < 1024 && window.fecharSidebarMobile) {
         window.fecharSidebarMobile();
     }
+    
+    // Mostra painel de tarefas e oculta dashboard (exatamente como no exemplo)
+    const dashboardContainer = document.getElementById('dashboard-sprints-container');
+    
+    if (dashboardContainer) dashboardContainer.classList.add('hidden');
+    if (painelTarefas) {
+        painelTarefas.classList.remove('hidden');
+        if (titulo && sprint.nome) {
+            titulo.textContent = sprint.nome;
+        }
+    }
+    
+    // Scroll para o topo
+    window.scrollTo(0, 0);
+    
     renderizarUI();
+};
+
+const selecionarSprint = (sprintId) => {
+    const sprint = getSprint(sprintId);
+    if (sprint) {
+        abrirTelaTarefas(sprint);
+    } else {
+        // Fallback para comportamento antigo
+        sprintSelecionadaId = sprintId;
+        tarefaSelecionadaId = null;
+        
+        if (appState) {
+            appState.selectSprint(sprintId);
+        }
+        
+        fecharPainelCenarios();
+        if (window.innerWidth < 1024 && window.fecharSidebarMobile) {
+            window.fecharSidebarMobile();
+        }
+        
+        const dashboardContainer = document.getElementById('dashboard-sprints-container');
+        const painelTarefas = document.getElementById('painel-tarefas');
+        
+        if (dashboardContainer) dashboardContainer.classList.add('hidden');
+        if (painelTarefas) {
+            painelTarefas.classList.remove('hidden');
+        }
+        
+        renderizarUI();
+    }
 };
 
 const selecionarTarefa = (tarefaId, titulo) => {
     try {
+        console.log('selecionarTarefa chamado:', tarefaId, titulo);
         tarefaSelecionadaId = tarefaId;
         
         // Atualiza appState se disponível
@@ -5397,7 +7434,13 @@ const selecionarTarefa = (tarefaId, titulo) => {
         }
         
         // Abre o painel
-        abrirPainelCenarios();
+        const painelAberto = abrirPainelCenarios();
+        console.log('Painel aberto:', painelAberto);
+        
+        if (!painelAberto) {
+            console.error('Falha ao abrir painel de cenários');
+            return;
+        }
         
         // Renderiza os cenários
         renderizarCenarios();
@@ -5408,8 +7451,13 @@ const selecionarTarefa = (tarefaId, titulo) => {
 
 
 const abrirModalCenario = (cenarioId = null) => {
-    // Redireciona para a nova view
-    abrirViewCenario(cenarioId);
+    console.log('abrirModalCenario chamado com cenarioId:', cenarioId);
+    try {
+        // Redireciona para a nova view
+        abrirViewCenario(cenarioId);
+    } catch (error) {
+        console.error('Erro ao abrir modal de cenário:', error);
+    }
 };
 
 const fecharModalCenario = () => {
@@ -5536,16 +7584,31 @@ const atualizarEvidenciasHidden = () => {
 
 // Nova função para abrir a view de edição de cenário
 const abrirViewCenario = (cenarioId = null) => {
+    console.log('abrirViewCenario chamado com cenarioId:', cenarioId);
     // Esconde outras views usando mostrarView para manter consistência
     const app = document.getElementById('view-app');
     const dash = document.getElementById('view-dashboard');
     const documentos = document.getElementById('view-documentos');
+    const viewCenarios = document.getElementById('view-cenarios');
+    const bibliotecaView = document.getElementById('view-biblioteca-documentos');
+    const editorView = document.getElementById('view-editor-documentos');
     if (app) app.classList.add('hidden');
     if (dash) dash.classList.add('hidden');
     if (documentos) documentos.classList.add('hidden');
+    if (viewCenarios) viewCenarios.classList.add('hidden');
+    if (bibliotecaView) bibliotecaView.classList.add('hidden');
+    if (editorView) editorView.classList.add('hidden');
     
     const view = document.getElementById('view-editar-cenario');
+    if (!view) {
+        console.error('View-editar-cenario não encontrada no DOM');
+        return;
+    }
     const form = document.getElementById('form-cenario-view');
+    if (!form) {
+        console.error('Form-cenario-view não encontrado no DOM');
+        return;
+    }
     const btnExcluir = document.getElementById('btn-excluir-cenario-view');
     
     // Atualiza breadcrumb
@@ -5597,7 +7660,11 @@ const abrirViewCenario = (cenarioId = null) => {
         document.getElementById('cenario-passos-view').value = cenario.passos || '';
         document.getElementById('cenario-resultado-view').value = cenario.resultadoEsperado || '';
         document.getElementById('cenario-gherkin-view').value = cenario.gherkin || '';
-        document.getElementById('cenario-status-view').value = cenario.status || 'Pendente';
+        
+        // Normaliza o status para o formato da view (primeira letra maiúscula)
+        const statusNormalizado = normalizarStatusParaView(cenario.status || 'Pendente');
+        document.getElementById('cenario-status-view').value = statusNormalizado;
+        
         document.getElementById('cenario-observacao-view').value = cenario.observacao || '';
         
         // Carrega evidências (novo formato ou compatibilidade com formato antigo)
@@ -5623,12 +7690,47 @@ const abrirViewCenario = (cenarioId = null) => {
     // Armazena o estado inicial do formulário após preenchê-lo
     cenarioFormInitialState = getFormState();
 
+    // Esconde outras views explicitamente com estilos inline
+    if (app) {
+        app.classList.add('hidden');
+        app.style.display = 'none';
+    }
+    if (dash) {
+        dash.classList.add('hidden');
+        dash.style.display = 'none';
+    }
+    if (viewCenarios) {
+        viewCenarios.classList.add('hidden');
+        viewCenarios.style.display = 'none';
+    }
+    if (bibliotecaView) {
+        bibliotecaView.classList.add('hidden');
+        bibliotecaView.style.display = 'none';
+    }
+    if (editorView) {
+        editorView.classList.add('hidden');
+        editorView.style.display = 'none';
+    }
+    
     // Mostra a view e garante que o header está visível
     const header = document.querySelector('header');
-    if (header && currentUser) header.classList.remove('hidden');
+    if (header && currentUser) {
+        header.classList.remove('hidden');
+        header.style.removeProperty('display');
+    }
+    
+    // Remove qualquer bloqueio e exibe a view
     view.classList.remove('hidden');
+    view.style.removeProperty('display');
+    // Garante que está visível
+    if (!view.style.display) {
+        view.style.display = 'block';
+    }
+    
     // Scroll para o topo
     window.scrollTo(0, 0);
+    
+    console.log('View de edição de cenário aberta:', view.classList.contains('hidden'), view.style.display);
 };
 
 // Nova função para fechar a view de edição de cenário
@@ -5644,7 +7746,10 @@ const fecharViewCenario = (skipConfirmation = false) => {
     cenarioFormInitialState = null;
     
     const view = document.getElementById('view-editar-cenario');
-    if (view) view.classList.add('hidden');
+    if (view) {
+        view.classList.add('hidden');
+        view.style.display = 'none';
+    }
     const fileInput = document.getElementById('cenario-evidencia-file-view');
     if (fileInput) fileInput.value = '';
     const linkInput = document.getElementById('cenario-evidencia-link-view');
@@ -5652,13 +7757,35 @@ const fecharViewCenario = (skipConfirmation = false) => {
     evidenciasTemporarias = [];
     const listaEvidencias = document.getElementById('lista-evidencias-view');
     if (listaEvidencias) listaEvidencias.innerHTML = '';
-    // Retorna para a view-app e garante que o header está visível
-    const app = document.getElementById('view-app');
-    if (app) {
-        app.classList.remove('hidden');
-        const header = document.querySelector('header');
-        if (header && currentUser) header.classList.remove('hidden');
+    
+    // Retorna para a view-cenarios (de onde veio) ao invés de view-app
+    const viewCenarios = document.getElementById('view-cenarios');
+    if (viewCenarios && tarefaSelecionadaId) {
+        // Se há uma tarefa selecionada, volta para a view de cenários
+        viewCenarios.classList.remove('hidden');
+        viewCenarios.style.removeProperty('display');
+        if (!viewCenarios.style.display) {
+            viewCenarios.style.display = 'block';
+        }
+    } else {
+        // Caso contrário, volta para view-app
+        const app = document.getElementById('view-app');
+        if (app) {
+            app.classList.remove('hidden');
+            app.style.removeProperty('display');
+            if (!app.style.display) {
+                app.style.display = 'block';
+            }
+        }
     }
+    
+    // Garante que o header está visível
+    const header = document.querySelector('header');
+    if (header && currentUser) {
+        header.classList.remove('hidden');
+        header.style.removeProperty('display');
+    }
+    
     return true; // View foi fechada
 };
 
@@ -5667,17 +7794,47 @@ const fecharViewCenario = (skipConfirmation = false) => {
 // 4.1 MODAIS: SPRINT E TAREFA
 // =================================================================
 
-const abrirModalSprint = () => {
+const abrirModalSprint = (sprintId = null) => {
     const modal = document.getElementById('modal-sprint');
     const input = document.getElementById('sprint-nome');
-    document.getElementById('form-sprint').reset();
+    const form = document.getElementById('form-sprint');
+    const btnSubmit = form.querySelector('button[type="submit"]');
+    const modalTitle = modal.querySelector('h3');
+    
+    form.reset();
+    
+    // Se está editando, preenche o formulário
+    if (sprintId) {
+        const sprint = getSprint(sprintId);
+        if (sprint) {
+            input.value = sprint.nome || '';
+            // Armazena o ID da sprint sendo editada
+            form.setAttribute('data-editing-sprint-id', sprintId);
+            if (btnSubmit) btnSubmit.textContent = 'Salvar';
+            if (modalTitle) modalTitle.textContent = 'Editar Sprint';
+        }
+    } else {
+        // Criando nova sprint
+        form.removeAttribute('data-editing-sprint-id');
+        if (btnSubmit) btnSubmit.textContent = 'Criar';
+        if (modalTitle) modalTitle.textContent = 'Criar Nova Sprint';
+    }
+    
     modal.classList.remove('hidden');
     setTimeout(() => input.focus(), 0);
 };
 
 const fecharModalSprint = () => {
-    document.getElementById('modal-sprint').classList.add('hidden');
-    document.getElementById('form-sprint').reset();
+    const modal = document.getElementById('modal-sprint');
+    const form = document.getElementById('form-sprint');
+    const btnSubmit = form.querySelector('button[type="submit"]');
+    const modalTitle = modal.querySelector('h3');
+    
+    modal.classList.add('hidden');
+    form.reset();
+    form.removeAttribute('data-editing-sprint-id');
+    if (btnSubmit) btnSubmit.textContent = 'Criar';
+    if (modalTitle) modalTitle.textContent = 'Criar Nova Sprint';
 };
 
 const abrirModalTarefa = () => {
@@ -6394,6 +8551,48 @@ function fecharModalSuporteRegistro() {
 
 document.addEventListener('DOMContentLoaded', () => {
     
+    // Garantir que sidebar e header estão ocultos inicialmente (antes da autenticação)
+    const sidebar = document.getElementById('sidebar-navigation');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const header = document.querySelector('header');
+    
+    if (sidebar) {
+        sidebar.classList.add('hidden');
+        sidebar.classList.remove('sidebar-open');
+    }
+    if (sidebarOverlay) {
+        sidebarOverlay.classList.add('hidden');
+    }
+    if (header) {
+        header.classList.add('hidden');
+    }
+    
+    // Garantir que apenas a view-login está visível quando não autenticado
+    const viewLogin = document.getElementById('view-login');
+    const viewApp = document.getElementById('view-app');
+    const viewDashboard = document.getElementById('view-dashboard');
+    const viewCenarios = document.getElementById('view-cenarios');
+    const viewEditarCenario = document.getElementById('view-editar-cenario');
+    const viewEditorDocumentos = document.getElementById('view-editor-documentos');
+    const viewBibliotecaDocumentos = document.getElementById('view-biblioteca-documentos');
+    const viewSignup = document.getElementById('view-signup');
+    const viewForgotPassword = document.getElementById('view-forgot-password');
+    const viewResetPassword = document.getElementById('view-reset-password');
+    
+    // Se não há usuário autenticado, mostrar apenas login
+    if (!currentUser) {
+        if (viewLogin) viewLogin.classList.remove('hidden');
+        if (viewApp) viewApp.classList.add('hidden');
+        if (viewDashboard) viewDashboard.classList.add('hidden');
+        if (viewCenarios) viewCenarios.classList.add('hidden');
+        if (viewEditarCenario) viewEditarCenario.classList.add('hidden');
+        if (viewEditorDocumentos) viewEditorDocumentos.classList.add('hidden');
+        if (viewBibliotecaDocumentos) viewBibliotecaDocumentos.classList.add('hidden');
+        if (viewSignup) viewSignup.classList.add('hidden');
+        if (viewForgotPassword) viewForgotPassword.classList.add('hidden');
+        if (viewResetPassword) viewResetPassword.classList.add('hidden');
+    }
+    
     // 1. INICIALIZAÇÃO: subscribeToSprints será chamado após autenticação em onAuthStateChanged
     // Não chama aqui para evitar problemas de timing com currentUserProfile
 
@@ -6599,26 +8798,124 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 3. Evento: Adicionar Sprint → abre modal
-    document.getElementById('btn-adicionar-sprint').addEventListener('click', abrirModalSprint);
+    // Event Listeners: Botões de criar sprint
+    const btnAdicionarSprint = document.getElementById('btn-adicionar-sprint');
+    if (btnAdicionarSprint) {
+        btnAdicionarSprint.addEventListener('click', abrirModalSprint);
+    }
     
-    // Toggle entre Sprints Ativas e Lixeira
+    // Botão criar nova sprint no dashboard
+    const btnCriarNovaSprintDashboard = document.getElementById('btn-criar-nova-sprint-dashboard');
+    if (btnCriarNovaSprintDashboard) {
+        btnCriarNovaSprintDashboard.addEventListener('click', abrirModalSprint);
+    }
+    
+    // Botão criar primeira sprint na mensagem vazia
+    const btnCriarPrimeiraSprintDashboard = document.getElementById('btn-criar-primeira-sprint-dashboard');
+    if (btnCriarPrimeiraSprintDashboard) {
+        btnCriarPrimeiraSprintDashboard.addEventListener('click', abrirModalSprint);
+    }
+    
+    // Função para voltar para App (exatamente como no exemplo)
+    window.voltarParaApp = function() {
+        const dashboardContainer = document.getElementById('dashboard-sprints-container');
+        const painelTarefas = document.getElementById('painel-tarefas');
+        
+        if (painelTarefas) painelTarefas.classList.add('hidden');
+        if (dashboardContainer) dashboardContainer.classList.remove('hidden');
+        
+        // Limpa seleção
+        sprintSelecionadaId = null;
+        tarefaSelecionadaId = null;
+        if (appState) {
+            appState.selectSprint(null);
+        }
+        
+        // Scroll para o topo
+        window.scrollTo(0, 0);
+        
+        renderizarUI();
+    };
+    
+    // Botão voltar para dashboard
+    const btnVoltarDashboard = document.getElementById('btn-voltar-dashboard');
+    if (btnVoltarDashboard) {
+        btnVoltarDashboard.addEventListener('click', voltarParaApp);
+    }
+    
+    // Função auxiliar para atualizar toggle visual
+    const atualizarToggleVisual = (btnAtivas, btnLixeira) => {
+        if (mostrarLixeira) {
+            if (btnLixeira) {
+                btnLixeira.style.background = 'white';
+                btnLixeira.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+                btnLixeira.style.color = 'rgb(55, 53, 47)';
+            }
+            if (btnAtivas) {
+                btnAtivas.style.background = 'transparent';
+                btnAtivas.style.boxShadow = 'none';
+                btnAtivas.style.color = 'rgba(55, 53, 47, 0.65)';
+            }
+        } else {
+            if (btnAtivas) {
+                btnAtivas.style.background = 'white';
+                btnAtivas.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+                btnAtivas.style.color = 'rgb(55, 53, 47)';
+            }
+            if (btnLixeira) {
+                btnLixeira.style.background = 'transparent';
+                btnLixeira.style.boxShadow = 'none';
+                btnLixeira.style.color = 'rgba(55, 53, 47, 0.65)';
+            }
+        }
+    };
+    
+    // Toggle entre Sprints Ativas e Lixeira (Painel Lateral)
     const btnToggleAtivas = document.getElementById('btn-toggle-ativas');
     const btnToggleLixeira = document.getElementById('btn-toggle-lixeira');
     
     if (btnToggleAtivas && btnToggleLixeira) {
         btnToggleAtivas.addEventListener('click', () => {
             mostrarLixeira = false;
-            btnToggleAtivas.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 bg-white text-indigo-700 shadow-sm';
-            btnToggleLixeira.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 text-gray-600 hover:text-gray-800 relative';
+            atualizarToggleVisual(btnToggleAtivas, btnToggleLixeira);
             renderizarSprints();
+            renderizarSprintsDashboard();
         });
         
         btnToggleLixeira.addEventListener('click', () => {
             mostrarLixeira = true;
-            btnToggleLixeira.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 bg-white text-indigo-700 shadow-sm relative';
-            btnToggleAtivas.className = 'flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 text-gray-600 hover:text-gray-800';
+            atualizarToggleVisual(btnToggleAtivas, btnToggleLixeira);
             renderizarSprints();
+            renderizarSprintsDashboard();
         });
+        
+        // Inicializar estado visual
+        atualizarToggleVisual(btnToggleAtivas, btnToggleLixeira);
+    }
+    
+    // Toggle entre Sprints Ativas e Lixeira (Dashboard)
+    const btnToggleAtivasDashboard = document.getElementById('btn-toggle-ativas-dashboard');
+    const btnToggleLixeiraDashboard = document.getElementById('btn-toggle-lixeira-dashboard');
+    
+    if (btnToggleAtivasDashboard && btnToggleLixeiraDashboard) {
+        btnToggleAtivasDashboard.addEventListener('click', () => {
+            mostrarLixeira = false;
+            atualizarToggleVisual(btnToggleAtivasDashboard, btnToggleLixeiraDashboard);
+            atualizarToggleVisual(btnToggleAtivas, btnToggleLixeira); // Sincroniza com painel lateral
+            renderizarSprints();
+            renderizarSprintsDashboard();
+        });
+        
+        btnToggleLixeiraDashboard.addEventListener('click', () => {
+            mostrarLixeira = true;
+            atualizarToggleVisual(btnToggleAtivasDashboard, btnToggleLixeiraDashboard);
+            atualizarToggleVisual(btnToggleAtivas, btnToggleLixeira); // Sincroniza com painel lateral
+            renderizarSprints();
+            renderizarSprintsDashboard();
+        });
+        
+        // Inicializar estado visual
+        atualizarToggleVisual(btnToggleAtivasDashboard, btnToggleLixeiraDashboard);
     }
     
     // Event delegation para botões de restaurar sprint na lixeira
@@ -6715,6 +9012,141 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Event Listeners: Novos botões de fechar modais (estilo Notion)
+    // Modal Nova Pasta
+    const btnFecharModalPasta = document.getElementById('btn-fechar-modal-pasta');
+    if (btnFecharModalPasta) {
+        btnFecharModalPasta.addEventListener('click', () => {
+            const modal = document.getElementById('modal-nova-pasta');
+            if (modal) modal.classList.add('hidden');
+        });
+    }
+
+    // Modal Editar Pasta Documento
+    const btnFecharModalEditarPasta = document.getElementById('btn-fechar-modal-editar-pasta');
+    if (btnFecharModalEditarPasta) {
+        btnFecharModalEditarPasta.addEventListener('click', () => {
+            const modal = document.getElementById('modal-editar-pasta-documento');
+            if (modal) modal.classList.add('hidden');
+        });
+    }
+
+    // Modal Editar Título
+    const btnFecharModalEditarTitulo = document.getElementById('btn-fechar-modal-editar-titulo');
+    if (btnFecharModalEditarTitulo) {
+        btnFecharModalEditarTitulo.addEventListener('click', () => {
+            const modal = document.getElementById('modal-editar-titulo');
+            if (modal) modal.classList.add('hidden');
+        });
+    }
+
+    // Modal Sprint
+    const btnFecharModalSprint = document.getElementById('btn-fechar-modal-sprint');
+    if (btnFecharModalSprint) {
+        btnFecharModalSprint.addEventListener('click', fecharModalSprint);
+    }
+
+    // Modal Tarefa
+    const btnFecharModalTarefa = document.getElementById('btn-fechar-modal-tarefa');
+    if (btnFecharModalTarefa) {
+        btnFecharModalTarefa.addEventListener('click', fecharModalTarefa);
+    }
+
+    // Modal Cenário
+    const btnFecharModalCenario = document.getElementById('btn-fechar-modal-cenario');
+    if (btnFecharModalCenario) {
+        btnFecharModalCenario.addEventListener('click', () => {
+            const modal = document.getElementById('modal-cenario');
+            if (modal) modal.classList.add('hidden');
+        });
+    }
+
+    // Modal Configurações
+    const btnFecharModalSettings = document.getElementById('btn-fechar-modal-settings');
+    if (btnFecharModalSettings) {
+        btnFecharModalSettings.addEventListener('click', () => {
+            const modal = document.getElementById('modal-settings');
+            if (modal) modal.classList.add('hidden');
+        });
+    }
+
+    // Função genérica para fechar modal por backdrop e ESC
+    const setupModalBackdropAndESC = (modalId, closeFunction) => {
+        const modal = document.getElementById(modalId);
+        if (!modal) return;
+
+        // Fechar ao clicar no backdrop
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                if (closeFunction) {
+                    closeFunction();
+                } else {
+                    modal.classList.add('hidden');
+                }
+            }
+        });
+
+        // Fechar com ESC (será gerenciado globalmente)
+    };
+
+    // Configurar backdrop e ESC para todos os modais
+    setupModalBackdropAndESC('modal-nova-pasta', () => {
+        document.getElementById('modal-nova-pasta')?.classList.add('hidden');
+    });
+    setupModalBackdropAndESC('modal-editar-pasta-documento', () => {
+        document.getElementById('modal-editar-pasta-documento')?.classList.add('hidden');
+    });
+    setupModalBackdropAndESC('modal-editar-titulo', () => {
+        document.getElementById('modal-editar-titulo')?.classList.add('hidden');
+    });
+    setupModalBackdropAndESC('modal-sprint', fecharModalSprint);
+    setupModalBackdropAndESC('modal-tarefa', fecharModalTarefa);
+    setupModalBackdropAndESC('modal-cenario', () => {
+        document.getElementById('modal-cenario')?.classList.add('hidden');
+    });
+    setupModalBackdropAndESC('modal-settings', () => {
+        document.getElementById('modal-settings')?.classList.add('hidden');
+    });
+    setupModalBackdropAndESC('modal-compartilhar', () => {
+        document.getElementById('modal-compartilhar')?.classList.add('hidden');
+    });
+
+    // Fechar qualquer modal visível com ESC
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const modals = [
+                'modal-nova-pasta',
+                'modal-editar-pasta-documento',
+                'modal-editar-titulo',
+                'modal-sprint',
+                'modal-tarefa',
+                'modal-cenario',
+                'modal-settings',
+                'modal-compartilhar',
+                'modal-notificacao',
+                'modal-suporte-registro'
+            ];
+            
+            for (const modalId of modals) {
+                const modal = document.getElementById(modalId);
+                if (modal && !modal.classList.contains('hidden')) {
+                    if (modalId === 'modal-sprint') {
+                        fecharModalSprint();
+                    } else if (modalId === 'modal-tarefa') {
+                        fecharModalTarefa();
+                    } else if (modalId === 'modal-notificacao') {
+                        fecharModalNotificacao();
+                    } else if (modalId === 'modal-suporte-registro') {
+                        fecharModalSuporteRegistro();
+                    } else {
+                        modal.classList.add('hidden');
+                    }
+                    break; // Fecha apenas o primeiro modal visível
+                }
+            }
+        }
+    });
+
     // 4. Evento: Adicionar Tarefa → abre modal
     document.getElementById('btn-adicionar-tarefa').addEventListener('click', abrirModalTarefa);
 
@@ -6722,18 +9154,69 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-excluir-sprint').addEventListener('click', () => excluirSprint(sprintSelecionadaId));
 
     // 6. Evento: Excluir Tarefa (Chama a função assíncrona)
-    document.getElementById('btn-excluir-tarefa').addEventListener('click', () => excluirTarefa(sprintSelecionadaId, tarefaSelecionadaId));
+    // Usa event delegation para garantir que funcione mesmo se o botão estiver oculto
+    // Reutiliza viewCenarios já declarado acima no DOMContentLoaded
+    if (viewCenarios) {
+        viewCenarios.addEventListener('click', (e) => {
+            if (e.target.closest('#btn-excluir-tarefa')) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Botão excluir tarefa clicado, sprintSelecionadaId:', sprintSelecionadaId, 'tarefaSelecionadaId:', tarefaSelecionadaId);
+                if (sprintSelecionadaId && tarefaSelecionadaId) {
+                    // Garante que está excluindo apenas a tarefa, não a sprint
+                    console.log('Chamando excluirTarefa com:', sprintSelecionadaId, tarefaSelecionadaId);
+                    excluirTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+                } else {
+                    console.warn('Nenhuma sprint ou tarefa selecionada para excluir');
+                    mostrarModalAviso('Nenhuma tarefa selecionada.', 'Aviso');
+                }
+            }
+        });
+    }
+    
+    // Também adiciona listener direto se o botão existir (para compatibilidade)
+    const btnExcluirTarefa = document.getElementById('btn-excluir-tarefa');
+    if (btnExcluirTarefa) {
+        btnExcluirTarefa.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            console.log('Botão excluir tarefa clicado (listener direto), sprintSelecionadaId:', sprintSelecionadaId, 'tarefaSelecionadaId:', tarefaSelecionadaId);
+            if (sprintSelecionadaId && tarefaSelecionadaId) {
+                // Garante que está excluindo apenas a tarefa, não a sprint
+                console.log('Chamando excluirTarefa com:', sprintSelecionadaId, tarefaSelecionadaId);
+                excluirTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+            } else {
+                console.warn('Nenhuma sprint ou tarefa selecionada para excluir');
+                mostrarModalAviso('Nenhuma tarefa selecionada.', 'Aviso');
+            }
+        });
+    }
     
     // 7. Evento: Novo Cenário (abre o modal)
-    document.getElementById('btn-novo-cenario').addEventListener('click', () => abrirModalCenario(null));
+    const btnNovoCenario = document.getElementById('btn-novo-cenario');
+    if (btnNovoCenario) {
+        btnNovoCenario.addEventListener('click', () => abrirModalCenario(null));
+    }
     
-    // 8. Evento: Excluir Cenário (no Modal)
-    document.getElementById('btn-excluir-cenario').addEventListener('click', (e) => {
-        excluirCenario(e.currentTarget.dataset.cenarioId);
-    });
+    const btnCriarPrimeiroCenario = document.getElementById('btn-criar-primeiro-cenario');
+    if (btnCriarPrimeiroCenario) {
+        btnCriarPrimeiroCenario.addEventListener('click', () => abrirModalCenario(null));
+    }
+    
+    // 8. Evento: Excluir Cenário (no Modal) - se existir
+    const btnExcluirCenario = document.getElementById('btn-excluir-cenario');
+    if (btnExcluirCenario) {
+        btnExcluirCenario.addEventListener('click', (e) => {
+            excluirCenario(e.currentTarget.dataset.cenarioId);
+        });
+    }
 
     // 9. Evento: Fechar Painel Cenários
-    document.getElementById('btn-fechar-cenarios').addEventListener('click', fecharPainelCenarios);
+    // Botão voltar para app
+    const btnVoltarApp = document.getElementById('btn-voltar-app');
+    if (btnVoltarApp) {
+        btnVoltarApp.addEventListener('click', fecharPainelCenarios);
+    }
 
     // 10. Evento: Carregar Evidência (Simulação de Base64)
     document.getElementById('cenario-evidencia-file').addEventListener('change', (e) => {
@@ -6822,9 +9305,30 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     // 13. Evento: Cancelar Cenário (View)
-    document.getElementById('btn-cancelar-cenario-view').addEventListener('click', () => {
-        fecharViewCenario(); // Pede confirmação se houver mudanças
-    });
+    const btnCancelarCenarioView = document.getElementById('btn-cancelar-cenario-view');
+    if (btnCancelarCenarioView) {
+        btnCancelarCenarioView.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            console.log('Botão cancelar cenário view clicado');
+            fecharViewCenario(); // Pede confirmação se houver mudanças
+        });
+    } else {
+        console.warn('Botão btn-cancelar-cenario-view não encontrado no DOM');
+    }
+    
+    // Também usa event delegation na view-editar-cenario para garantir que funcione
+    // Reutiliza viewEditarCenario já declarado acima no DOMContentLoaded
+    if (viewEditarCenario) {
+        viewEditarCenario.addEventListener('click', (e) => {
+            if (e.target.closest('#btn-cancelar-cenario-view')) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Botão cancelar cenário view clicado (event delegation)');
+                fecharViewCenario(); // Pede confirmação se houver mudanças
+            }
+        });
+    }
     
     // 14. Evento: Excluir Cenário (View)
     document.getElementById('btn-excluir-cenario-view').addEventListener('click', (e) => {
@@ -7273,14 +9777,44 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             
+            const sprintId = formSprint.getAttribute('data-editing-sprint-id');
+            
             try {
-                await adicionarSprint(nome, false);
-                fecharModalSprint();
+                if (sprintId) {
+                    // Editando sprint existente
+                    const sprint = getSprint(sprintId);
+                    if (!sprint) {
+                        mostrarModalErro('Sprint não encontrada.');
+                        return;
+                    }
+                    
+                    // Verifica permissão
+                    if (!podeEditarRecurso(sprint)) {
+                        mostrarModalAviso('Você não tem permissão para editar esta Sprint.', 'Permissão negada');
+                        return;
+                    }
+                    
+                    // Atualiza a sprint
+                    if (sprintService && sprintService.atualizarSprint) {
+                        await sprintService.atualizarSprint(sprintId, { nome: nome }, currentUser.uid);
+                    } else if (firestoreService && firestoreService.update) {
+                        await firestoreService.update(SPRINT_COLLECTION, sprintId, { nome: nome });
+                    } else {
+                        await updateDoc(doc(db, SPRINT_COLLECTION, sprintId), { nome: nome });
+                    }
+                    
+                    fecharModalSprint();
+                    renderizarSprintsDashboard(); // Re-renderiza o dashboard
+                } else {
+                    // Criando nova sprint
+                    await adicionarSprint(nome, false);
+                    fecharModalSprint();
+                }
                 // NÃO chama mostrarView() - mantém na view atual
                 // A sprint aparecerá automaticamente na lista via onSnapshot
             } catch (error) {
-                console.error('Erro ao criar sprint:', error);
-                mostrarModalErro('Erro ao criar sprint. Tente novamente.');
+                console.error('Erro ao salvar sprint:', error);
+                mostrarModalErro(error.message || 'Erro ao salvar sprint. Tente novamente.');
             }
         });
     }
@@ -7349,76 +9883,59 @@ document.addEventListener('DOMContentLoaded', () => {
     // Botões mobile do menu do topo foram removidos - usando barra de navegação no rodapé
     const btnLogoutMobile = document.getElementById('btn-logout-mobile');
     
-    // Botões da barra de navegação do rodapé (mobile/tablet)
-    const btnBottomApp = document.getElementById('btn-bottom-app');
-    const btnBottomDashboard = document.getElementById('btn-bottom-dashboard');
-    const btnBottomBiblioteca = document.getElementById('btn-bottom-biblioteca');
-    const btnBottomSettings = document.getElementById('btn-bottom-settings');
+    // Controle da Sidebar Mobile (reutiliza variáveis já declaradas acima)
+    const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
     
-    if (btnBottomApp) {
-        btnBottomApp.addEventListener('click', () => {
-            mostrarView('app');
-        });
+    function openSidebar() {
+        if (sidebar) {
+            sidebar.classList.remove('hidden');
+            sidebar.classList.add('sidebar-open');
+        }
+        if (sidebarOverlay) {
+            sidebarOverlay.classList.remove('hidden');
+        }
     }
     
-    if (btnBottomDashboard) {
-        btnBottomDashboard.addEventListener('click', () => {
-            mostrarView('dashboard');
-        });
-    }
-    
-    if (btnBottomBiblioteca) {
-        btnBottomBiblioteca.addEventListener('click', () => {
-            mostrarView('biblioteca');
-        });
-    }
-    
-    if (btnBottomSettings) {
-        btnBottomSettings.addEventListener('click', () => {
-            const modal = document.getElementById('modal-settings');
-            if (modal) {
-                // Preenche email atual
-                const emailAtualInput = document.getElementById('settings-email-atual');
-                if (emailAtualInput && currentUser) {
-                    emailAtualInput.value = currentUser.email || '';
+    function closeSidebar() {
+        if (sidebar) {
+            sidebar.classList.remove('sidebar-open');
+            // Em mobile, esconde completamente após animação
+            setTimeout(() => {
+                if (window.innerWidth < 1024) {
+                    sidebar.classList.add('hidden');
                 }
-                
-                // Verifica se usuário fez login com Google
-                const isGoogle = isGoogleUser(currentUser);
-                const sectionSenha = document.getElementById('settings-section-senha');
-                const sectionSenhaEmail = document.getElementById('settings-section-senha-email');
-                const googleMessage = document.getElementById('settings-google-message');
-                
-                if (isGoogle) {
-                    // Ocultar campos de senha para usuários Google
-                    if (sectionSenha) {
-                        sectionSenha.classList.add('hidden');
-                    }
-                    if (sectionSenhaEmail) {
-                        sectionSenhaEmail.classList.add('hidden');
-                    }
-                    // Mostrar mensagem informativa (se houver)
-                    if (googleMessage) {
-                        googleMessage.classList.remove('hidden');
-                    }
+            }, 300);
+        }
+        if (sidebarOverlay) {
+            sidebarOverlay.classList.add('hidden');
+        }
+    }
+    
+    if (btnToggleSidebar) {
+        btnToggleSidebar.addEventListener('click', () => {
+            if (sidebar && sidebar.classList.contains('sidebar-open')) {
+                closeSidebar();
                 } else {
-                    // Mostrar campos de senha para usuários email/senha
-                    if (sectionSenha) {
-                        sectionSenha.classList.remove('hidden');
-                    }
-                    if (sectionSenhaEmail) {
-                        sectionSenhaEmail.classList.remove('hidden');
-                    }
-                    // Ocultar mensagem informativa
-                    if (googleMessage) {
-                        googleMessage.classList.add('hidden');
-                    }
-                }
-                
-                modal.classList.remove('hidden');
+                openSidebar();
             }
         });
     }
+    
+    if (sidebarOverlay) {
+        sidebarOverlay.addEventListener('click', () => {
+            closeSidebar();
+        });
+    }
+    
+    // Fechar sidebar ao clicar em um item do menu (mobile)
+    const navMenuItems = document.querySelectorAll('.nav-menu-item');
+    navMenuItems.forEach(item => {
+        item.addEventListener('click', () => {
+            if (window.innerWidth < 1024) {
+                closeSidebar();
+            }
+        });
+    });
     
     if (btnLogoutMobile) {
         btnLogoutMobile.addEventListener('click', async () => {
@@ -7509,16 +10026,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (action === 'editar') {
                 abrirEditorTipTap(id);
             } else if (action === 'export-pdf') {
-                // Carrega o doc e abre no editor para exportar o conteúdo atual
-                abrirEditorTipTap(id);
-                setTimeout(() => exportarDocumentoPDF(), 300);
+                // Exporta diretamente do documento salvo, sem abrir o editor
+                exportarDocumentoPDFPorId(id);
             } else if (action === 'export-docx') {
-                abrirEditorTipTap(id);
-                setTimeout(() => exportarDocumentoDOCX(), 300);
+                // Exporta diretamente do documento salvo, sem abrir o editor
+                exportarDocumentoDOCXPorId(id);
             } else if (action === 'export-wiki') {
-                // Carrega o doc e abre no editor para exportar o conteúdo atual
-                abrirEditorTipTap(id);
-                setTimeout(() => exportarDocumentoAzureWiki(), 300);
+                // Exporta diretamente do documento salvo, sem abrir o editor
+                exportarDocumentoWikiPorId(id);
             } else if (action === 'excluir') {
                 await excluirTipTapDocumento(id);
             } else if (action === 'mover') {
@@ -7817,10 +10332,19 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     
-    // Botão Abrir Configurações (Desktop)
+    // Botão Abrir Configurações (Desktop e Sidebar)
     const btnOpenSettings = document.getElementById('btn-open-settings');
     if (btnOpenSettings) {
         btnOpenSettings.addEventListener('click', () => {
+            // Atualizar estado ativo
+            const navMenuItems = document.querySelectorAll('.nav-menu-item');
+            navMenuItems.forEach(item => {
+                item.classList.remove('active');
+                if (item.getAttribute('data-view') === 'settings') {
+                    item.classList.add('active');
+                }
+            });
+            
             const modal = document.getElementById('modal-settings');
             if (modal) {
                 // Preenche email atual
