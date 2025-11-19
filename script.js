@@ -2233,9 +2233,13 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                         ZIP
                     </button>
                     ` : ''}
-                    ${dataFormatada ? `<span class="text-xs whitespace-nowrap" style="color: rgba(55, 53, 47, 0.4);">${dataFormatada}</span>` : ''}
                 </div>
             </div>
+            ${
+                dataFormatada
+                    ? `<div class="mt-2 flex"><span class="text-xs whitespace-nowrap" style="color: rgba(55, 53, 47, 0.4);">${dataFormatada}</span></div>`
+                    : ''
+            }
         </div>
     `;
 };
