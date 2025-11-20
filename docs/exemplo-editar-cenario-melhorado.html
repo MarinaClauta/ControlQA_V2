@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar Cenário de Teste - Layout Melhorado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos customizados no estilo Notion */
+        :root {
+            --notion-bg: rgba(242, 241, 238, 0.6);
+            --notion-text: rgb(55, 53, 47);
+            --notion-text-secondary: rgba(55, 53, 47, 0.65);
+            --notion-text-tertiary: rgba(55, 53, 47, 0.4);
+            --notion-border: rgba(55, 53, 47, 0.09);
+            --notion-border-strong: rgba(55, 53, 47, 0.16);
+            --notion-accent: rgb(46, 170, 220);
+            --notion-danger: rgb(235, 87, 87);
+        }
+
+        body {
+            background: var(--notion-bg);
+            color: var(--notion-text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        .notion-card {
+            background: white;
+            border: 1px solid var(--notion-border);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .notion-input {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--notion-border-strong);
+            border-radius: 4px;
+            font-size: 0.875rem;
+            color: var(--notion-text);
+            background: white;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .notion-input:focus {
+            outline: none;
+            border-color: var(--notion-accent);
+            background: white;
+        }
+
+        .notion-textarea {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--notion-border-strong);
+            border-radius: 4px;
+            font-size: 0.875rem;
+            color: var(--notion-text);
+            background: white;
+            resize: vertical;
+            min-height: 100px;
+            transition: border-color 0.2s;
+        }
+
+        .notion-textarea:focus {
+            outline: none;
+            border-color: var(--notion-accent);
+        }
+
+        .notion-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--notion-text);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .notion-label.required::after {
+            content: " *";
+            color: var(--notion-danger);
+        }
+
+        .status-badge {
+            width: 80px;
+            height: 80px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-align: center;
+            line-height: 1.2;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-pendente { background: rgba(234, 179, 8, 0.2); color: rgb(161, 98, 7); }
+        .status-em-progresso { background: rgba(59, 130, 246, 0.2); color: rgb(37, 99, 235); }
+        .status-aprovado { background: rgba(34, 197, 94, 0.2); color: rgb(22, 163, 74); }
+        .status-falhou { background: rgba(239, 68, 68, 0.2); color: rgb(220, 38, 38); }
+
+        .evidence-thumbnail {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .evidence-thumbnail:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .section-content {
+            transition: max-height 0.3s ease-out;
+            overflow: hidden;
+        }
+
+        .section-content.collapsed {
+            max-height: 0;
+        }
+
+        .gherkin-keyword {
+            color: #9333ea;
+            font-weight: 600;
+        }
+
+        .sticky-footer {
+            position: sticky;
+            bottom: 0;
+            background: white;
+            border-top: 1px solid var(--notion-border);
+            padding: 1rem;
+            z-index: 10;
+            box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .char-counter {
+            font-size: 0.75rem;
+            color: var(--notion-text-tertiary);
+            text-align: right;
+            margin-top: 0.25rem;
+        }
+
+        .validation-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.75rem;
+            margin-left: 0.5rem;
+        }
+
+        .validation-valid { color: rgb(22, 163, 74); }
+        .validation-warning { color: rgb(234, 179, 8); }
+        .validation-error { color: var(--notion-danger); }
+
+        @media (max-width: 1024px) {
+            .two-column-layout {
+                grid-template-columns: 1fr !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="bg-white border-b px-6 py-4" style="border-color: var(--notion-border);">
+        <div class="flex items-center justify-between">
+            <div class="flex-1 min-w-0">
+                <!-- Breadcrumb Interativo -->
+                <div class="flex items-center gap-2 mb-2 flex-wrap">
+                    <button class="flex items-center text-sm transition-colors hover:text-gray-900" style="color: var(--notion-text-secondary);">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                        <span>Voltar</span>
+                    </button>
+                    <span class="text-xs" style="color: var(--notion-text-tertiary);">•</span>
+                    <a href="#" class="text-xs hover:underline truncate max-w-[120px]" style="color: var(--notion-text-secondary);">Sprint 2024.1</a>
+                    <span class="text-xs" style="color: var(--notion-text-tertiary);">/</span>
+                    <a href="#" class="text-xs hover:underline truncate max-w-[120px]" style="color: var(--notion-text-secondary);">Autenticação</a>
+                    <span class="text-xs" style="color: var(--notion-text-tertiary);">/</span>
+                    <span class="text-xs truncate" style="color: var(--notion-text);">CT-000001</span>
+                </div>
+                <!-- Título Editável -->
+                <h1 class="text-2xl font-semibold break-words" style="color: var(--notion-text);">
+                    Editar Cenário de Teste
+                </h1>
+            </div>
+            <div class="flex items-center gap-2 ml-4 flex-shrink-0">
+                <button class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--notion-text-secondary); background: rgba(55, 53, 47, 0.06);" 
+                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'" 
+                        onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'">
+                    <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
+                    </svg>
+                    Mais
+                </button>
+                <button class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--notion-danger);" 
+                        onmouseover="this.style.backgroundColor='rgba(235, 87, 87, 0.1)'" 
+                        onmouseout="this.style.backgroundColor='transparent'">
+                    <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    Excluir
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <div class="max-w-7xl mx-auto px-6 py-6">
+        <div class="two-column-layout grid grid-cols-1 lg:grid-cols-10 gap-6">
+            <!-- Coluna Principal (70%) -->
+            <div class="lg:col-span-7 space-y-6">
+                <!-- Seção: Informações Básicas -->
+                <div class="notion-card">
+                    <div class="section-header mb-4" onclick="toggleSection(this)">
+                        <h2 class="text-base font-semibold" style="color: var(--notion-text);">Informações Básicas</h2>
+                        <svg class="w-5 h-5 transition-transform" style="color: var(--notion-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
+                    <div class="section-content">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <div>
+                                <label class="notion-label">ID do Cenário</label>
+                                <input type="text" value="CT-000001" class="notion-input" readonly 
+                                       style="background: var(--notion-bg); color: var(--notion-text-tertiary); cursor: not-allowed;">
+                                <p class="text-xs mt-1" style="color: var(--notion-text-tertiary);">Gerado automaticamente</p>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="notion-label required">Funcionalidade/Componente</label>
+                                <input type="text" value="Autenticação" class="notion-input" placeholder="Ex: Login, Dashboard">
+                                <span class="validation-indicator validation-valid">✓</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="notion-label required">Título do Cenário</label>
+                            <input type="text" value="Validar login com credenciais corretas" class="notion-input" 
+                                   placeholder="Descreva o cenário de teste de forma clara e objetiva">
+                            <span class="validation-indicator validation-valid">✓</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção: Gherkin (BDD) -->
+                <div class="notion-card">
+                    <div class="section-header mb-4" onclick="toggleSection(this)">
+                        <h2 class="text-base font-semibold" style="color: var(--notion-text);">Gherkin (BDD)</h2>
+                        <svg class="w-5 h-5 transition-transform" style="color: var(--notion-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
+                    <div class="section-content">
+                        <div class="mb-3 flex gap-2 flex-wrap">
+                            <button class="px-3 py-1.5 text-xs rounded transition-colors" 
+                                    style="background: rgba(55, 53, 47, 0.06); color: var(--notion-text);"
+                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'">
+                                + Given
+                            </button>
+                            <button class="px-3 py-1.5 text-xs rounded transition-colors" 
+                                    style="background: rgba(55, 53, 47, 0.06); color: var(--notion-text);"
+                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'">
+                                + When
+                            </button>
+                            <button class="px-3 py-1.5 text-xs rounded transition-colors" 
+                                    style="background: rgba(55, 53, 47, 0.06); color: var(--notion-text);"
+                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'">
+                                + Then
+                            </button>
+                        </div>
+                        <div class="rounded-lg p-4 border" style="border-color: var(--notion-border-strong); background: var(--notion-bg);">
+                            <textarea id="gherkin-text" class="w-full border-0 bg-transparent font-mono text-sm focus:outline-none resize-none" 
+                                      rows="8" style="color: var(--notion-text);"
+                                      oninput="updateCharCount(this, 'gherkin-count')"
+                                      placeholder="Feature: Nome da funcionalidade&#10;Scenario: Nome do cenário&#10;  Given um contexto&#10;  When uma ação&#10;  Then um resultado esperado">Feature: Autenticação
+Scenario: Login com credenciais válidas
+  Given que o usuário está na página de login
+  When o usuário preenche email e senha corretos
+  Then o sistema deve autenticar e redirecionar para o dashboard</textarea>
+                        </div>
+                        <div class="char-counter" id="gherkin-count">0 caracteres</div>
+                        <p class="text-xs mt-2 flex items-center" style="color: var(--notion-text-secondary);">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Formato Given/When/Then para Behavior Driven Development
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Seção: Detalhes de Execução -->
+                <div class="notion-card">
+                    <div class="section-header mb-4" onclick="toggleSection(this)">
+                        <h2 class="text-base font-semibold" style="color: var(--notion-text);">Detalhes de Execução</h2>
+                        <svg class="w-5 h-5 transition-transform" style="color: var(--notion-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
+                    <div class="section-content">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div>
+                                <label class="notion-label">Passo-a-passo para Execução</label>
+                                <textarea class="notion-textarea" rows="8" 
+                                          oninput="updateCharCount(this, 'passos-count')"
+                                          placeholder="1. Acessar a página...&#10;2. Preencher os campos...&#10;3. Clicar em salvar...">1. Acessar a página de login
+2. Preencher o campo email com "usuario@exemplo.com"
+3. Preencher o campo senha com "senha123"
+4. Clicar no botão "Entrar"</textarea>
+                                <div class="char-counter" id="passos-count">0 caracteres</div>
+                            </div>
+                            <div>
+                                <label class="notion-label">Resultado Esperado</label>
+                                <textarea class="notion-textarea" rows="8" 
+                                          oninput="updateCharCount(this, 'resultado-count')"
+                                          placeholder="O sistema deve exibir mensagem de sucesso...">O sistema deve:
+- Autenticar o usuário com sucesso
+- Redirecionar para a página inicial
+- Exibir mensagem de boas-vindas
+- Criar sessão de usuário válida</textarea>
+                                <div class="char-counter" id="resultado-count">0 caracteres</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção: Observações -->
+                <div class="notion-card">
+                    <div class="section-header mb-4" onclick="toggleSection(this)">
+                        <h2 class="text-base font-semibold" style="color: var(--notion-text);">Observações</h2>
+                        <svg class="w-5 h-5 transition-transform" style="color: var(--notion-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
+                    <div class="section-content">
+                        <textarea class="notion-textarea" rows="4" 
+                                  oninput="updateCharCount(this, 'observacoes-count')"
+                                  placeholder="Adicione observações relevantes sobre o teste">Este cenário deve ser executado após a configuração inicial do ambiente de teste.</textarea>
+                        <div class="char-counter" id="observacoes-count">0 caracteres</div>
+                    </div>
+                </div>
+
+                <!-- Seção: Evidências -->
+                <div class="notion-card">
+                    <div class="section-header mb-4" onclick="toggleSection(this)">
+                        <h2 class="text-base font-semibold" style="color: var(--notion-text);">Evidências</h2>
+                        <svg class="w-5 h-5 transition-transform" style="color: var(--notion-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
+                    <div class="section-content">
+                        <!-- Upload Area -->
+                        <div class="mb-4">
+                            <label class="notion-label">Upload de Arquivos</label>
+                            <div class="flex items-center justify-center w-full border-2 border-dashed rounded-lg p-8 cursor-pointer transition-colors" 
+                                 style="border-color: var(--notion-border-strong); background: var(--notion-bg);"
+                                 onmouseover="this.style.backgroundColor='rgba(242, 241, 238, 0.8)'"
+                                 onmouseout="this.style.backgroundColor='var(--notion-bg)'">
+                                <div class="text-center">
+                                    <svg class="w-12 h-12 mx-auto mb-3" style="color: var(--notion-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                    </svg>
+                                    <p class="text-sm mb-1" style="color: var(--notion-text-secondary);">
+                                        <span class="font-medium">Clique para upload</span> ou arraste e solte
+                                    </p>
+                                    <p class="text-xs" style="color: var(--notion-text-tertiary);">
+                                        PNG, JPG, JPEG ou MP4 (MAX. 10MB cada)
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Adicionar Link -->
+                        <div class="mb-4">
+                            <label class="notion-label">Adicionar Link de Evidência</label>
+                            <div class="flex gap-2">
+                                <input type="text" placeholder="https://exemplo.com/evidencia" class="notion-input flex-1">
+                                <button class="px-4 py-2 text-sm text-white rounded transition-colors" 
+                                        style="background: var(--notion-accent);"
+                                        onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                                        onmouseout="this.style.backgroundColor='var(--notion-accent)'">
+                                    Adicionar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Galeria de Evidências -->
+                        <div>
+                            <label class="notion-label">Evidências Anexadas (3)</label>
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                <!-- Evidência 1: Imagem -->
+                                <div class="relative group">
+                                    <img src="https://via.placeholder.com/300x200?text=Evidencia+1" alt="Evidência 1" class="evidence-thumbnail">
+                                    <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <button class="p-1.5 rounded bg-white shadow-md" style="color: var(--notion-danger);">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Evidência 2: Imagem -->
+                                <div class="relative group">
+                                    <img src="https://via.placeholder.com/300x200?text=Evidencia+2" alt="Evidência 2" class="evidence-thumbnail">
+                                    <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <button class="p-1.5 rounded bg-white shadow-md" style="color: var(--notion-danger);">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Evidência 3: Link -->
+                                <div class="border-2 border-dashed rounded-lg p-4 flex items-center justify-center" 
+                                     style="border-color: var(--notion-border-strong); background: var(--notion-bg);">
+                                    <div class="text-center">
+                                        <svg class="w-8 h-8 mx-auto mb-2" style="color: var(--notion-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                                        </svg>
+                                        <a href="#" class="text-xs break-all" style="color: var(--notion-accent);">https://exemplo.com/evidencia</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar (30%) -->
+            <div class="lg:col-span-3 space-y-6">
+                <!-- Card de Status -->
+                <div class="notion-card">
+                    <h3 class="text-sm font-semibold mb-4" style="color: var(--notion-text);">Status do Teste</h3>
+                    <div class="flex flex-col items-center mb-4">
+                        <div class="status-badge status-pendente mb-3">
+                            Pendente
+                        </div>
+                        <select class="notion-input w-full">
+                            <option value="Pendente" selected>Pendente</option>
+                            <option value="Em progresso">Em progresso</option>
+                            <option value="Aprovado">Aprovado</option>
+                            <option value="Falhou">Falhou</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Metadados -->
+                <div class="notion-card">
+                    <h3 class="text-sm font-semibold mb-4" style="color: var(--notion-text);">Informações</h3>
+                    <div class="space-y-3 text-sm">
+                        <div>
+                            <div class="text-xs mb-1" style="color: var(--notion-text-tertiary);">ID do Cenário</div>
+                            <div style="color: var(--notion-text);">CT-000001</div>
+                        </div>
+                        <div>
+                            <div class="text-xs mb-1" style="color: var(--notion-text-tertiary);">Criado em</div>
+                            <div style="color: var(--notion-text);">15/01/2024 10:30</div>
+                        </div>
+                        <div>
+                            <div class="text-xs mb-1" style="color: var(--notion-text-tertiary);">Última atualização</div>
+                            <div style="color: var(--notion-text);">20/01/2024 14:45</div>
+                        </div>
+                        <div>
+                            <div class="text-xs mb-1" style="color: var(--notion-text-tertiary);">Criado por</div>
+                            <div style="color: var(--notion-text);">João Silva</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ações Rápidas -->
+                <div class="notion-card">
+                    <h3 class="text-sm font-semibold mb-4" style="color: var(--notion-text);">Ações Rápidas</h3>
+                    <div class="space-y-2">
+                        <button class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
+                                style="background: rgba(55, 53, 47, 0.06); color: var(--notion-text);"
+                                onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                            Duplicar Cenário
+                        </button>
+                        <button class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
+                                style="background: rgba(55, 53, 47, 0.06); color: var(--notion-text);"
+                                onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            Exportar PDF
+                        </button>
+                        <button class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
+                                style="background: rgba(55, 53, 47, 0.06); color: var(--notion-text);"
+                                onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Ver Histórico
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de Ações Fixa -->
+    <div class="sticky-footer">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+            <div class="flex items-center gap-2 text-sm" style="color: var(--notion-text-secondary);">
+                <span id="unsaved-indicator" class="px-2 py-1 rounded text-xs" style="background: rgba(234, 179, 8, 0.2); color: rgb(161, 98, 7); display: none;">
+                    3 mudanças não salvas
+                </span>
+                <span class="text-xs">Pressione <kbd class="px-1.5 py-0.5 rounded" style="background: rgba(55, 53, 47, 0.06);">Ctrl+S</kbd> para salvar</span>
+            </div>
+            <div class="flex gap-3">
+                <button class="px-4 py-2 rounded text-sm transition-colors flex items-center justify-center" 
+                        style="color: var(--notion-text); background: rgba(55, 53, 47, 0.06);"
+                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                        onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                    Cancelar
+                </button>
+                <button class="px-6 py-2 text-sm text-white rounded transition-colors flex items-center justify-center" 
+                        style="background: var(--notion-accent);"
+                        onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                        onmouseout="this.style.backgroundColor='var(--notion-accent)'">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    Salvar Cenário
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Função para toggle de seções colapsáveis
+        function toggleSection(header) {
+            const content = header.nextElementSibling;
+            const icon = header.querySelector('svg');
+            
+            if (content.classList.contains('collapsed')) {
+                content.classList.remove('collapsed');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                content.classList.add('collapsed');
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        }
+
+        // Função para atualizar contador de caracteres
+        function updateCharCount(textarea, counterId) {
+            const counter = document.getElementById(counterId);
+            if (counter) {
+                const count = textarea.value.length;
+                counter.textContent = `${count.toLocaleString()} caracteres`;
+            }
+        }
+
+        // Inicializar contadores
+        document.addEventListener('DOMContentLoaded', function() {
+            const textareas = document.querySelectorAll('textarea');
+            textareas.forEach(textarea => {
+                const counterId = textarea.id ? textarea.id.replace('-text', '-count') : null;
+                if (counterId && document.getElementById(counterId)) {
+                    updateCharCount(textarea, counterId);
+                }
+            });
+
+            // Atalho de teclado Ctrl+S
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.key === 's') {
+                    e.preventDefault();
+                    alert('Cenário salvo! (Funcionalidade de exemplo)');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+

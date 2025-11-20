@@ -3,7 +3,8 @@
 // =================================================================
 
 // Importa configurações
-import { auth, realtimeDb } from './config/firebase.js';
+// MIGRAÇÃO: Agora usa db (Firestore) ao invés de realtimeDb
+import { auth, db } from './config/firebase.js';
 import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP } from './config/constants.js';
 
 // Importa serviços
@@ -19,8 +20,8 @@ import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField } from './utils/h
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha, validarFormatoEmail, atendeRequisitos } from './utils/validators.js';
 
 // Exporta tudo para uso global (compatibilidade com script.js)
-// Mantém 'db' para compatibilidade, mas agora aponta para realtimeDb
-window.firebaseConfig = { db: realtimeDb, auth };
+// MIGRAÇÃO: Agora usa db (Firestore) ao invés de realtimeDb
+window.firebaseConfig = { db: db, auth };
 window.constants = {
     SPRINT_COLLECTION,
     USERS_COLLECTION,
@@ -54,7 +55,7 @@ window.validators = {
 
 // Exporta também como módulos ES6
 export {
-    realtimeDb as db,
+    db,
     auth,
     SPRINT_COLLECTION,
     USERS_COLLECTION,

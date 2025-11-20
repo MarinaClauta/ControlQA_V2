@@ -46,6 +46,24 @@ import {
     verifyPasswordResetCode
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
+// =================================================================
+// SISTEMA DE DEBUG CONDICIONAL
+// =================================================================
+// Define modo debug (pode ser controlado via localStorage ou variável de ambiente)
+const DEBUG_MODE = localStorage.getItem('controlqa_debug') === 'true' || false;
+
+// Função helper para logs de debug
+const debugLog = (...args) => {
+    if (DEBUG_MODE) {
+        console.log('[DEBUG]', ...args);
+    }
+};
+
+// Função helper para logs de desenvolvimento (sempre removidos em produção)
+const devLog = () => {
+    // Função vazia - logs de desenvolvimento devem ser removidos
+};
+
 // Suprime erros do console relacionados a domínio não autorizado do Firebase
 (function() {
     const originalError = console.error;
@@ -300,10 +318,29 @@ const subscribeToSprints = () => {
                 }
             }
 
-            // 4. Re-renderiza a UI
-            renderizarUI();
+            // 4. Verifica se a view de editar cenário está aberta antes de re-renderizar
+            const viewEditarCenario = document.getElementById('view-editar-cenario');
+            const isViewEditarCenarioAberta = viewEditarCenario && !viewEditarCenario.classList.contains('hidden');
             
-            // 4.1. Atualiza o campo cenario-status-view se a view de edição estiver aberta
+            // 4.1. Re-renderiza a UI apenas se a view de editar cenário NÃO estiver aberta
+            // Isso evita que a view seja fechada automaticamente quando há atualizações via onSnapshot
+            if (!isViewEditarCenarioAberta) {
+                renderizarUI();
+            } else {
+                // Se a view de editar cenário está aberta, apenas atualiza o que é necessário
+                // sem chamar renderizarUI() que pode fechar a view
+                const viewCenarios = document.getElementById('view-cenarios');
+                if (viewCenarios && !viewCenarios.classList.contains('hidden')) {
+                    // Se estiver na view de cenários, atualiza apenas os cenários
+                    renderizarCenarios();
+                } else {
+                    // Se estiver em outra view, atualiza apenas sprints e tarefas
+                    renderizarSprints();
+                    renderizarTarefas();
+                }
+            }
+            
+            // 4.2. Atualiza o campo cenario-status-view se a view de edição estiver aberta
             atualizarStatusViewSeDadosMudaram();
             
             // 5. Se estiver na view-app, renderiza o dashboard também
@@ -641,6 +678,19 @@ const atualizarStatusTarefa = async (sprintId, tarefaId, novoStatus) => {
         return;
     }
     
+    const tarefa = getTarefa(sprintId, tarefaId);
+    if (!tarefa) {
+        console.error('Tarefa não encontrada');
+        return;
+    }
+    
+    // Verifica se é apenas visualizador da tarefa (bloqueia edição)
+    const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
+    if (apenasVisualizadorTarefa) {
+        mostrarModalAviso('Você não tem permissão para editar esta Tarefa. Você é apenas visualizador.', 'Permissão negada');
+        return;
+    }
+    
     // Verifica permissões
     if (!podeEditarRecurso(sprint)) {
         mostrarModalAviso('Você não tem permissão para editar esta Sprint.', 'Permissão negada');
@@ -693,6 +743,13 @@ const atualizarStatusCenario = async (sprintId, tarefaId, cenarioId, novoStatus)
     const tarefa = getTarefa(sprintId, tarefaId);
     if (!tarefa || !tarefa.cenarios) {
         console.error('Tarefa ou cenários não encontrados');
+        return;
+    }
+    
+    // Verifica se é apenas visualizador da tarefa (bloqueia edição)
+    const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
+    if (apenasVisualizadorTarefa) {
+        mostrarModalAviso('Você não tem permissão para editar cenários desta Tarefa. Você é apenas visualizador.', 'Permissão negada');
         return;
     }
     
@@ -780,7 +837,7 @@ const atualizarStatusViewSeAberto = (cenarioId, novoStatus) => {
         
         const statusView = normalizarStatusParaView(novoStatus);
         cenarioStatusView.value = statusView;
-        console.log('Campo cenario-status-view atualizado para:', statusView);
+        debugLog('Campo cenario-status-view atualizado para:', statusView);
     }
 };
 
@@ -806,7 +863,7 @@ const atualizarStatusViewSeDadosMudaram = () => {
             // Só atualiza se o valor for diferente para evitar loops
             if (cenarioStatusView.value !== statusView) {
                 cenarioStatusView.value = statusView;
-                console.log('Campo cenario-status-view atualizado via onSnapshot para:', statusView);
+                debugLog('Campo cenario-status-view atualizado via onSnapshot para:', statusView);
             }
         }
     }
@@ -919,7 +976,7 @@ const adicionarTarefa = async (sprintId, titulo) => {
  * Usa sprintService se disponível, senão usa implementação legada
  */
 const excluirTarefa = async (sprintId, tarefaId) => {
-    console.log('excluirTarefa chamado com sprintId:', sprintId, 'tarefaId:', tarefaId);
+    debugLog('excluirTarefa chamado com sprintId:', sprintId, 'tarefaId:', tarefaId);
     
     // Validação: garante que ambos os IDs estão presentes
     if (!sprintId || !tarefaId) {
@@ -942,12 +999,20 @@ const excluirTarefa = async (sprintId, tarefaId) => {
         return;
     }
     
-    console.log('excluirTarefa: Excluindo tarefa:', tarefa.titulo, 'da sprint:', sprint.nome);
+    debugLog('excluirTarefa: Excluindo tarefa:', tarefa.titulo, 'da sprint:', sprint.nome);
     
-    // Verifica permissões: owner da sprint OU owner da tarefa OU editor da sprint
+    // Verifica se é apenas visualizador da tarefa (bloqueia exclusão)
+    const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
+    if (apenasVisualizadorTarefa) {
+        mostrarModalAviso('Você não tem permissão para excluir esta Tarefa. Você é apenas visualizador.', 'Permissão negada');
+        return;
+    }
+    
+    // Verifica permissões: owner da sprint OU owner da tarefa OU editor da sprint OU editor da tarefa
     const podeExcluir = ehOwnerRecurso(sprint) || 
                         (tarefa.ownerId === currentUser?.uid) || 
-                        podeEditarRecurso(sprint);
+                        podeEditarRecurso(sprint) ||
+                        (tarefa.sharedWith && tarefa.sharedWith[currentUser?.uid] === 'editor');
     
     if (!podeExcluir) {
         mostrarModalAviso('Você não tem permissão para excluir esta Tarefa.', 'Permissão negada');
@@ -1024,10 +1089,17 @@ const atualizarTituloTarefa = async (sprintId, tarefaId, novoTitulo) => {
         throw new Error('O título da tarefa não pode estar vazio.');
     }
     
-    // Verifica permissões: owner da sprint OU owner da tarefa OU editor da sprint
+    // Verifica se é apenas visualizador da tarefa (bloqueia edição)
+    const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
+    if (apenasVisualizadorTarefa) {
+        throw new Error('Você não tem permissão para editar esta Tarefa. Você é apenas visualizador.');
+    }
+    
+    // Verifica permissões: owner da sprint OU owner da tarefa OU editor da sprint OU editor da tarefa
     const podeEditar = ehOwnerRecurso(sprint) || 
                       (tarefa.ownerId === currentUser?.uid) || 
-                      podeEditarRecurso(sprint);
+                      podeEditarRecurso(sprint) ||
+                      (tarefa.sharedWith && tarefa.sharedWith[currentUser?.uid] === 'editor');
     
     if (!podeEditar) {
         throw new Error('Você não tem permissão para editar esta Tarefa.');
@@ -1136,6 +1208,8 @@ const atualizarTituloSprint = async (sprintId, novoTitulo) => {
  * Salva ou edita um Cenário dentro da Tarefa da Sprint.
  */
 const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
+    debugLog('salvarCenario chamado:', { sprintId, tarefaId, cenarioId: dadosCenario.id, titulo: dadosCenario.titulo });
+    
     const sprint = getSprint(sprintId);
     if (!sprint) {
         console.error('Sprint não encontrada:', sprintId);
@@ -1151,8 +1225,18 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
     
     const tarefa = getTarefa(sprintId, tarefaId);
     if (!tarefa) {
+        console.error('Tarefa não encontrada:', tarefaId, 'na sprint:', sprintId);
         mostrarModalErro('Tarefa não encontrada.', 'Erro');
         throw new Error('Tarefa não encontrada');
+    }
+    
+    debugLog('Tarefa encontrada:', { id: tarefa.id, titulo: tarefa.titulo, cenariosCount: (tarefa.cenarios || []).length });
+    
+    // Verifica se é apenas visualizador da tarefa (bloqueia qualquer edição)
+    const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
+    if (apenasVisualizadorTarefa) {
+        mostrarModalAviso('Você não tem permissão para criar ou editar cenários nesta Tarefa. Você é apenas visualizador.', 'Permissão negada');
+        throw new Error('Sem permissão - apenas visualizador da tarefa');
     }
     
     // Verifica permissões: owner da sprint OU owner da tarefa OU editor da sprint OU editor da tarefa
@@ -1228,9 +1312,34 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
             });
         }
         
+        // Valida que não há IDs duplicados de tarefas
+        const tarefaIds = sprint.tarefas.map(t => t.id).filter(Boolean);
+        const idsDuplicados = tarefaIds.filter((id, index) => tarefaIds.indexOf(id) !== index);
+        if (idsDuplicados.length > 0) {
+            console.error('ERRO CRÍTICO: IDs duplicados de tarefas encontrados:', idsDuplicados);
+            console.error('Tarefas da sprint:', sprint.tarefas.map(t => ({ id: t.id, titulo: t.titulo })));
+        }
+        
+        // Valida que a tarefa alvo existe e é única
+        const tarefasComMesmoId = sprint.tarefas.filter(t => t.id === tarefaId);
+        if (tarefasComMesmoId.length === 0) {
+            console.error('ERRO: Tarefa não encontrada na sprint:', tarefaId);
+            throw new Error(`Tarefa ${tarefaId} não encontrada na sprint ${sprintId}`);
+        }
+        if (tarefasComMesmoId.length > 1) {
+            console.error('ERRO CRÍTICO: Múltiplas tarefas com o mesmo ID:', tarefaId);
+            console.error('Tarefas duplicadas:', tarefasComMesmoId.map(t => ({ id: t.id, titulo: t.titulo })));
+            throw new Error(`Múltiplas tarefas encontradas com o ID ${tarefaId}`);
+        }
+        
         const tarefasAtualizadas = sprint.tarefas.map(tarefa => {
-            if (tarefa.id !== tarefaId) return tarefa;
+            // Retorna a tarefa sem modificação se não for a tarefa alvo
+            if (tarefa.id !== tarefaId) {
+                debugLog('Pulando tarefa (não é a alvo):', tarefa.id, 'título:', tarefa.titulo);
+                return tarefa;
+            }
 
+            debugLog('Atualizando cenários da tarefa:', tarefa.id, 'título:', tarefa.titulo, 'cenários atuais:', (tarefa.cenarios || []).length);
             let cenariosAtualizados;
             
             if (dadosCenario.id) {
@@ -1245,7 +1354,9 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
                         evidencias: dadosCenario.evidencias || normalizarEvidencias(evidencia || []),
                         ownerId: cenarioExistente.ownerId || currentUser?.uid || null,
                         sharedWith: cenarioExistente.sharedWith || {},
-                        sharedWithIds: cenarioExistente.sharedWithIds || []
+                        sharedWithIds: cenarioExistente.sharedWithIds || [],
+                        criadoEm: cenarioExistente.criadoEm || new Date().toISOString(), // Preserva data de criação
+                        atualizadoEm: new Date().toISOString() // Atualiza data de atualização
                     };
                 });
             } else {
@@ -1261,15 +1372,32 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
                     id: gerarId('CT', idsExistentes),
                     ownerId: currentUser.uid,
                     sharedWith: {},
-                    sharedWithIds: []
+                    sharedWithIds: [],
+                    criadoEm: new Date().toISOString(), // Data de criação
+                    atualizadoEm: new Date().toISOString() // Data de atualização (igual à criação inicialmente)
                 };
                 cenariosAtualizados = [...(tarefa.cenarios || []), novoCenario];
             }
             
-            return { ...tarefa, cenarios: cenariosAtualizados };
+            const tarefaAtualizada = { ...tarefa, cenarios: cenariosAtualizados };
+            debugLog('Tarefa atualizada:', { id: tarefaAtualizada.id, titulo: tarefaAtualizada.titulo, cenariosCount: tarefaAtualizada.cenarios.length });
+            return tarefaAtualizada;
         });
+        
+        // Valida que apenas uma tarefa foi modificada
+        const tarefasModificadas = tarefasAtualizadas.filter((t, index) => {
+            const original = sprint.tarefas[index];
+            return t.id === tarefaId && (!original || JSON.stringify(original.cenarios) !== JSON.stringify(t.cenarios));
+        });
+        
+        if (tarefasModificadas.length !== 1) {
+            console.error('ERRO: Número incorreto de tarefas modificadas:', tarefasModificadas.length, 'esperado: 1');
+            console.error('Tarefas modificadas:', tarefasModificadas.map(t => ({ id: t.id, titulo: t.titulo })));
+        }
 
+        debugLog('Salvando tarefas atualizadas na sprint:', sprintId);
         await atualizarTarefasDaSprint(sprintId, tarefasAtualizadas);
+        debugLog('Cenário salvo com sucesso na tarefa:', tarefaId);
     } catch (e) {
         console.error('Erro ao salvar cenário:', e);
         mostrarModalErro('Não foi possível salvar o cenário. Verifique a console para mais detalhes.');
@@ -1631,7 +1759,11 @@ const renderizarSprintsDashboard = async () => {
         let taxaAprovacao = 0;
         if (totalCenarios > 0) {
             const aprovados = sprint.tarefas ? sprint.tarefas.reduce((acc, t) => {
-                return acc + (t.cenarios?.filter(c => c.status === 'Aprovado').length || 0);
+                return acc + (t.cenarios?.filter(c => {
+                    // Normaliza o status para comparação (case-insensitive)
+                    const statusNormalizado = (c.status || '').toLowerCase().trim();
+                    return statusNormalizado === 'aprovado' || statusNormalizado === 'aprovad';
+                }).length || 0);
             }, 0) : 0;
             taxaAprovacao = Math.round((aprovados / totalCenarios) * 100);
         }
@@ -1805,8 +1937,9 @@ const renderizarSprintsDashboard = async () => {
         if (btnEditar) {
             btnEditar.addEventListener('click', (e) => {
                 e.stopPropagation();
-                sprintSelecionadaId = sprint.id;
-                abrirModalSprint();
+                const sprintId = e.currentTarget.getAttribute('data-sprint-id') || sprint.id;
+                sprintSelecionadaId = sprintId;
+                abrirModalSprint(sprintId); // Passa o sprintId para editar
             });
         }
         
@@ -2054,9 +2187,9 @@ const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
     lista.innerHTML = '';
     
     // Debug: verifica se há sprints excluídas
-    console.log('Renderizando sprints excluídas. Total:', sprintsExcluidas.length);
+    debugLog('Renderizando sprints excluídas. Total:', sprintsExcluidas.length);
     if (sprintsExcluidas.length > 0) {
-        console.log('Primeira sprint excluída:', sprintsExcluidas[0]);
+        debugLog('Primeira sprint excluída:', sprintsExcluidas[0]);
     }
     
     if (sprintsExcluidas.length === 0) {
@@ -2119,7 +2252,7 @@ const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
         }
     });
     
-    console.log('Total de itens adicionados à lista de excluídas:', lista.children.length);
+    debugLog('Total de itens adicionados à lista de excluídas:', lista.children.length);
 };
 
 // Função auxiliar para determinar status da tarefa
@@ -2134,8 +2267,14 @@ const determinarStatusTarefa = (tarefa) => {
         return 'pendente';
     }
     
-    const todosAprovados = tarefa.cenarios.every(c => c.status === 'aprovado');
-    const algumFalhou = tarefa.cenarios.some(c => c.status === 'falhou');
+    const todosAprovados = tarefa.cenarios.every(c => {
+        const status = (c.status || '').toLowerCase().trim();
+        return status === 'aprovado' || status === 'aprovad';
+    });
+    const algumFalhou = tarefa.cenarios.some(c => {
+        const status = (c.status || '').toLowerCase().trim();
+        return status === 'falhou' || status === 'falh';
+    });
     
     if (algumFalhou) return 'falhou';
     if (todosAprovados) return 'aprovado';
@@ -2259,12 +2398,12 @@ const adicionarEventListenersTarefas = () => {
             }
             const tarefaId = newCard.dataset.tarefaId;
             if (tarefaId) {
-                console.log('Clicou na tarefa:', tarefaId);
+                debugLog('Clicou na tarefa:', tarefaId);
                 const tarefa = getTarefa(sprintSelecionadaId, tarefaId);
                 const titulo = tarefa ? tarefa.titulo : '';
                 selecionarTarefa(tarefaId, titulo);
             } else {
-                console.warn('Tarefa ID não encontrado no card');
+                debugLog('Tarefa ID não encontrado no card');
             }
         });
         
@@ -2477,7 +2616,11 @@ const renderizarTarefas = () => {
                     </div>
                 </div>
                 <div class="flex-1 overflow-y-auto px-2 pb-2 space-y-2 coluna-tarefas-${status.id} kanban-scroll" style="scrollbar-width: thin; min-height: 0;">
-                    ${tarefasStatus.map(tarefa => criarCardTarefaKanban(tarefa, sprint, apenasVisualizador)).join('')}
+                    ${tarefasStatus.map(tarefa => {
+                        // Verifica permissões específicas da tarefa
+                        const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
+                        return criarCardTarefaKanban(tarefa, sprint, apenasVisualizadorTarefa);
+                    }).join('')}
                     ${tarefasStatus.length === 0 ? `
                         <div class="text-center py-8 px-4">
                             <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">${status.id === 'falhou' ? 'Nenhuma tarefa falhou' : `Nenhuma tarefa ${status.id}`}</p>
@@ -2526,7 +2669,16 @@ const abrirPainelCenarios = () => {
             return false;
         }
         
-        // Esconde outras views
+        // Verifica se a view de editar cenário está aberta - se estiver, não fecha ela
+        const editarCenario = document.getElementById('view-editar-cenario');
+        const isViewEditarCenarioAberta = editarCenario && !editarCenario.classList.contains('hidden');
+        
+        // Se a view de editar cenário estiver aberta, não faz nada (não interfere)
+        if (isViewEditarCenarioAberta) {
+            return false; // Retorna false para indicar que não abriu (já está em outra view)
+        }
+        
+        // Esconde outras views apenas se a view de editar cenário não estiver aberta
         if (viewApp) {
             viewApp.classList.add('hidden');
             viewApp.style.display = 'none';
@@ -2536,7 +2688,6 @@ const abrirPainelCenarios = () => {
             dash.classList.add('hidden');
             dash.style.display = 'none';
         }
-        const editarCenario = document.getElementById('view-editar-cenario');
         if (editarCenario) {
             editarCenario.classList.add('hidden');
             editarCenario.style.display = 'none';
@@ -2544,7 +2695,7 @@ const abrirPainelCenarios = () => {
         const bibliotecaView = document.getElementById('view-biblioteca-documentos');
         if (bibliotecaView) {
             bibliotecaView.classList.add('hidden');
-            bibliotecaView.style.display = 'none';
+            bibliotecaView.style.setProperty('display', 'none', 'important');
         }
         const editorView = document.getElementById('view-editor-documentos');
         if (editorView) {
@@ -2578,6 +2729,8 @@ const fecharPainelCenarios = () => {
         tarefaSelecionadaId = null;
         const viewCenarios = document.getElementById('view-cenarios');
         const viewApp = document.getElementById('view-app');
+        const bibliotecaView = document.getElementById('view-biblioteca-documentos');
+        const editorView = document.getElementById('view-editor-documentos');
         
         if (!viewCenarios) {
             return false;
@@ -2585,7 +2738,19 @@ const fecharPainelCenarios = () => {
         
         // Esconde view de cenários
         viewCenarios.classList.add('hidden');
-        viewCenarios.style.display = 'none';
+        viewCenarios.style.setProperty('display', 'none', 'important');
+        
+        // Garante que a biblioteca está escondida
+        if (bibliotecaView) {
+            bibliotecaView.classList.add('hidden');
+            bibliotecaView.style.setProperty('display', 'none', 'important');
+        }
+        
+        // Garante que o editor está escondido
+        if (editorView) {
+            editorView.classList.add('hidden');
+            editorView.style.setProperty('display', 'none', 'important');
+        }
         
         // Volta para view-app
         if (viewApp) {
@@ -2805,15 +2970,24 @@ const renderizarCenarios = () => {
         // Limpa o board
         kanbanBoard.innerHTML = '';
 
-        // Se não há tarefa selecionada, fecha o painel
+        // Verifica se a view de editar cenário está aberta
+        const viewEditarCenario = document.getElementById('view-editar-cenario');
+        const isViewEditarCenarioAberta = viewEditarCenario && !viewEditarCenario.classList.contains('hidden');
+        
+        // Se não há tarefa selecionada, fecha o painel apenas se a view de editar cenário não estiver aberta
         if (!tarefaSelecionadaId) {
-            fecharPainelCenarios();
+            if (!isViewEditarCenarioAberta) {
+                fecharPainelCenarios();
+            }
             return;
         }
         
-        // Abre o painel
-        if (!abrirPainelCenarios()) {
-            return;
+        // Abre o painel apenas se a view de editar cenário não estiver aberta
+        // Se a view de editar cenário estiver aberta, não interfere com ela
+        if (!isViewEditarCenarioAberta) {
+            if (!abrirPainelCenarios()) {
+                return;
+            }
         }
 
         // Obtém dados da tarefa e sprint
@@ -2840,15 +3014,20 @@ const renderizarCenarios = () => {
             breadcrumbTarefa.textContent = tarefa.titulo || 'Tarefa';
         }
 
-        // Verifica permissões
+        // Verifica permissões (da tarefa primeiro, depois da sprint)
         const apenasVisualizador = ehApenasVisualizador(sprint);
+        const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
+        // Usa a permissão mais restritiva (se for visualizador da tarefa OU da sprint)
+        const apenasVisualizadorFinal = apenasVisualizadorTarefa || apenasVisualizador;
         const podeEditar = podeEditarRecurso(sprint);
-        const podeEditarTarefa = ehOwnerRecurso(sprint) || 
-                                 (tarefa.ownerId === currentUser?.uid) || 
+        // Verifica permissões da tarefa: owner da tarefa OU editor da tarefa OU owner/editor da sprint
+        const podeEditarTarefa = (tarefa.ownerId === currentUser?.uid) ||
+                                 (tarefa.sharedWith && tarefa.sharedWith[currentUser?.uid] === 'editor') ||
+                                 ehOwnerRecurso(sprint) || 
                                  podeEditar;
 
-        // Atualiza permissões dos botões
-        atualizarPermissoesBotoes(elements, apenasVisualizador, podeEditar, podeEditarTarefa, sprint);
+        // Atualiza permissões dos botões (usa permissões da tarefa se disponível)
+        atualizarPermissoesBotoes(elements, apenasVisualizadorFinal, podeEditar, podeEditarTarefa, sprint);
 
         // Status disponíveis para Kanban
         const statuses = [
@@ -2904,7 +3083,8 @@ const renderizarCenarios = () => {
                     </div>
                     <div class="flex-1 overflow-y-auto px-2 pb-2 space-y-2 kanban-scroll" style="scrollbar-width: thin; min-height: 200px;">
                         ${cenariosStatus.map(cenario => {
-                            const card = criarCardCenarioKanban(cenario, apenasVisualizador, sprint.id, tarefa.id);
+                            // Usa permissões da tarefa (mais restritivas)
+                            const card = criarCardCenarioKanban(cenario, apenasVisualizadorFinal, sprint.id, tarefa.id);
                             return card.outerHTML;
                         }).join('')}
                         ${cenariosStatus.length === 0 ? `
@@ -3042,16 +3222,16 @@ const adicionarEventListenersCenarios = () => {
                 return;
             }
             const cenarioId = newCard.dataset.cenarioId;
-            console.log('Clique no card de cenário:', cenarioId);
+            debugLog('Clique no card de cenário:', cenarioId);
             if (cenarioId) {
                 try {
-                    console.log('Chamando abrirModalCenario com ID:', cenarioId);
+                    debugLog('Chamando abrirModalCenario com ID:', cenarioId);
                     abrirModalCenario(cenarioId);
                 } catch (error) {
                     console.error('Erro ao abrir modal de cenário:', error);
                 }
             } else {
-                console.warn('Cenário ID não encontrado no card');
+                debugLog('Cenário ID não encontrado no card');
             }
         });
         
@@ -3062,12 +3242,12 @@ const adicionarEventListenersCenarios = () => {
                 e.stopPropagation();
                 try {
                     const cenarioId = e.currentTarget.dataset.id || newCard.dataset.cenarioId;
-                    console.log('Clique no botão Editar, cenarioId:', cenarioId);
+                    debugLog('Clique no botão Editar, cenarioId:', cenarioId);
                     if (!cenarioId) {
                         console.error('ID do cenário não encontrado no botão');
                         return;
                     }
-                    console.log('Chamando abrirModalCenario com ID:', cenarioId);
+                    debugLog('Chamando abrirModalCenario com ID:', cenarioId);
                     abrirModalCenario(cenarioId);
                 } catch (error) {
                     console.error('Erro ao abrir detalhes do cenário:', error);
@@ -3334,6 +3514,63 @@ const ehApenasVisualizador = (recurso) => {
     }
     
     return false;
+};
+
+/**
+ * Verifica se o usuário atual é apenas visualizador de uma tarefa específica
+ * Considera tanto as permissões da tarefa quanto da sprint
+ * IMPORTANTE: Se a sprint está compartilhada como viewer, a tarefa também é apenas visualização
+ */
+const ehApenasVisualizadorTarefa = (tarefa, sprint) => {
+    if (!currentUser || !currentUser.uid) return false;
+    if (!tarefa) return false;
+    
+    // Se é owner da tarefa, não é apenas visualizador
+    if (tarefa.ownerId === currentUser.uid) return false;
+    
+    // PRIMEIRO: Verifica se a tarefa está compartilhada diretamente
+    const tarefaSharedWith = tarefa.sharedWith || {};
+    const tarefaSharedWithIds = tarefa.sharedWithIds || [];
+    
+    if (tarefaSharedWithIds.includes(currentUser.uid)) {
+        // Se é editor da tarefa, não é apenas visualizador
+        if (tarefaSharedWith[currentUser.uid] === 'editor') return false;
+        // Se é viewer da tarefa OU não tem role definida, é apenas visualizador
+        if (tarefaSharedWith[currentUser.uid] === 'viewer' || !tarefaSharedWith[currentUser.uid]) {
+            return true; // É apenas visualizador da tarefa
+        }
+    }
+    
+    // SEGUNDO: Se a tarefa não está compartilhada diretamente, verifica permissões da sprint
+    // Se a sprint está compartilhada como viewer, a tarefa também é apenas visualização
+    if (sprint) {
+        const sprintSharedWith = sprint.sharedWith || {};
+        const sprintSharedWithIds = sprint.sharedWithIds || [];
+        
+        // Se está compartilhado na sprint
+        if (sprintSharedWithIds.includes(currentUser.uid)) {
+            // Se é editor da sprint, pode editar tarefas (a menos que a tarefa tenha restrição própria)
+            if (sprintSharedWith[currentUser.uid] === 'editor') {
+                return false; // Pode editar porque é editor da sprint
+            }
+            // Se é viewer da sprint OU não tem role definida, é apenas visualizador
+            if (sprintSharedWith[currentUser.uid] === 'viewer' || !sprintSharedWith[currentUser.uid]) {
+                return true; // É apenas visualizador porque a sprint é apenas visualização
+            }
+        }
+        
+        // Se não está compartilhado na sprint, verifica se é owner
+        if (sprint.ownerId === currentUser.uid) {
+            return false; // Owner da sprint pode editar tarefas
+        }
+        
+        // Se não está compartilhado e não é owner, não tem acesso (mas isso não deveria acontecer)
+        // Por segurança, retorna true (apenas visualização)
+        return true;
+    }
+    
+    // Se não há sprint, por segurança retorna true (apenas visualização)
+    return true;
 };
 
 /**
@@ -3946,7 +4183,7 @@ const migrarDadosParaSistemaCompartilhamento = async (user) => {
             return;
         }
         
-        console.log('Iniciando migração de dados para sistema de compartilhamento...');
+        debugLog('Iniciando migração de dados para sistema de compartilhamento...');
         
         // 1. Migrar Sprints
         let sprintsSnapshot;
@@ -4029,6 +4266,13 @@ const migrarDadosParaSistemaCompartilhamento = async (user) => {
             if (tarefasAtualizadas) {
                 try {
                     const sprintId = sprintDoc.id;
+                    // Verifica se o usuário tem permissão para atualizar esta sprint
+                    // Se a sprint já tem ownerId e o usuário não é o owner, pula
+                    if (sprintData.ownerId && sprintData.ownerId !== user.uid) {
+                        console.log(`Pulando migração de tarefas da sprint ${sprintId}: usuário não é owner`);
+                        continue;
+                    }
+                    
                     if (firestoreService && firestoreService.update) {
                         await firestoreService.update(SPRINT_COLLECTION, sprintId, {
                             tarefas: tarefasMigradas
@@ -4039,7 +4283,12 @@ const migrarDadosParaSistemaCompartilhamento = async (user) => {
                         });
                     }
                 } catch (error) {
-                    console.error(`Erro ao migrar tarefas da sprint ${sprintDoc.id}:`, error);
+                    // Ignora erros de permissão durante migração (pode ser que outro usuário já migrou)
+                    if (error.code === 'permission-denied' || error.code === 'PERMISSION_DENIED') {
+                        console.log(`Permissão negada ao migrar tarefas da sprint ${sprintDoc.id} (pode já ter sido migrada por outro usuário)`);
+                    } else {
+                        console.error(`Erro ao migrar tarefas da sprint ${sprintDoc.id}:`, error);
+                    }
                 }
             }
         }
@@ -4112,7 +4361,7 @@ const migrarDadosParaSistemaCompartilhamento = async (user) => {
             await updateDoc(userProfileRef, migrationData);
         }
         
-        console.log(`Migração concluída: ${sprintsMigradas} sprints, ${migrationResults['documentos']} documentos, ${migrationResults['documentos TipTap']} documentos TipTap, ${migrationResults['pastas']} pastas, ${migrationResults['bibliotecas']} bibliotecas`);
+        debugLog(`Migração concluída: ${sprintsMigradas} sprints, ${migrationResults['documentos']} documentos, ${migrationResults['documentos TipTap']} documentos TipTap, ${migrationResults['pastas']} pastas, ${migrationResults['bibliotecas']} bibliotecas`);
         
     } catch (error) {
         console.error('Erro durante migração de dados:', error);
@@ -4123,6 +4372,19 @@ const migrarDadosParaSistemaCompartilhamento = async (user) => {
 // ===============================
 // Dashboard
 // ===============================
+
+// Variáveis globais para gráficos do dashboard
+let chartSprintsTaxaAprovacao = null;
+let chartTarefasStatus = null;
+let chartCenariosDistribuicao = null;
+
+// Variáveis para filtros
+let dashboardFiltros = {
+    sprintId: '',
+    status: '',
+    ordenarPor: 'nome'
+};
+
 const renderizarDashboard = () => {
     const elSprints = document.getElementById('db-total-sprints');
     const elTarefas = document.getElementById('db-total-tarefas');
@@ -4142,9 +4404,16 @@ const renderizarDashboard = () => {
         (s.tarefas || []).forEach(t => {
             totalCenarios += (t.cenarios || []).length;
             (t.cenarios || []).forEach(c => {
-                if (c.status === 'Aprovado') { totalAprovados++; aprovados++; }
-                else if (c.status === 'Falhou') totalFalhados++;
-                else totalPendentes++;
+                // Normaliza o status para comparação (case-insensitive)
+                const statusNormalizado = (c.status || '').toLowerCase().trim();
+                if (statusNormalizado === 'aprovado' || statusNormalizado === 'aprovad') { 
+                    totalAprovados++; 
+                    aprovados++; 
+                } else if (statusNormalizado === 'falhou' || statusNormalizado === 'falh') {
+                    totalFalhados++;
+                } else {
+                    totalPendentes++;
+                }
             });
         });
     });
@@ -4155,8 +4424,22 @@ const renderizarDashboard = () => {
     elCenarios.textContent = totalCenarios;
     elAprovacao.textContent = `${taxa}%`;
 
+    // Atualiza contadores nas seções
+    const dbSprintsCount = document.getElementById('db-sprints-count');
+    const dbTarefasCount = document.getElementById('db-tarefas-count');
+    const dbCenariosCount = document.getElementById('db-cenarios-count');
+    if (dbSprintsCount) dbSprintsCount.textContent = `${sprintsAtivas.length} sprint${sprintsAtivas.length !== 1 ? 's' : ''}`;
+    if (dbTarefasCount) dbTarefasCount.textContent = `${totalTarefas} tarefa${totalTarefas !== 1 ? 's' : ''}`;
+    if (dbCenariosCount) dbCenariosCount.textContent = `${totalCenarios} cenário${totalCenarios !== 1 ? 's' : ''}`;
+
     // Renderiza gráficos
     renderizarGraficosDashboard(totalAprovados, totalFalhados, totalPendentes, sprintsAtivas);
+
+    // Atualiza filtro de sprints
+    atualizarFiltroSprints(sprintsAtivas);
+    
+    // Renderiza detalhes por sprint, tarefa e cenário (com filtros aplicados)
+    aplicarFiltrosDashboard();
 
     list.innerHTML = '';
     if (sprintsAtivas.length === 0) {
@@ -4176,9 +4459,15 @@ const renderizarDashboard = () => {
         (s.tarefas || []).forEach(t => {
             (t.cenarios || []).forEach(c => {
                 cenTotal += 1;
-                if (c.status === 'Aprovado') cenOk += 1;
-                else if (c.status === 'Falhou') cenFail += 1;
-                else cenPend += 1;
+                // Normaliza o status para comparação (case-insensitive)
+                const statusNormalizado = (c.status || '').toLowerCase().trim();
+                if (statusNormalizado === 'aprovado' || statusNormalizado === 'aprovad') {
+                    cenOk += 1;
+                } else if (statusNormalizado === 'falhou' || statusNormalizado === 'falh') {
+                    cenFail += 1;
+                } else {
+                    cenPend += 1;
+                }
             });
         });
         
@@ -4248,6 +4537,760 @@ const renderizarDashboard = () => {
         list.appendChild(card);
     });
 };
+
+/**
+ * Calcula taxa de aprovação de uma sprint
+ */
+const calcularTaxaAprovacaoSprint = (sprint) => {
+    let totalCenarios = 0;
+    let aprovados = 0;
+    
+    (sprint.tarefas || []).forEach(tarefa => {
+        (tarefa.cenarios || []).forEach(cenario => {
+            totalCenarios++;
+            const status = (cenario.status || '').toLowerCase().trim();
+            if (status === 'aprovado' || status === 'aprovad') {
+                aprovados++;
+            }
+        });
+    });
+    
+    return totalCenarios > 0 ? Math.round((aprovados / totalCenarios) * 100) : 0;
+};
+
+/**
+ * Ordena sprints baseado no critério selecionado
+ */
+const ordenarSprints = (sprints, criterio) => {
+    const sprintsOrdenadas = [...sprints];
+    
+    switch (criterio) {
+        case 'taxa-aprovacao':
+            sprintsOrdenadas.sort((a, b) => {
+                const taxaA = calcularTaxaAprovacaoSprint(a);
+                const taxaB = calcularTaxaAprovacaoSprint(b);
+                return taxaB - taxaA; // Maior para menor
+            });
+            break;
+        case 'total-cenarios':
+            sprintsOrdenadas.sort((a, b) => {
+                const totalA = (a.tarefas || []).reduce((acc, t) => acc + (t.cenarios || []).length, 0);
+                const totalB = (b.tarefas || []).reduce((acc, t) => acc + (t.cenarios || []).length, 0);
+                return totalB - totalA; // Maior para menor
+            });
+            break;
+        case 'total-tarefas':
+            sprintsOrdenadas.sort((a, b) => {
+                const totalA = (a.tarefas || []).length;
+                const totalB = (b.tarefas || []).length;
+                return totalB - totalA; // Maior para menor
+            });
+            break;
+        case 'nome':
+        default:
+            sprintsOrdenadas.sort((a, b) => {
+                const nomeA = (a.nome || '').toLowerCase();
+                const nomeB = (b.nome || '').toLowerCase();
+                return nomeA.localeCompare(nomeB);
+            });
+            break;
+    }
+    
+    return sprintsOrdenadas;
+};
+
+/**
+ * Renderiza gráficos para as seções detalhadas
+ */
+const renderizarGraficosDetalhes = (sprintsFiltradas) => {
+    if (!window.Chart) return;
+    
+    // Gráfico de Taxa de Aprovação por Sprint
+    const ctxSprintsTaxa = document.getElementById('chart-sprints-taxa-aprovacao');
+    if (ctxSprintsTaxa) {
+        if (chartSprintsTaxaAprovacao) chartSprintsTaxaAprovacao.destroy();
+        
+        const sprintNomes = sprintsFiltradas.map(s => s.nome.length > 20 ? s.nome.substring(0, 20) + '...' : s.nome);
+        const taxasAprovacao = sprintsFiltradas.map(s => calcularTaxaAprovacaoSprint(s));
+        
+        chartSprintsTaxaAprovacao = new Chart(ctxSprintsTaxa, {
+            type: 'bar',
+            data: {
+                labels: sprintNomes,
+                datasets: [{
+                    label: 'Taxa de Aprovação (%)',
+                    data: taxasAprovacao,
+                    backgroundColor: taxasAprovacao.map(taxa => 
+                        taxa >= 85 ? 'rgba(34, 197, 94, 0.8)' : 
+                        taxa >= 70 ? 'rgba(251, 191, 36, 0.8)' : 
+                        'rgba(235, 87, 87, 0.8)'
+                    ),
+                    borderColor: taxasAprovacao.map(taxa => 
+                        taxa >= 85 ? 'rgb(34, 197, 94)' : 
+                        taxa >= 70 ? 'rgb(251, 191, 36)' : 
+                        'rgb(235, 87, 87)'
+                    ),
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'Taxa de Aprovação: ' + context.parsed.y + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Gráfico de Status das Tarefas
+    const ctxTarefasStatus = document.getElementById('chart-tarefas-status');
+    if (ctxTarefasStatus) {
+        if (chartTarefasStatus) chartTarefasStatus.destroy();
+        
+        let tarefasAprovadas = 0, tarefasFalhadas = 0, tarefasPendentes = 0;
+        
+        sprintsFiltradas.forEach(sprint => {
+            (sprint.tarefas || []).forEach(tarefa => {
+                const status = determinarStatusTarefa(tarefa);
+                if (status === 'aprovado') tarefasAprovadas++;
+                else if (status === 'falhou') tarefasFalhadas++;
+                else tarefasPendentes++;
+            });
+        });
+        
+        chartTarefasStatus = new Chart(ctxTarefasStatus, {
+            type: 'doughnut',
+            data: {
+                labels: ['Aprovadas', 'Falhadas', 'Pendentes'],
+                datasets: [{
+                    data: [tarefasAprovadas, tarefasFalhadas, tarefasPendentes],
+                    backgroundColor: ['rgb(34, 197, 94)', 'rgb(235, 87, 87)', 'rgb(234, 179, 8)'],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    // Gráfico de Distribuição de Cenários
+    const ctxCenariosDist = document.getElementById('chart-cenarios-distribuicao');
+    if (ctxCenariosDist) {
+        if (chartCenariosDistribuicao) chartCenariosDistribuicao.destroy();
+        
+        let cenariosAprovados = 0, cenariosEmProgresso = 0, cenariosFalhados = 0, cenariosPendentes = 0;
+        
+        sprintsFiltradas.forEach(sprint => {
+            (sprint.tarefas || []).forEach(tarefa => {
+                (tarefa.cenarios || []).forEach(cenario => {
+                    const status = (cenario.status || '').toLowerCase().trim();
+                    if (status === 'aprovado' || status === 'aprovad') {
+                        cenariosAprovados++;
+                    } else if (status.includes('progresso') || status.includes('em-progresso')) {
+                        cenariosEmProgresso++;
+                    } else if (status === 'falhou' || status === 'falh') {
+                        cenariosFalhados++;
+                    } else {
+                        cenariosPendentes++;
+                    }
+                });
+            });
+        });
+        
+        chartCenariosDistribuicao = new Chart(ctxCenariosDist, {
+            type: 'pie',
+            data: {
+                labels: ['Aprovados', 'Em Progresso', 'Falhados', 'Pendentes'],
+                datasets: [{
+                    data: [cenariosAprovados, cenariosEmProgresso, cenariosFalhados, cenariosPendentes],
+                    backgroundColor: [
+                        'rgb(34, 197, 94)',
+                        'rgb(59, 130, 246)',
+                        'rgb(235, 87, 87)',
+                        'rgb(234, 179, 8)'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+};
+
+/**
+ * Atualiza contador de itens filtrados
+ */
+const atualizarContadorFiltros = (sprintsFiltradas, filtroStatus) => {
+    const contador = document.getElementById('db-filtros-contador');
+    if (!contador) return;
+    
+    let totalSprints = sprintsFiltradas.length;
+    let totalTarefas = 0;
+    let totalCenarios = 0;
+    
+    sprintsFiltradas.forEach(sprint => {
+        totalTarefas += (sprint.tarefas || []).length;
+        (sprint.tarefas || []).forEach(tarefa => {
+            if (filtroStatus) {
+                const cenariosFiltrados = (tarefa.cenarios || []).filter(c => {
+                    const status = (c.status || '').toLowerCase().trim();
+                    if (filtroStatus === 'aprovado') return status === 'aprovado' || status === 'aprovad';
+                    if (filtroStatus === 'em-progresso') return status.includes('progresso') || status.includes('em-progresso');
+                    if (filtroStatus === 'falhou') return status === 'falhou' || status === 'falh';
+                    if (filtroStatus === 'pendente') return !(status === 'aprovado' || status === 'aprovad' || status === 'falhou' || status === 'falh' || status.includes('progresso'));
+                    return true;
+                });
+                totalCenarios += cenariosFiltrados.length;
+            } else {
+                totalCenarios += (tarefa.cenarios || []).length;
+            }
+        });
+    });
+    
+    let texto = '';
+    if (dashboardFiltros.sprintId || dashboardFiltros.status) {
+        texto = `Mostrando ${totalSprints} sprint${totalSprints !== 1 ? 's' : ''}, ${totalTarefas} tarefa${totalTarefas !== 1 ? 's' : ''}, ${totalCenarios} cenário${totalCenarios !== 1 ? 's' : ''}`;
+    } else {
+        texto = 'Mostrando todos os itens';
+    }
+    
+    contador.textContent = texto;
+};
+
+/**
+ * Atualiza o select de filtro de sprints
+ */
+const atualizarFiltroSprints = (sprintsAtivas) => {
+    const select = document.getElementById('db-filtro-sprint');
+    if (!select) return;
+    
+    const sprintIdAtual = select.value;
+    select.innerHTML = '<option value="">Todas as Sprints</option>';
+    
+    sprintsAtivas.forEach(sprint => {
+        const option = document.createElement('option');
+        option.value = sprint.id;
+        option.textContent = sprint.nome;
+        select.appendChild(option);
+    });
+    
+    // Restaura seleção anterior se ainda existir
+    if (sprintIdAtual) {
+        select.value = sprintIdAtual;
+    }
+};
+
+/**
+ * Aplica filtros ao dashboard
+ */
+const aplicarFiltrosDashboard = () => {
+    const filtroSprint = document.getElementById('db-filtro-sprint')?.value || '';
+    const filtroStatus = document.getElementById('db-filtro-status')?.value || '';
+    const ordenarPor = document.getElementById('db-ordenar-por')?.value || 'nome';
+    
+    dashboardFiltros = {
+        sprintId: filtroSprint,
+        status: filtroStatus,
+        ordenarPor: ordenarPor
+    };
+    
+    // Filtra sprints ativas
+    let sprintsFiltradas = estado.filter(s => !s.excluida);
+    
+    // Aplica filtro de sprint
+    if (filtroSprint) {
+        sprintsFiltradas = sprintsFiltradas.filter(s => s.id === filtroSprint);
+    }
+    
+    // Ordena sprints
+    sprintsFiltradas = ordenarSprints(sprintsFiltradas, ordenarPor);
+    
+    // Renderiza com filtros aplicados
+    renderizarDetalhesSprints(sprintsFiltradas, filtroStatus);
+    renderizarDetalhesTarefas(sprintsFiltradas, filtroStatus);
+    renderizarDetalhesCenarios(sprintsFiltradas, filtroStatus);
+    
+    // Atualiza gráficos
+    renderizarGraficosDetalhes(sprintsFiltradas);
+    
+    // Atualiza contador
+    atualizarContadorFiltros(sprintsFiltradas, filtroStatus);
+};
+
+/**
+ * Limpa todos os filtros do dashboard
+ */
+const limparFiltrosDashboard = () => {
+    const filtroSprint = document.getElementById('db-filtro-sprint');
+    const filtroStatus = document.getElementById('db-filtro-status');
+    const ordenarPor = document.getElementById('db-ordenar-por');
+    
+    if (filtroSprint) filtroSprint.value = '';
+    if (filtroStatus) filtroStatus.value = '';
+    if (ordenarPor) ordenarPor.value = 'nome';
+    
+    dashboardFiltros = {
+        sprintId: '',
+        status: '',
+        ordenarPor: 'nome'
+    };
+    
+    aplicarFiltrosDashboard();
+};
+
+// Expor funções globalmente para uso em onclick/onchange no HTML
+window.aplicarFiltrosDashboard = aplicarFiltrosDashboard;
+window.limparFiltrosDashboard = limparFiltrosDashboard;
+
+/**
+ * Renderiza detalhes expandidos por Sprint
+ */
+const renderizarDetalhesSprints = (sprintsAtivas, filtroStatus = '') => {
+    const container = document.getElementById('db-sprints-list');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    if (sprintsAtivas.length === 0) {
+        container.innerHTML = `
+            <div class="py-8 text-center" style="color: rgba(55, 53, 47, 0.4);">
+                <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                <p class="text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Nenhuma sprint ativa</p>
+                <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">Crie uma nova sprint no App para começar</p>
+            </div>
+        `;
+        return;
+    }
+    
+    sprintsAtivas.forEach(sprint => {
+        let totalTarefas = (sprint.tarefas || []).length;
+        let totalCenarios = 0;
+        let cenAprovados = 0, cenFalhados = 0, cenPendentes = 0, cenEmProgresso = 0;
+        
+        (sprint.tarefas || []).forEach(tarefa => {
+            totalCenarios += (tarefa.cenarios || []).length;
+            (tarefa.cenarios || []).forEach(cenario => {
+                const statusNormalizado = (cenario.status || '').toLowerCase().trim();
+                if (statusNormalizado === 'aprovado' || statusNormalizado === 'aprovad') {
+                    cenAprovados++;
+                } else if (statusNormalizado === 'falhou' || statusNormalizado === 'falh') {
+                    cenFalhados++;
+                } else if (statusNormalizado.includes('progresso') || statusNormalizado.includes('em-progresso')) {
+                    cenEmProgresso++;
+                } else {
+                    cenPendentes++;
+                }
+            });
+        });
+        
+        const taxaAprovacao = totalCenarios > 0 ? Math.round((cenAprovados / totalCenarios) * 100) : 0;
+        const corTaxa = taxaAprovacao >= 85 ? 'rgb(34, 197, 94)' : taxaAprovacao >= 70 ? 'rgb(251, 191, 36)' : 'rgb(235, 87, 87)';
+        
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-lg border p-4 transition-all';
+        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
+        card.onmouseout = function() { this.style.boxShadow = 'none'; };
+        
+        card.innerHTML = `
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex-1 min-w-0">
+                    <h4 class="text-base font-semibold mb-2 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(sprint.nome)}</h4>
+                    <div class="flex items-center gap-4 text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">
+                        <span class="flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                            ${totalTarefas} Tarefa${totalTarefas !== 1 ? 's' : ''}
+                        </span>
+                        <span class="flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            ${totalCenarios} Cenário${totalCenarios !== 1 ? 's' : ''}
+                        </span>
+                    </div>
+                </div>
+                <div class="px-3 py-1 rounded text-xs font-semibold ml-3 flex-shrink-0" style="background: ${corTaxa === 'rgb(34, 197, 94)' ? 'rgba(34, 197, 94, 0.1)' : corTaxa === 'rgb(251, 191, 36)' ? 'rgba(251, 191, 36, 0.1)' : 'rgba(235, 87, 87, 0.1)'}; color: ${corTaxa};">
+                    ${taxaAprovacao}%
+                </div>
+            </div>
+            <div class="flex items-center gap-4 mb-3 text-xs flex-wrap">
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgb(34, 197, 94);"></div>
+                    <span style="color: rgba(55, 53, 47, 0.65);">Aprovados: <strong style="color: rgb(55, 53, 47);">${cenAprovados}</strong></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgb(59, 130, 246);"></div>
+                    <span style="color: rgba(55, 53, 47, 0.65);">Em Progresso: <strong style="color: rgb(55, 53, 47);">${cenEmProgresso}</strong></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgb(235, 87, 87);"></div>
+                    <span style="color: rgba(55, 53, 47, 0.65);">Falhas: <strong style="color: rgb(55, 53, 47);">${cenFalhados}</strong></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgba(55, 53, 47, 0.4);"></div>
+                    <span style="color: rgba(55, 53, 47, 0.65);">Pendentes: <strong style="color: rgb(55, 53, 47);">${cenPendentes}</strong></span>
+                </div>
+            </div>
+            ${totalCenarios > 0 ? `
+            <div class="pt-3 border-t flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="w-full h-2 rounded-full overflow-hidden mr-3" style="background: rgba(55, 53, 47, 0.06);">
+                    <div class="h-full rounded-full transition-all flex">
+                        ${cenAprovados > 0 ? `<div style="background: rgb(34, 197, 94); width: ${(cenAprovados / totalCenarios) * 100}%;"></div>` : ''}
+                        ${cenEmProgresso > 0 ? `<div style="background: rgb(59, 130, 246); width: ${(cenEmProgresso / totalCenarios) * 100}%;"></div>` : ''}
+                        ${cenFalhados > 0 ? `<div style="background: rgb(235, 87, 87); width: ${(cenFalhados / totalCenarios) * 100}%;"></div>` : ''}
+                        ${cenPendentes > 0 ? `<div style="background: rgba(55, 53, 47, 0.4); width: ${(cenPendentes / totalCenarios) * 100}%;"></div>` : ''}
+                    </div>
+                </div>
+                <button class="px-3 py-1.5 rounded text-xs text-white flex items-center gap-1.5 transition-colors flex-shrink-0" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'" data-export-azure-sprint-id="${sprint.id}" title="Exportar todos os cenários para Azure DevOps">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    Exportar
+                </button>
+            </div>
+            ` : ''}
+        `;
+        
+        const btnAzureSprint = card.querySelector('[data-export-azure-sprint-id]');
+        if (btnAzureSprint) {
+            btnAzureSprint.addEventListener('click', (e) => {
+                e.stopPropagation();
+                exportarTodosCenariosSprint(sprint.id);
+            });
+        }
+        
+        container.appendChild(card);
+    });
+};
+
+/**
+ * Renderiza detalhes expandidos por Tarefa
+ */
+const renderizarDetalhesTarefas = (sprintsAtivas, filtroStatus = '') => {
+    const container = document.getElementById('db-tarefas-list');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    // Coleta todas as tarefas de todas as sprints (com filtro de status se aplicável)
+    const todasTarefas = [];
+    sprintsAtivas.forEach(sprint => {
+        (sprint.tarefas || []).forEach(tarefa => {
+            // Se há filtro de status, verifica se a tarefa tem cenários com esse status
+            if (filtroStatus) {
+                const temCenariosComStatus = (tarefa.cenarios || []).some(cenario => {
+                    const status = (cenario.status || '').toLowerCase().trim();
+                    if (filtroStatus === 'aprovado') return status === 'aprovado' || status === 'aprovad';
+                    if (filtroStatus === 'em-progresso') return status.includes('progresso') || status.includes('em-progresso');
+                    if (filtroStatus === 'falhou') return status === 'falhou' || status === 'falh';
+                    if (filtroStatus === 'pendente') return !(status === 'aprovado' || status === 'aprovad' || status === 'falhou' || status === 'falh' || status.includes('progresso'));
+                    return true;
+                });
+                if (!temCenariosComStatus) return; // Pula tarefas sem cenários com o status filtrado
+            }
+            todasTarefas.push({ ...tarefa, sprintNome: sprint.nome, sprintId: sprint.id });
+        });
+    });
+    
+    if (todasTarefas.length === 0) {
+        container.innerHTML = `
+            <div class="py-8 text-center" style="color: rgba(55, 53, 47, 0.4);">
+                <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                </svg>
+                <p class="text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Nenhuma tarefa encontrada</p>
+                <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">Crie tarefas nas sprints para começar</p>
+            </div>
+        `;
+        return;
+    }
+    
+    todasTarefas.forEach(tarefa => {
+        const totalCenarios = (tarefa.cenarios || []).length;
+        let cenAprovados = 0, cenFalhados = 0, cenPendentes = 0, cenEmProgresso = 0;
+        
+        (tarefa.cenarios || []).forEach(cenario => {
+            const statusNormalizado = (cenario.status || '').toLowerCase().trim();
+            if (statusNormalizado === 'aprovado' || statusNormalizado === 'aprovad') {
+                cenAprovados++;
+            } else if (statusNormalizado === 'falhou' || statusNormalizado === 'falh') {
+                cenFalhados++;
+            } else if (statusNormalizado.includes('progresso') || statusNormalizado.includes('em-progresso')) {
+                cenEmProgresso++;
+            } else {
+                cenPendentes++;
+            }
+        });
+        
+        const taxaAprovacao = totalCenarios > 0 ? Math.round((cenAprovados / totalCenarios) * 100) : 0;
+        const statusTarefa = determinarStatusTarefa(tarefa);
+        const corStatus = statusTarefa === 'aprovado' ? 'rgb(34, 197, 94)' : statusTarefa === 'falhou' ? 'rgb(235, 87, 87)' : 'rgb(234, 179, 8)';
+        
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-lg border p-4 transition-all';
+        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
+        card.onmouseout = function() { this.style.boxShadow = 'none'; };
+        
+        card.innerHTML = `
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-1">
+                        <h5 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${escapeHtml(tarefa.titulo || tarefa.nome || 'Tarefa sem título')}</h5>
+                        <span class="px-2 py-0.5 rounded text-xs font-medium flex-shrink-0" style="background: ${corStatus === 'rgb(34, 197, 94)' ? 'rgba(34, 197, 94, 0.1)' : corStatus === 'rgb(235, 87, 87)' ? 'rgba(235, 87, 87, 0.1)' : 'rgba(234, 179, 8, 0.1)'}; color: ${corStatus};">
+                            ${statusTarefa === 'aprovado' ? 'Aprovado' : statusTarefa === 'falhou' ? 'Falhou' : 'Pendente'}
+                        </span>
+                    </div>
+                    <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">
+                        <span class="font-medium">Sprint:</span> ${escapeHtml(tarefa.sprintNome || 'N/A')}
+                    </p>
+                    <div class="flex items-center gap-3 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                        <span class="flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            ${totalCenarios} Cenário${totalCenarios !== 1 ? 's' : ''}
+                        </span>
+                        ${totalCenarios > 0 ? `
+                        <span class="px-2 py-0.5 rounded text-xs font-medium" style="background: ${taxaAprovacao >= 85 ? 'rgba(34, 197, 94, 0.1)' : taxaAprovacao >= 70 ? 'rgba(251, 191, 36, 0.1)' : 'rgba(235, 87, 87, 0.1)'}; color: ${taxaAprovacao >= 85 ? 'rgb(34, 197, 94)' : taxaAprovacao >= 70 ? 'rgb(251, 191, 36)' : 'rgb(235, 87, 87)'};">
+                            ${taxaAprovacao}% Aprovado
+                        </span>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+            ${totalCenarios > 0 ? `
+            <div class="flex items-center gap-3 mb-3 text-xs flex-wrap">
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2 h-2 rounded-full" style="background: rgb(34, 197, 94);"></div>
+                    <span style="color: rgba(55, 53, 47, 0.65);">Aprovados: <strong style="color: rgb(55, 53, 47);">${cenAprovados}</strong></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2 h-2 rounded-full" style="background: rgb(59, 130, 246);"></div>
+                    <span style="color: rgba(55, 53, 47, 0.65);">Em Progresso: <strong style="color: rgb(55, 53, 47);">${cenEmProgresso}</strong></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2 h-2 rounded-full" style="background: rgb(235, 87, 87);"></div>
+                    <span style="color: rgba(55, 53, 47, 0.65);">Falhas: <strong style="color: rgb(55, 53, 47);">${cenFalhados}</strong></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2 h-2 rounded-full" style="background: rgba(55, 53, 47, 0.4);"></div>
+                    <span style="color: rgba(55, 53, 47, 0.65);">Pendentes: <strong style="color: rgb(55, 53, 47);">${cenPendentes}</strong></span>
+                </div>
+            </div>
+            ` : `
+            <div class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Nenhum cenário nesta tarefa</div>
+            `}
+        `;
+        
+        container.appendChild(card);
+    });
+};
+
+/**
+ * Renderiza detalhes expandidos por Cenário
+ */
+const renderizarDetalhesCenarios = (sprintsAtivas, filtroStatus = '') => {
+    const container = document.getElementById('db-cenarios-list');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    // Coleta todos os cenários de todas as sprints e tarefas (com filtro de status se aplicável)
+    const todosCenarios = [];
+    sprintsAtivas.forEach(sprint => {
+        (sprint.tarefas || []).forEach(tarefa => {
+            (tarefa.cenarios || []).forEach(cenario => {
+                // Aplica filtro de status se especificado
+                if (filtroStatus) {
+                    const status = (cenario.status || '').toLowerCase().trim();
+                    if (filtroStatus === 'aprovado' && !(status === 'aprovado' || status === 'aprovad')) return;
+                    if (filtroStatus === 'em-progresso' && !(status.includes('progresso') || status.includes('em-progresso'))) return;
+                    if (filtroStatus === 'falhou' && !(status === 'falhou' || status === 'falh')) return;
+                    if (filtroStatus === 'pendente' && (status === 'aprovado' || status === 'aprovad' || status === 'falhou' || status === 'falh' || status.includes('progresso'))) return;
+                }
+                
+                todosCenarios.push({
+                    ...cenario,
+                    sprintNome: sprint.nome,
+                    sprintId: sprint.id,
+                    tarefaNome: tarefa.titulo || tarefa.nome,
+                    tarefaId: tarefa.id
+                });
+            });
+        });
+    });
+    
+    if (todosCenarios.length === 0) {
+        container.innerHTML = `
+            <div class="py-8 text-center" style="color: rgba(55, 53, 47, 0.4);">
+                <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <p class="text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Nenhum cenário encontrado</p>
+                <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">Crie cenários nas tarefas para começar</p>
+            </div>
+        `;
+        return;
+    }
+    
+    // Agrupa cenários por status para melhor organização
+    const cenariosPorStatus = {
+        aprovados: todosCenarios.filter(c => {
+            const status = (c.status || '').toLowerCase().trim();
+            return status === 'aprovado' || status === 'aprovad';
+        }),
+        emProgresso: todosCenarios.filter(c => {
+            const status = (c.status || '').toLowerCase().trim();
+            return status.includes('progresso') || status.includes('em-progresso');
+        }),
+        falhados: todosCenarios.filter(c => {
+            const status = (c.status || '').toLowerCase().trim();
+            return status === 'falhou' || status === 'falh';
+        }),
+        pendentes: todosCenarios.filter(c => {
+            const status = (c.status || '').toLowerCase().trim();
+            return !(status === 'aprovado' || status === 'aprovad' || status === 'falhou' || status === 'falh' || status.includes('progresso'));
+        })
+    };
+    
+    // Renderiza por status
+    const statusGroups = [
+        { key: 'aprovados', label: 'Aprovados', cor: 'rgb(34, 197, 94)', bg: 'rgba(34, 197, 94, 0.1)' },
+        { key: 'emProgresso', label: 'Em Progresso', cor: 'rgb(59, 130, 246)', bg: 'rgba(59, 130, 246, 0.1)' },
+        { key: 'falhados', label: 'Falhados', cor: 'rgb(235, 87, 87)', bg: 'rgba(235, 87, 87, 0.1)' },
+        { key: 'pendentes', label: 'Pendentes', cor: 'rgba(55, 53, 47, 0.4)', bg: 'rgba(55, 53, 47, 0.06)' }
+    ];
+    
+    statusGroups.forEach(group => {
+        const cenarios = cenariosPorStatus[group.key];
+        if (cenarios.length === 0) return;
+        
+        const groupHeader = document.createElement('div');
+        groupHeader.className = 'mb-3 mt-4 first:mt-0';
+        groupHeader.innerHTML = `
+            <div class="flex items-center gap-2">
+                <div class="w-2 h-2 rounded-full" style="background: ${group.cor};"></div>
+                <span class="text-xs font-semibold" style="color: rgb(55, 53, 47);">${group.label} (${cenarios.length})</span>
+            </div>
+        `;
+        container.appendChild(groupHeader);
+        
+        cenarios.forEach(cenario => {
+            const evidencias = normalizarEvidencias(cenario.evidencias || cenario.evidencia);
+            const evidenciasCount = evidencias ? evidencias.length : 0;
+            
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-lg border p-3 mb-2 transition-all';
+            card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+            card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
+            card.onmouseout = function() { this.style.boxShadow = 'none'; };
+            
+            card.innerHTML = `
+                <div class="flex items-start justify-between mb-2">
+                    <div class="flex-1 min-w-0">
+                        <h6 class="text-sm font-medium mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Cenário sem título')}</h6>
+                        <p class="text-xs mb-1" style="color: rgba(55, 53, 47, 0.65);">
+                            <span class="font-medium">Sprint:</span> ${escapeHtml(cenario.sprintNome || 'N/A')} 
+                            <span class="mx-1">•</span>
+                            <span class="font-medium">Tarefa:</span> ${escapeHtml(cenario.tarefaNome || 'N/A')}
+                        </p>
+                        ${cenario.funcionalidade ? `
+                        <p class="text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                            <span class="font-medium">Funcionalidade:</span> ${escapeHtml(cenario.funcionalidade)}
+                        </p>
+                        ` : ''}
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-xs font-medium ml-2 flex-shrink-0" style="background: ${group.bg}; color: ${group.cor};">
+                        ${group.label}
+                    </span>
+                </div>
+                <div class="flex items-center gap-3 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                    <span class="flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path>
+                        </svg>
+                        ID: ${escapeHtml(cenario.id || 'N/A')}
+                    </span>
+                    ${evidenciasCount > 0 ? `
+                    <span class="flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        ${evidenciasCount} Evidência${evidenciasCount !== 1 ? 's' : ''}
+                    </span>
+                    ` : ''}
+                </div>
+            `;
+            
+            container.appendChild(card);
+        });
+    });
+};
+
+/**
+ * Função para alternar seções do dashboard (colapsar/expandir)
+ */
+const toggleDashboardSection = (section) => {
+    const content = document.getElementById(`db-${section}-details`);
+    const icon = document.querySelector(`.db-section-icon-${section}`);
+    
+    if (!content) return;
+    
+    // Usa a classe 'collapsed' do CSS ao invés de 'hidden'
+    if (content.classList.contains('collapsed')) {
+        content.classList.remove('collapsed');
+        if (icon) icon.style.transform = 'rotate(0deg)';
+    } else {
+        content.classList.add('collapsed');
+        if (icon) icon.style.transform = 'rotate(-90deg)';
+    }
+};
+
+// Expor função globalmente
+window.toggleDashboardSection = toggleDashboardSection;
 
 const renderizarGraficosDashboard = (aprovados, falhados, pendentes, sprints) => {
     if (!window.Chart) return;
@@ -4431,9 +5474,21 @@ function createToolbarButton(command, editorInstance) {
 
 // Inicializa o editor TipTap
 function initializeTipTapEditor(documentId = null, title = 'Novo Documento TipTap', content = null) {
+    debugLog('initializeTipTapEditor chamado com:', { documentId, title, hasContent: !!content });
+    
     if (!window.TipTap || !window.TipTap.Editor || !window.TipTap.StarterKit) {
         console.error('TipTap não está disponível. Aguarde o carregamento.');
-        mostrarModalErro('Editor TipTap não está disponível. Por favor, recarregue a página.', 'Editor indisponível');
+        debugLog('window.TipTap:', window.TipTap);
+        
+        // Tenta aguardar um pouco e tentar novamente
+        setTimeout(() => {
+            if (window.TipTap && window.TipTap.Editor && window.TipTap.StarterKit) {
+                debugLog('TipTap carregado após espera, tentando novamente...');
+                initializeTipTapEditor(documentId, title, content);
+            } else {
+                mostrarModalErro('Editor TipTap não está disponível. Por favor, recarregue a página.', 'Editor indisponível');
+            }
+        }, 1000);
         return;
     }
 
@@ -4475,7 +5530,7 @@ function initializeTipTapEditor(documentId = null, title = 'Novo Documento TipTa
         </blockquote>
         <pre><code>// Exemplo de Bloco de Código
 function saveDocument() {
-    console.log('Documento Salvo!');
+    debugLog('Documento Salvo!');
 }</code></pre>
         <p>Foque no editor para começar a digitar.</p>
     `;
@@ -4555,9 +5610,9 @@ async function salvarTipTapDocumento() {
             }
             mostrarModalSucesso(`Documento "${title}" atualizado com sucesso!`);
             
-            // Fecha o editor após salvar com sucesso
+            // Fecha o editor após salvar com sucesso e volta para a biblioteca
             setTimeout(() => {
-                fecharEditorTipTap();
+                fecharEditorTipTap(true);
             }, 500);
         } else {
             // Cria novo documento
@@ -4586,9 +5641,9 @@ async function salvarTipTapDocumento() {
             }
             mostrarModalSucesso(`Documento "${title}" salvo com sucesso!`);
             
-            // Fecha o editor após salvar com sucesso
+            // Fecha o editor após salvar com sucesso e volta para a biblioteca
             setTimeout(() => {
-                fecharEditorTipTap();
+                fecharEditorTipTap(true);
             }, 500);
         }
     } catch (error) {
@@ -5919,31 +6974,63 @@ function exportarDocumentoAzureWikiComConteudo(title, jsonContent) {
 
 // Abre o editor TipTap (para criar ou editar)
 async function abrirEditorTipTap(documentId = null) {
+    debugLog('abrirEditorTipTap chamado com documentId:', documentId);
+    
     if (!currentUser || !currentUser.uid) {
+        console.warn('Usuário não autenticado');
         mostrarModalAviso('Você precisa estar autenticado para usar o editor.', 'Autenticação necessária');
         return;
     }
 
-    // Esconde outras views
-    const app = document.getElementById('view-app');
-    const dash = document.getElementById('view-dashboard');
-    const editarCenario = document.getElementById('view-editar-cenario');
-    const bibliotecaView = document.getElementById('view-biblioteca-documentos');
-    if (app) app.classList.add('hidden');
-    if (dash) dash.classList.add('hidden');
-    if (editarCenario) editarCenario.classList.add('hidden');
-    if (bibliotecaView) bibliotecaView.classList.add('hidden');
+    try {
+        // Esconde outras views (garante que todas estão escondidas)
+        const app = document.getElementById('view-app');
+        const dash = document.getElementById('view-dashboard');
+        const editarCenario = document.getElementById('view-editar-cenario');
+        const bibliotecaView = document.getElementById('view-biblioteca-documentos');
+        
+        if (app) {
+            app.classList.add('hidden');
+            app.style.display = '';
+        }
+        if (dash) {
+            dash.classList.add('hidden');
+            dash.style.display = '';
+        }
+        if (editarCenario) {
+            editarCenario.classList.add('hidden');
+            editarCenario.style.display = '';
+        }
+        if (bibliotecaView) {
+            debugLog('Escondendo biblioteca de documentos');
+            bibliotecaView.classList.add('hidden');
+            bibliotecaView.style.display = '';
+            bibliotecaView.style.setProperty('display', 'none', 'important');
+        }
 
-    // Mostra view do editor
-    const editorView = document.getElementById('view-editor-documentos');
-    if (!editorView) {
-        console.error('View do editor não encontrada');
-        return;
-    }
-    editorView.classList.remove('hidden');
+        // Mostra view do editor
+        const editorView = document.getElementById('view-editor-documentos');
+        if (!editorView) {
+            console.error('View do editor não encontrada');
+            mostrarModalErro('Erro ao abrir o editor. A view não foi encontrada.');
+            return;
+        }
+        
+        debugLog('Exibindo view do editor');
+        editorView.classList.remove('hidden');
+        editorView.style.display = '';
+        editorView.style.setProperty('display', 'block', 'important');
+        
+        // Garante que a biblioteca está realmente escondida após mostrar o editor
+        if (bibliotecaView) {
+            bibliotecaView.classList.add('hidden');
+            bibliotecaView.style.setProperty('display', 'none', 'important');
+        }
 
-    // Atualiza seletor de pastas
-    atualizarSeletorPastas();
+        // Atualiza seletor de pastas
+        if (typeof atualizarSeletorPastas === 'function') {
+            atualizarSeletorPastas();
+        }
     
     // Carrega documento se editando
     if (documentId) {
@@ -5979,6 +7066,7 @@ async function abrirEditorTipTap(documentId = null) {
             initializeTipTapEditor();
         }
     } else {
+        debugLog('Inicializando novo documento');
         initializeTipTapEditor();
         // Novo documento - usa pasta atual da biblioteca
         const pastaSelect = document.getElementById('document-pasta-select');
@@ -5986,12 +7074,19 @@ async function abrirEditorTipTap(documentId = null) {
             pastaSelect.value = pastaAtualId;
         }
     }
+    } catch (error) {
+        console.error('Erro ao abrir editor TipTap:', error);
+        mostrarModalErro('Erro ao abrir o editor. Tente novamente.');
+    }
 }
 
 // Fecha o editor TipTap
-function fecharEditorTipTap() {
+function fecharEditorTipTap(voltarParaBiblioteca = true) {
     const editorView = document.getElementById('view-editor-documentos');
-    if (editorView) editorView.classList.add('hidden');
+    if (editorView) {
+        editorView.classList.add('hidden');
+        editorView.style.display = '';
+    }
     
     if (tiptapEditor) {
         tiptapEditor.destroy();
@@ -5999,8 +7094,10 @@ function fecharEditorTipTap() {
     }
     tiptapDocumentId = null;
     
-    // Retorna para a biblioteca (não para o dashboard)
-    abrirBibliotecaDocumentos();
+    // Retorna para a biblioteca apenas se solicitado
+    if (voltarParaBiblioteca) {
+        abrirBibliotecaDocumentos();
+    }
 }
 
 const mostrarView = (view) => {
@@ -6066,10 +7163,22 @@ const mostrarView = (view) => {
     app.style.display = ''; // Remove inline style para permitir controle via classe
     dash.classList.add('hidden');
     dash.style.display = ''; // Remove inline style para permitir controle via classe
-    if (editarCenario) editarCenario.classList.add('hidden');
-    if (editorView) editorView.classList.add('hidden');
-    if (bibliotecaView) bibliotecaView.classList.add('hidden');
-    if (viewCenarios) viewCenarios.classList.add('hidden');
+    if (editarCenario) {
+        editarCenario.classList.add('hidden');
+        editarCenario.style.setProperty('display', 'none', 'important');
+    }
+    if (editorView) {
+        editorView.classList.add('hidden');
+        editorView.style.setProperty('display', 'none', 'important');
+    }
+    if (bibliotecaView) {
+        bibliotecaView.classList.add('hidden');
+        bibliotecaView.style.setProperty('display', 'none', 'important');
+    }
+    if (viewCenarios) {
+        viewCenarios.classList.add('hidden');
+        viewCenarios.style.setProperty('display', 'none', 'important');
+    }
     login.classList.add('hidden');
     if (view === 'app') {
         app.classList.remove('hidden');
@@ -6149,7 +7258,13 @@ function subscribeToTipTapDocuments() {
     
     // Callback para processar documentos
     const processDocuments = (docs) => {
-        tiptapDocumentsList = docs;
+        // Filtra documentos por permissões (owner ou compartilhado, ou sem ownerId ainda)
+        tiptapDocumentsList = docs.filter(d => {
+            const ownerId = d.ownerId;
+            const sharedWithIds = d.sharedWithIds || [];
+            // Inclui documentos sem ownerId (durante migração) ou que o usuário tem acesso
+            return !ownerId || ownerId === currentUser.uid || sharedWithIds.includes(currentUser.uid);
+        });
         renderizarBibliotecaDocumentos();
     };
     
@@ -6160,7 +7275,8 @@ function subscribeToTipTapDocuments() {
             err.code === 'permission-denied' || 
             err.code === 'PERMISSION_DENIED' ||
             err.message?.includes('permission_denied') ||
-            err.message?.includes('permission-denied')
+            err.message?.includes('permission-denied') ||
+            err.message?.includes('Missing or insufficient permissions')
         )) {
             // Erro de permissão - não logar, apenas limpar lista
             tiptapDocumentsList = [];
@@ -6202,7 +7318,13 @@ function subscribeToTipTapFolders() {
     
     // Callback para processar pastas
     const processFolders = (folders) => {
-        tiptapFoldersList = folders;
+        // Filtra pastas por permissões (owner ou compartilhado, ou sem ownerId ainda)
+        tiptapFoldersList = folders.filter(f => {
+            const ownerId = f.ownerId;
+            const sharedWithIds = f.sharedWithIds || [];
+            // Inclui pastas sem ownerId (durante migração) ou que o usuário tem acesso
+            return !ownerId || ownerId === currentUser.uid || sharedWithIds.includes(currentUser.uid);
+        });
         // Atualizar seletor de pastas se existir
         atualizarSeletorPastas();
         // Atualizar renderização da biblioteca se estiver aberta
@@ -6219,7 +7341,8 @@ function subscribeToTipTapFolders() {
             err.code === 'permission-denied' || 
             err.code === 'PERMISSION_DENIED' ||
             err.message?.includes('permission_denied') ||
-            err.message?.includes('permission-denied')
+            err.message?.includes('permission-denied') ||
+            err.message?.includes('Missing or insufficient permissions')
         )) {
             // Erro de permissão - não logar, apenas limpar lista
             tiptapFoldersList = [];
@@ -6276,6 +7399,19 @@ function subscribeToBibliotecas() {
     
     // Error callback
     const handleError = (err) => {
+        // Ignora erros de permissão (esperados quando não autenticado ou sem permissão)
+        if (err && (
+            err.code === 'permission-denied' || 
+            err.code === 'PERMISSION_DENIED' ||
+            err.message?.includes('permission_denied') ||
+            err.message?.includes('permission-denied') ||
+            err.message?.includes('Missing or insufficient permissions')
+        )) {
+            // Erro de permissão - não logar, apenas limpar lista
+            bibliotecas = [];
+            return;
+        }
+        // Log apenas erros inesperados
         console.error('Erro no listener de bibliotecas:', err);
     };
     
@@ -6410,16 +7546,46 @@ async function excluirTipTapDocumento(documentId) {
 }
 
 function abrirBibliotecaDocumentos() {
+    // Verifica se o editor está aberto - se estiver, não abre a biblioteca
+    const editorView = document.getElementById('view-editor-documentos');
+    if (editorView && !editorView.classList.contains('hidden')) {
+        debugLog('Editor está aberto, não abrindo biblioteca');
+        return;
+    }
+    
     const app = document.getElementById('view-app');
     const dash = document.getElementById('view-dashboard');
     const editarCenario = document.getElementById('view-editar-cenario');
-    const editorView = document.getElementById('view-editor-documentos');
     const bibliotecaView = document.getElementById('view-biblioteca-documentos');
-    if (app) app.classList.add('hidden');
-    if (dash) dash.classList.add('hidden');
-    if (editarCenario) editarCenario.classList.add('hidden');
-    if (editorView) editorView.classList.add('hidden');
-    if (bibliotecaView) bibliotecaView.classList.remove('hidden');
+    
+    if (!bibliotecaView) {
+        console.error('View biblioteca-documentos não encontrada!');
+        return;
+    }
+    
+    // Esconde todas as outras views primeiro
+    if (app) {
+        app.classList.add('hidden');
+        app.style.display = '';
+    }
+    if (dash) {
+        dash.classList.add('hidden');
+        dash.style.display = '';
+    }
+    if (editarCenario) {
+        editarCenario.classList.add('hidden');
+        editarCenario.style.display = '';
+    }
+    if (editorView) {
+        editorView.classList.add('hidden');
+        editorView.style.display = '';
+        editorView.style.setProperty('display', 'none', 'important');
+    }
+    
+    // Garante que a view da biblioteca está visível
+    bibliotecaView.classList.remove('hidden');
+    bibliotecaView.style.display = '';
+    bibliotecaView.style.setProperty('display', 'block', 'important');
 
     if (!unsubscribeTipTapDocuments) {
         subscribeToTipTapDocuments();
@@ -6654,7 +7820,10 @@ function renderizarBreadcrumb() {
 
 function renderizarBibliotecaDocumentos() {
     const lista = document.getElementById('biblioteca-lista');
-    if (!lista) return;
+    if (!lista) {
+        console.warn('Elemento biblioteca-lista não encontrado!');
+        return;
+    }
     const termo = (document.getElementById('biblioteca-busca')?.value || '').toLowerCase();
     
     // Filtra documentos pela pasta atual
@@ -7155,7 +8324,7 @@ const setupActivityTracker = () => {
         
         // Logout automático após 20 minutos de inatividade
         if (inactivityTime >= INACTIVITY_THRESHOLD) {
-            console.log('Logout automático por inatividade (20 minutos)');
+            debugLog('Logout automático por inatividade (20 minutos)');
             try {
                 // Usa authService se disponível, senão usa implementação legada
                 if (authService && authService.logout) {
@@ -7213,9 +8382,9 @@ onAuthStateChanged(auth, async (user) => {
     // Log apenas quando o usuário realmente muda (evita logs duplicados)
     if (userIdChanged) {
         if (user) {
-            console.log('Usuário autenticado:', user.email);
+            debugLog('Usuário autenticado:', user.email);
         } else {
-            console.log('Usuário desautenticado');
+            debugLog('Usuário desautenticado');
         }
     }
     
@@ -7423,7 +8592,7 @@ const selecionarSprint = (sprintId) => {
 
 const selecionarTarefa = (tarefaId, titulo) => {
     try {
-        console.log('selecionarTarefa chamado:', tarefaId, titulo);
+        debugLog('selecionarTarefa chamado:', tarefaId, titulo);
         tarefaSelecionadaId = tarefaId;
         
         // Atualiza appState se disponível
@@ -7439,7 +8608,7 @@ const selecionarTarefa = (tarefaId, titulo) => {
         
         // Abre o painel
         const painelAberto = abrirPainelCenarios();
-        console.log('Painel aberto:', painelAberto);
+        debugLog('Painel aberto:', painelAberto);
         
         if (!painelAberto) {
             console.error('Falha ao abrir painel de cenários');
@@ -7455,7 +8624,7 @@ const selecionarTarefa = (tarefaId, titulo) => {
 
 
 const abrirModalCenario = (cenarioId = null) => {
-    console.log('abrirModalCenario chamado com cenarioId:', cenarioId);
+    debugLog('abrirModalCenario chamado com cenarioId:', cenarioId);
     try {
         // Redireciona para a nova view
         abrirViewCenario(cenarioId);
@@ -7549,7 +8718,7 @@ const renderizarListaEvidencias = () => {
             `;
         } else {
             return `
-                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between" data-evidencia-index="${index}">
+                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between" style="width: 705.01px;" data-evidencia-index="${index}">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         <svg class="w-8 h-8 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
@@ -7588,7 +8757,7 @@ const atualizarEvidenciasHidden = () => {
 
 // Nova função para abrir a view de edição de cenário
 const abrirViewCenario = (cenarioId = null) => {
-    console.log('abrirViewCenario chamado com cenarioId:', cenarioId);
+    debugLog('abrirViewCenario chamado com cenarioId:', cenarioId);
     // Esconde outras views usando mostrarView para manter consistência
     const app = document.getElementById('view-app');
     const dash = document.getElementById('view-dashboard');
@@ -7615,14 +8784,48 @@ const abrirViewCenario = (cenarioId = null) => {
     }
     const btnExcluir = document.getElementById('btn-excluir-cenario-view');
     
-    // Atualiza breadcrumb
-    const sprint = getSprint(sprintSelecionadaId);
-    const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
-    if (sprint) document.getElementById('breadcrumb-sprint').textContent = sprint.nome;
-    if (tarefa) document.getElementById('breadcrumb-tarefa').textContent = tarefa.titulo;
+    // Valida sprint e tarefa selecionadas
+    if (!sprintSelecionadaId) {
+        console.error('Nenhuma sprint selecionada ao abrir view de cenário');
+        mostrarModalAviso('Nenhuma Sprint selecionada. Selecione uma Sprint primeiro.', 'Atenção');
+        return;
+    }
     
-    // Verifica permissões
+    const sprint = getSprint(sprintSelecionadaId);
+    if (!sprint) {
+        console.error('Sprint não encontrada:', sprintSelecionadaId);
+        mostrarModalAviso('Sprint não encontrada.', 'Erro');
+        return;
+    }
+    
+    // Valida tarefa selecionada (obrigatória para criar/editar cenário)
+    if (!tarefaSelecionadaId) {
+        console.error('Nenhuma tarefa selecionada ao abrir view de cenário');
+        mostrarModalAviso('Nenhuma Tarefa selecionada. Selecione uma Tarefa primeiro.', 'Atenção');
+        return;
+    }
+    
+    const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+    if (!tarefa) {
+        console.error('Tarefa não encontrada:', tarefaSelecionadaId, 'na sprint:', sprintSelecionadaId);
+        mostrarModalAviso('Tarefa não encontrada. Selecione uma Tarefa válida.', 'Erro');
+        // Limpa a tarefa selecionada inválida
+        tarefaSelecionadaId = null;
+        if (appState) {
+            appState.selectTarefa(null);
+        }
+        return;
+    }
+    
+    // Atualiza breadcrumb
+    document.getElementById('breadcrumb-sprint').textContent = sprint.nome;
+    document.getElementById('breadcrumb-tarefa').textContent = tarefa.titulo;
+    
+    // Verifica permissões (da tarefa primeiro, depois da sprint)
+    const apenasVisualizadorTarefa = tarefa ? ehApenasVisualizadorTarefa(tarefa, sprint) : false;
     const apenasVisualizador = sprint ? ehApenasVisualizador(sprint) : false;
+    // Usa a permissão mais restritiva (se for visualizador da tarefa OU da sprint)
+    const apenasVisualizadorFinal = apenasVisualizadorTarefa || apenasVisualizador;
     const podeEditar = sprint ? podeEditarRecurso(sprint) : false;
     
     // Limpa formulário
@@ -7633,12 +8836,12 @@ const abrirViewCenario = (cenarioId = null) => {
     evidenciasTemporarias = [];
     renderizarListaEvidencias();
     
-    // Desabilita campos se for apenas visualizador
+    // Desabilita campos se for apenas visualizador (da tarefa ou da sprint)
     const campos = form.querySelectorAll('input, textarea, select, button[type="submit"]');
     campos.forEach(campo => {
         if (campo.id !== 'btn-voltar-cenarios' && campo.id !== 'btn-excluir-cenario-view') {
-            campo.disabled = apenasVisualizador;
-            if (apenasVisualizador) {
+            campo.disabled = apenasVisualizadorFinal;
+            if (apenasVisualizadorFinal) {
                 campo.classList.add('opacity-50', 'cursor-not-allowed');
             }
         }
@@ -7654,7 +8857,7 @@ const abrirViewCenario = (cenarioId = null) => {
     }
 
     if (cenarioId) {
-        document.getElementById('view-cenario-titulo').textContent = apenasVisualizador ? 'Visualizar Cenário de Teste' : 'Editar Cenário de Teste';
+        document.getElementById('view-cenario-titulo').textContent = apenasVisualizadorFinal ? 'Visualizar Cenário de Teste' : 'Editar Cenário de Teste';
         const cenario = getCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioId);
         if (!cenario) return;
 
@@ -7667,9 +8870,57 @@ const abrirViewCenario = (cenarioId = null) => {
         
         // Normaliza o status para o formato da view (primeira letra maiúscula)
         const statusNormalizado = normalizarStatusParaView(cenario.status || 'Pendente');
-        document.getElementById('cenario-status-view').value = statusNormalizado;
+        const statusSelect = document.getElementById('cenario-status-view');
+        if (statusSelect) {
+            statusSelect.value = statusNormalizado;
+            // Atualiza o badge de status
+            atualizarStatusBadge(statusNormalizado);
+        }
         
         document.getElementById('cenario-observacao-view').value = cenario.observacao || '';
+        
+        // Atualiza sidebar com informações do cenário
+        const sidebarCenarioId = document.getElementById('sidebar-cenario-id');
+        if (sidebarCenarioId) sidebarCenarioId.textContent = cenario.id || '-';
+        
+        // Atualiza datas na sidebar
+        const sidebarCriadoEm = document.getElementById('sidebar-criado-em');
+        const sidebarAtualizadoEm = document.getElementById('sidebar-atualizado-em');
+        
+        if (sidebarCriadoEm) {
+            if (cenario.criadoEm) {
+                const dataCriacao = new Date(cenario.criadoEm);
+                sidebarCriadoEm.textContent = formatarData(dataCriacao);
+            } else {
+                sidebarCriadoEm.textContent = '-';
+            }
+        }
+        
+        if (sidebarAtualizadoEm) {
+            if (cenario.atualizadoEm) {
+                const dataAtualizacao = new Date(cenario.atualizadoEm);
+                sidebarAtualizadoEm.textContent = formatarData(dataAtualizacao);
+            } else if (cenario.criadoEm) {
+                // Se não tem atualizadoEm mas tem criadoEm, usa criadoEm
+                const dataCriacao = new Date(cenario.criadoEm);
+                sidebarAtualizadoEm.textContent = formatarData(dataCriacao);
+            } else {
+                sidebarAtualizadoEm.textContent = '-';
+            }
+        }
+        
+        // Inicializa contadores de caracteres
+        const gherkinTextarea = document.getElementById('cenario-gherkin-view');
+        if (gherkinTextarea) updateCharCountCenario(gherkinTextarea, 'gherkin-count');
+        
+        const passosTextarea = document.getElementById('cenario-passos-view');
+        if (passosTextarea) updateCharCountCenario(passosTextarea, 'passos-count');
+        
+        const resultadoTextarea = document.getElementById('cenario-resultado-view');
+        if (resultadoTextarea) updateCharCountCenario(resultadoTextarea, 'resultado-count');
+        
+        const observacoesTextarea = document.getElementById('cenario-observacao-view');
+        if (observacoesTextarea) updateCharCountCenario(observacoesTextarea, 'observacoes-count');
         
         // Carrega evidências (novo formato ou compatibilidade com formato antigo)
         const evidencias = normalizarEvidencias(cenario.evidencias || cenario.evidencia);
@@ -7684,11 +8935,28 @@ const abrirViewCenario = (cenarioId = null) => {
             btnExcluir.disabled = false;
         }
 
-    } else {
-        document.getElementById('view-cenario-titulo').textContent = 'Criar Novo Cenário de Teste';
-        document.getElementById('cenario-status-view').value = 'Pendente';
+            } else {
+                document.getElementById('view-cenario-titulo').textContent = apenasVisualizadorFinal ? 'Visualizar Cenário de Teste' : 'Criar Novo Cenário de Teste';
+        const statusSelect = document.getElementById('cenario-status-view');
+        if (statusSelect) {
+            statusSelect.value = 'Pendente';
+            atualizarStatusBadge('Pendente');
+        }
         // Define valor padrão para Gherkin ao criar novo cenário
-        document.getElementById('cenario-gherkin-view').value = 'Feature: Nome da funcionalidade\nScenario: Nome do cenário\n  Given um contexto\n  When uma ação\n  Then um resultado esperado';
+        const gherkinTextarea = document.getElementById('cenario-gherkin-view');
+        if (gherkinTextarea) {
+            gherkinTextarea.value = 'Feature: Nome da funcionalidade\nScenario: Nome do cenário\n  Given um contexto\n  When uma ação\n  Then um resultado esperado';
+            updateCharCountCenario(gherkinTextarea, 'gherkin-count');
+        }
+        
+        // Limpa sidebar
+        const sidebarCenarioId = document.getElementById('sidebar-cenario-id');
+        if (sidebarCenarioId) sidebarCenarioId.textContent = '-';
+        
+        const sidebarCriadoEm = document.getElementById('sidebar-criado-em');
+        const sidebarAtualizadoEm = document.getElementById('sidebar-atualizado-em');
+        if (sidebarCriadoEm) sidebarCriadoEm.textContent = '-';
+        if (sidebarAtualizadoEm) sidebarAtualizadoEm.textContent = '-';
     }
 
     // Armazena o estado inicial do formulário após preenchê-lo
@@ -7734,7 +9002,7 @@ const abrirViewCenario = (cenarioId = null) => {
     // Scroll para o topo
     window.scrollTo(0, 0);
     
-    console.log('View de edição de cenário aberta:', view.classList.contains('hidden'), view.style.display);
+    debugLog('View de edição de cenário aberta:', view.classList.contains('hidden'), view.style.display);
 };
 
 // Nova função para fechar a view de edição de cenário
@@ -7762,6 +9030,20 @@ const fecharViewCenario = (skipConfirmation = false) => {
     const listaEvidencias = document.getElementById('lista-evidencias-view');
     if (listaEvidencias) listaEvidencias.innerHTML = '';
     
+    // Garante que a biblioteca está escondida
+    const bibliotecaView = document.getElementById('view-biblioteca-documentos');
+    if (bibliotecaView) {
+        bibliotecaView.classList.add('hidden');
+        bibliotecaView.style.setProperty('display', 'none', 'important');
+    }
+    
+    // Garante que o editor está escondido
+    const editorView = document.getElementById('view-editor-documentos');
+    if (editorView) {
+        editorView.classList.add('hidden');
+        editorView.style.setProperty('display', 'none', 'important');
+    }
+    
     // Retorna para a view-cenarios (de onde veio) ao invés de view-app
     const viewCenarios = document.getElementById('view-cenarios');
     if (viewCenarios && tarefaSelecionadaId) {
@@ -7771,8 +9053,18 @@ const fecharViewCenario = (skipConfirmation = false) => {
         if (!viewCenarios.style.display) {
             viewCenarios.style.display = 'block';
         }
+        // Atualiza a lista de cenários quando volta para a view
+        // Isso garante que cenários recém-criados/duplicados apareçam imediatamente
+        renderizarCenarios();
     } else {
         // Caso contrário, volta para view-app
+        // Garante que a biblioteca está escondida
+        const bibliotecaView = document.getElementById('view-biblioteca-documentos');
+        if (bibliotecaView) {
+            bibliotecaView.classList.add('hidden');
+            bibliotecaView.style.setProperty('display', 'none', 'important');
+        }
+        
         const app = document.getElementById('view-app');
         if (app) {
             app.classList.remove('hidden');
@@ -8965,24 +10257,53 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Event Listeners: Modal de Notificação
-    const btnFecharModalNotificacao = document.getElementById('btn-fechar-modal-notificacao');
-    if (btnFecharModalNotificacao) {
-        btnFecharModalNotificacao.addEventListener('click', fecharModalNotificacao);
-    }
-    
-    const btnOkModalNotificacao = document.getElementById('btn-ok-modal-notificacao');
-    if (btnOkModalNotificacao) {
-        btnOkModalNotificacao.addEventListener('click', fecharModalNotificacao);
-    }
-    
-    // Fechar modal ao clicar fora dele (backdrop)
+    // Usa event delegation para garantir que funcione sempre, mesmo se o botão for recriado
     const modalNotificacao = document.getElementById('modal-notificacao');
     if (modalNotificacao) {
+        // Event delegation para todos os botões do modal
         modalNotificacao.addEventListener('click', (e) => {
+            // Botão OK
+            if (e.target.closest('#btn-ok-modal-notificacao')) {
+                e.preventDefault();
+                e.stopPropagation();
+                debugLog('Botão OK do modal clicado (event delegation)');
+                fecharModalNotificacao();
+                return;
+            }
+            
+            // Botão fechar (X)
+            if (e.target.closest('#btn-fechar-modal-notificacao')) {
+                e.preventDefault();
+                e.stopPropagation();
+                debugLog('Botão fechar do modal clicado (event delegation)');
+                fecharModalNotificacao();
+                return;
+            }
+            
+            // Fechar modal ao clicar fora dele (backdrop)
             if (e.target === modalNotificacao) {
                 fecharModalNotificacao();
             }
         });
+        
+        // Também adiciona listeners diretos como fallback (para compatibilidade)
+        const btnFecharModalNotificacao = document.getElementById('btn-fechar-modal-notificacao');
+        if (btnFecharModalNotificacao) {
+            btnFecharModalNotificacao.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                fecharModalNotificacao();
+            });
+        }
+        
+        const btnOkModalNotificacao = document.getElementById('btn-ok-modal-notificacao');
+        if (btnOkModalNotificacao) {
+            btnOkModalNotificacao.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                fecharModalNotificacao();
+            });
+        }
     }
     
     // Fechar modal com tecla ESC
@@ -9165,10 +10486,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.target.closest('#btn-excluir-tarefa')) {
                 e.preventDefault();
                 e.stopPropagation();
-                console.log('Botão excluir tarefa clicado, sprintSelecionadaId:', sprintSelecionadaId, 'tarefaSelecionadaId:', tarefaSelecionadaId);
+                debugLog('Botão excluir tarefa clicado, sprintSelecionadaId:', sprintSelecionadaId, 'tarefaSelecionadaId:', tarefaSelecionadaId);
                 if (sprintSelecionadaId && tarefaSelecionadaId) {
                     // Garante que está excluindo apenas a tarefa, não a sprint
-                    console.log('Chamando excluirTarefa com:', sprintSelecionadaId, tarefaSelecionadaId);
+                    debugLog('Chamando excluirTarefa com:', sprintSelecionadaId, tarefaSelecionadaId);
                     excluirTarefa(sprintSelecionadaId, tarefaSelecionadaId);
                 } else {
                     console.warn('Nenhuma sprint ou tarefa selecionada para excluir');
@@ -9184,10 +10505,10 @@ document.addEventListener('DOMContentLoaded', () => {
         btnExcluirTarefa.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            console.log('Botão excluir tarefa clicado (listener direto), sprintSelecionadaId:', sprintSelecionadaId, 'tarefaSelecionadaId:', tarefaSelecionadaId);
+            debugLog('Botão excluir tarefa clicado (listener direto), sprintSelecionadaId:', sprintSelecionadaId, 'tarefaSelecionadaId:', tarefaSelecionadaId);
             if (sprintSelecionadaId && tarefaSelecionadaId) {
                 // Garante que está excluindo apenas a tarefa, não a sprint
-                console.log('Chamando excluirTarefa com:', sprintSelecionadaId, tarefaSelecionadaId);
+                debugLog('Chamando excluirTarefa com:', sprintSelecionadaId, tarefaSelecionadaId);
                 excluirTarefa(sprintSelecionadaId, tarefaSelecionadaId);
             } else {
                 console.warn('Nenhuma sprint ou tarefa selecionada para excluir');
@@ -9314,33 +10635,114 @@ document.addEventListener('DOMContentLoaded', () => {
         btnCancelarCenarioView.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            console.log('Botão cancelar cenário view clicado');
+            debugLog('Botão cancelar cenário view clicado');
             fecharViewCenario(); // Pede confirmação se houver mudanças
         });
     } else {
         console.warn('Botão btn-cancelar-cenario-view não encontrado no DOM');
     }
     
-    // Também usa event delegation na view-editar-cenario para garantir que funcione
+    // Event delegation na view-editar-cenario para botões da sidebar e cancelar
     // Reutiliza viewEditarCenario já declarado acima no DOMContentLoaded
     if (viewEditarCenario) {
         viewEditarCenario.addEventListener('click', (e) => {
+            // Botão cancelar
             if (e.target.closest('#btn-cancelar-cenario-view')) {
                 e.preventDefault();
                 e.stopPropagation();
-                console.log('Botão cancelar cenário view clicado (event delegation)');
+                debugLog('Botão cancelar cenário view clicado (event delegation)');
                 fecharViewCenario(); // Pede confirmação se houver mudanças
+                return;
+            }
+            
+            // Botões de Ações Rápidas na sidebar - usando event delegation com IDs
+            const btnDuplicar = e.target.closest('#btn-duplicar-cenario-sidebar');
+            const btnExportarPDF = e.target.closest('#btn-exportar-pdf-sidebar');
+            const btnExportarCSV = e.target.closest('#btn-exportar-csv-sidebar');
+            const btnVerHistorico = e.target.closest('#btn-ver-historico-sidebar');
+            
+            if (btnDuplicar) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Botão duplicar cenário clicado (event delegation)');
+                if (window.duplicarCenario) {
+                    window.duplicarCenario();
+                } else {
+                    console.error('window.duplicarCenario não está definido');
+                }
+                return;
+            }
+            
+            if (btnExportarPDF) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Botão exportar PDF clicado (event delegation)');
+                if (window.exportarCenarioPDF) {
+                    window.exportarCenarioPDF();
+                } else {
+                    console.error('window.exportarCenarioPDF não está definido');
+                }
+                return;
+            }
+            
+            if (btnExportarCSV) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Botão exportar CSV clicado (event delegation)');
+                if (window.exportarCenarioCSV) {
+                    window.exportarCenarioCSV();
+                } else {
+                    console.error('window.exportarCenarioCSV não está definido');
+                }
+                return;
+            }
+            
+            if (btnVerHistorico) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Botão ver histórico clicado (event delegation)');
+                if (window.verHistoricoCenario) {
+                    window.verHistoricoCenario();
+                } else {
+                    console.error('window.verHistoricoCenario não está definido');
+                }
+                return;
             }
         });
     }
     
     // 14. Evento: Excluir Cenário (View)
-    document.getElementById('btn-excluir-cenario-view').addEventListener('click', (e) => {
-        const cenarioId = e.currentTarget.dataset.cenarioId;
-        if (cenarioId && confirm('Tem certeza que deseja excluir este cenário?')) {
-            excluirCenario(cenarioId);
-            // Excluiu, fecha sem pedir confirmação de mudanças
-            fecharViewCenario(true);
+    const btnExcluirCenarioView = document.getElementById('btn-excluir-cenario-view');
+    if (btnExcluirCenarioView) {
+        btnExcluirCenarioView.addEventListener('click', (e) => {
+            const cenarioId = e.currentTarget.dataset.cenarioId;
+            if (cenarioId && confirm('Tem certeza que deseja excluir este cenário?')) {
+                excluirCenario(cenarioId);
+                // Excluiu, fecha sem pedir confirmação de mudanças
+                fecharViewCenario(true);
+            }
+        });
+    }
+    
+    // 14.1. Evento: Atualizar badge de status quando status mudar
+    const cenarioStatusView = document.getElementById('cenario-status-view');
+    if (cenarioStatusView) {
+        cenarioStatusView.addEventListener('change', (e) => {
+            atualizarStatusBadge(e.target.value);
+        });
+    }
+    
+    // 14.2. Evento: Atalho Ctrl+S para salvar
+    document.addEventListener('keydown', (e) => {
+        const viewEditarCenario = document.getElementById('view-editar-cenario');
+        if (viewEditarCenario && !viewEditarCenario.classList.contains('hidden')) {
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                const btnSalvar = document.getElementById('btn-salvar-cenario-view');
+                if (btnSalvar && !btnSalvar.disabled) {
+                    btnSalvar.click();
+                }
+            }
         }
     });
     
@@ -9459,17 +10861,46 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        if (sprintSelecionadaId && tarefaSelecionadaId) {
-            try {
-                await salvarCenario(sprintSelecionadaId, tarefaSelecionadaId, dadosCenario);
-                // Salva com sucesso, fecha sem pedir confirmação
-                fecharViewCenario(true);
-            } catch (e) {
-                console.error('Erro ao salvar:', e);
-                mostrarModalErro('Erro ao salvar o cenário. Verifique a console para mais detalhes.');
+        // Valida sprint e tarefa selecionadas antes de salvar
+        if (!sprintSelecionadaId) {
+            console.error('Tentativa de salvar cenário sem sprint selecionada');
+            mostrarModalAviso('Nenhuma Sprint selecionada. Selecione uma Sprint primeiro.', 'Atenção');
+            return;
+        }
+        
+        if (!tarefaSelecionadaId) {
+            console.error('Tentativa de salvar cenário sem tarefa selecionada');
+            mostrarModalAviso('Nenhuma Tarefa selecionada. Selecione uma Tarefa primeiro.', 'Atenção');
+            return;
+        }
+        
+        // Valida se a tarefa ainda existe
+        const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+        if (!tarefa) {
+            console.error('Tarefa não encontrada ao salvar cenário:', tarefaSelecionadaId, 'na sprint:', sprintSelecionadaId);
+            mostrarModalErro('Tarefa não encontrada. A tarefa pode ter sido removida. Por favor, selecione uma tarefa válida.');
+            // Limpa a tarefa selecionada inválida
+            tarefaSelecionadaId = null;
+            if (appState) {
+                appState.selectTarefa(null);
             }
-        } else {
-            mostrarModalAviso('Nenhuma Sprint ou Tarefa selecionada.', 'Atenção');
+            return;
+        }
+        
+        console.log('Salvando cenário na sprint:', sprintSelecionadaId, 'tarefa:', tarefaSelecionadaId, 'tarefa título:', tarefa.titulo);
+        
+        try {
+            await salvarCenario(sprintSelecionadaId, tarefaSelecionadaId, dadosCenario);
+            // Salva com sucesso, fecha sem pedir confirmação
+            fecharViewCenario(true);
+            // Atualiza a lista de cenários imediatamente para mostrar o novo cenário
+            // O onSnapshot também atualizará, mas isso garante atualização imediata
+            if (tarefaSelecionadaId) {
+                renderizarCenarios();
+            }
+        } catch (e) {
+            console.error('Erro ao salvar:', e);
+            mostrarModalErro('Erro ao salvar o cenário. Verifique a console para mais detalhes.');
         }
     });
 
@@ -9571,10 +11002,18 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         
-        // Verifica permissões
+        // Verifica se é apenas visualizador da tarefa (bloqueia edição)
+        const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
+        if (apenasVisualizadorTarefa) {
+            mostrarModalAviso('Você não tem permissão para editar esta Tarefa. Você é apenas visualizador.', 'Permissão negada');
+            return;
+        }
+        
+        // Verifica permissões: owner da sprint OU owner da tarefa OU editor da sprint OU editor da tarefa
         const podeEditar = ehOwnerRecurso(sprint) || 
                           (tarefa.ownerId === currentUser?.uid) || 
-                          podeEditarRecurso(sprint);
+                          podeEditarRecurso(sprint) ||
+                          (tarefa.sharedWith && tarefa.sharedWith[currentUser?.uid] === 'editor');
         if (!podeEditar) {
             mostrarModalAviso('Você não tem permissão para editar esta Tarefa.', 'Permissão negada');
             return;
@@ -10011,7 +11450,33 @@ document.addEventListener('DOMContentLoaded', () => {
     // Biblioteca: novo documento
     const btnNovoDoc = document.getElementById('biblioteca-btn-novo-documento');
     if (btnNovoDoc) {
-        btnNovoDoc.addEventListener('click', () => abrirEditorTipTap(null));
+        btnNovoDoc.addEventListener('click', async () => {
+            try {
+                await abrirEditorTipTap(null);
+            } catch (error) {
+                console.error('Erro ao abrir editor:', error);
+                mostrarModalErro('Erro ao abrir o editor. Tente novamente.');
+            }
+        });
+    } else {
+        console.warn('Botão biblioteca-btn-novo-documento não encontrado no DOMContentLoaded');
+    }
+    
+    // Event delegation como fallback para o botão novo documento
+    const bibliotecaView = document.getElementById('view-biblioteca-documentos');
+    if (bibliotecaView) {
+        bibliotecaView.addEventListener('click', async (e) => {
+            if (e.target.closest('#biblioteca-btn-novo-documento')) {
+                e.preventDefault();
+                e.stopPropagation();
+                try {
+                    await abrirEditorTipTap(null);
+                } catch (error) {
+                    console.error('Erro ao abrir editor:', error);
+                    mostrarModalErro('Erro ao abrir o editor. Tente novamente.');
+                }
+            }
+        });
     }
     // Biblioteca: busca
     const busca = document.getElementById('biblioteca-busca');
@@ -10865,7 +12330,7 @@ const salvarDocumento = async () => {
     
     // Se ainda está usando o modal antigo (deprecated - não deve acontecer mais)
     mostrarModalInfo('Por favor, use a nova tela de edição de documentos.', 'Informação');
-    console.warn('Tentativa de usar modal deprecated de documentos');
+    debugLog('Tentativa de usar modal deprecated de documentos');
     return;
 };
 
@@ -11556,6 +13021,746 @@ const removerDocumentoDaBiblioteca = async (documentoId, bibliotecaId) => {
         mostrarModalErro('Não foi possível remover o documento.');
     }
 };
+
+// =================================================================
+// 4.5. FUNÇÕES PARA LAYOUT MELHORADO DE EDITAR CENÁRIO
+// =================================================================
+
+// Função para toggle de seções colapsáveis
+const toggleSectionCenario = (header) => {
+    const content = header.nextElementSibling;
+    const icon = header.querySelector('.section-icon');
+    
+    if (!content) return;
+    
+    if (content.classList.contains('collapsed')) {
+        content.classList.remove('collapsed');
+        if (icon) icon.style.transform = 'rotate(0deg)';
+    } else {
+        content.classList.add('collapsed');
+        if (icon) icon.style.transform = 'rotate(-90deg)';
+    }
+};
+
+// Função para atualizar contador de caracteres
+const updateCharCountCenario = (textarea, counterId) => {
+    const counter = document.getElementById(counterId);
+    if (counter && textarea) {
+        const count = textarea.value.length;
+        counter.textContent = `${count.toLocaleString('pt-BR')} caracteres`;
+    }
+};
+
+// Função para inserir template Gherkin
+const insertGherkinTemplate = (keyword) => {
+    const gherkinTextarea = document.getElementById('cenario-gherkin-view');
+    if (!gherkinTextarea) return;
+    
+    const templates = {
+        'Given': '  Given ',
+        'When': '  When ',
+        'Then': '  Then '
+    };
+    
+    const template = templates[keyword] || '';
+    const cursorPos = gherkinTextarea.selectionStart;
+    const textBefore = gherkinTextarea.value.substring(0, cursorPos);
+    const textAfter = gherkinTextarea.value.substring(cursorPos);
+    
+    // Insere o template na posição do cursor
+    gherkinTextarea.value = textBefore + template + textAfter;
+    
+    // Reposiciona o cursor após o template inserido
+    const newCursorPos = cursorPos + template.length;
+    gherkinTextarea.setSelectionRange(newCursorPos, newCursorPos);
+    gherkinTextarea.focus();
+    
+    // Atualiza o contador
+    updateCharCountCenario(gherkinTextarea, 'gherkin-count');
+};
+
+// Função para atualizar badge de status
+const atualizarStatusBadge = (status) => {
+    const statusBadge = document.getElementById('status-badge-display');
+    if (!statusBadge) return;
+    
+    // Remove todas as classes de status
+    statusBadge.classList.remove('status-pendente', 'status-em-progresso', 'status-aprovado', 'status-falhou');
+    
+    // Normaliza o status
+    const statusNormalizado = status?.toLowerCase() || 'pendente';
+    let statusClass = 'status-pendente';
+    let statusText = 'Pendente';
+    
+    if (statusNormalizado.includes('progresso') || statusNormalizado.includes('em-progresso')) {
+        statusClass = 'status-em-progresso';
+        statusText = 'Em progresso';
+    } else if (statusNormalizado.includes('aprovado')) {
+        statusClass = 'status-aprovado';
+        statusText = 'Aprovado';
+    } else if (statusNormalizado.includes('falhou')) {
+        statusClass = 'status-falhou';
+        statusText = 'Falhou';
+    } else {
+        statusText = 'Pendente';
+    }
+    
+    // Garante que a classe status-badge está presente
+    if (!statusBadge.classList.contains('status-badge')) {
+        statusBadge.classList.add('status-badge');
+    }
+    statusBadge.classList.add(statusClass);
+    statusBadge.textContent = statusText;
+};
+
+// Função para duplicar cenário
+const duplicarCenario = () => {
+    const cenarioId = document.getElementById('cenario-id-view')?.value;
+    if (!cenarioId || !sprintSelecionadaId || !tarefaSelecionadaId) {
+        mostrarModalAviso('Nenhum cenário selecionado para duplicar.', 'Atenção');
+        return;
+    }
+    
+    const cenario = getCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioId);
+    if (!cenario) {
+        mostrarModalAviso('Cenário não encontrado.', 'Erro');
+        return;
+    }
+    
+    // Cria um novo cenário com os dados do atual (sem ID e sem datas)
+    const { id, criadoEm, atualizadoEm, ...cenarioSemIdEDatas } = cenario;
+    const novoCenario = {
+        ...cenarioSemIdEDatas,
+        id: null, // Será gerado automaticamente
+        titulo: `${cenario.titulo} (Cópia)`,
+        status: 'Pendente'
+        // criadoEm e atualizadoEm serão criados automaticamente ao salvar
+    };
+    
+    // Abre a view para criar novo cenário com os dados preenchidos
+    abrirViewCenario(null);
+    
+    // Preenche os campos com os dados do cenário a ser duplicado
+    setTimeout(() => {
+        document.getElementById('cenario-funcionalidade-view').value = novoCenario.funcionalidade || '';
+        document.getElementById('cenario-titulo-view').value = novoCenario.titulo || '';
+        document.getElementById('cenario-passos-view').value = novoCenario.passos || '';
+        document.getElementById('cenario-resultado-view').value = novoCenario.resultadoEsperado || '';
+        document.getElementById('cenario-gherkin-view').value = novoCenario.gherkin || '';
+        document.getElementById('cenario-observacao-view').value = novoCenario.observacao || '';
+        document.getElementById('cenario-status-view').value = 'Pendente';
+        atualizarStatusBadge('Pendente');
+        
+        // Carrega evidências
+        const evidencias = normalizarEvidencias(novoCenario.evidencias || novoCenario.evidencia);
+        evidenciasTemporarias = [...evidencias];
+        document.getElementById('cenario-evidencia-data-view').value = JSON.stringify(evidenciasTemporarias);
+        renderizarListaEvidencias();
+        
+        // Atualiza contadores
+        updateCharCountCenario(document.getElementById('cenario-gherkin-view'), 'gherkin-count');
+        updateCharCountCenario(document.getElementById('cenario-passos-view'), 'passos-count');
+        updateCharCountCenario(document.getElementById('cenario-resultado-view'), 'resultado-count');
+        updateCharCountCenario(document.getElementById('cenario-observacao-view'), 'observacoes-count');
+        
+        mostrarModalSucesso('Cenário duplicado! Preencha os campos e salve.');
+    }, 100);
+};
+
+// Função auxiliar para formatar data
+const formatarData = (data) => {
+    if (!data) return '-';
+    const date = data instanceof Date ? data : new Date(data);
+    if (isNaN(date.getTime())) return '-';
+    
+    return date.toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+};
+
+// Função para exportar cenário em PDF com layout melhorado
+const exportarCenarioPDF = () => {
+    const cenarioId = document.getElementById('cenario-id-view')?.value;
+    if (!cenarioId || !sprintSelecionadaId || !tarefaSelecionadaId) {
+        mostrarModalAviso('Nenhum cenário selecionado para exportar.', 'Atenção');
+        return;
+    }
+    
+    const sprint = getSprint(sprintSelecionadaId);
+    const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+    const cenario = getCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioId);
+    
+    if (!sprint || !tarefa || !cenario) {
+        mostrarModalAviso('Cenário não encontrado.', 'Erro');
+        return;
+    }
+    
+    // Verifica se jsPDF está disponível
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        mostrarModalErro('Biblioteca jsPDF não carregada. Não é possível exportar PDF.', 'Erro ao exportar');
+        return;
+    }
+    
+    try {
+        // Usa o mesmo layout do PDF do ZIP
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        let yPos = 20;
+        const pageWidth = doc.internal.pageSize.width;
+        const pageHeight = doc.internal.pageSize.height;
+        const margin = 14;
+        const contentWidth = pageWidth - (margin * 2);
+
+        // Cores do tema (em RGB para jsPDF) - mesmo do ZIP
+        const colors = {
+            primary: [79, 70, 229],      // Indigo
+            primaryLight: [99, 102, 241], // Indigo mais claro
+            success: [34, 197, 94],      // Verde
+            danger: [239, 68, 68],       // Vermelho
+            warning: [234, 179, 8],      // Amarelo
+            gray: [107, 114, 128],       // Cinza
+            lightGray: [243, 244, 246],  // Cinza claro
+            dark: [31, 41, 55]           // Escuro
+        };
+
+        // Cabeçalho estilizado alinhado (mesmo do ZIP)
+        doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+        doc.rect(0, 0, pageWidth, 55, 'F');
+
+        // Centraliza o título principal no topo
+        doc.setFontSize(22);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(255, 255, 255);
+        doc.text('Cenário de Teste', pageWidth / 2, 20, { align: 'center' });
+
+        // Sprint centralizado abaixo do título
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'normal');
+        doc.text(`Sprint: ${sprint.nome}`, pageWidth / 2, 33, { align: 'center' });
+
+        // Tarefa centralizada
+        doc.setFontSize(10);
+        doc.setTextColor(255, 255, 255);
+        const tarefaLabel = 'Tarefa: ';
+        const tarefaLabelWidth = doc.getTextWidth(tarefaLabel);
+        const maxTarefaWidth = pageWidth - margin * 2 - tarefaLabelWidth;
+        const tarefaTituloLines = doc.splitTextToSize(tarefa.titulo, maxTarefaWidth);
+
+        // Monta linha única com label + título (primeira linha)
+        let tarefaLines = [];
+        if (tarefaTituloLines.length > 0) {
+            tarefaLines.push(tarefaLabel + tarefaTituloLines[0]);
+            // Demais linhas só com continuação do título
+            for (let i = 1; i < tarefaTituloLines.length && i < 2; i++) {
+                tarefaLines.push(tarefaTituloLines[i]);
+            }
+        } else {
+            tarefaLines.push(tarefaLabel);
+        }
+
+        // Centraliza as linhas de "Tarefa" abaixo do Sprint
+        let tarefaStartY = 43;
+        for (let i = 0; i < tarefaLines.length; i++) {
+            doc.text(tarefaLines[i], pageWidth / 2, tarefaStartY + i * 5, { align: 'center' });
+        }
+        
+        // Restaura cor padrão
+        doc.setTextColor(0, 0, 0);
+        
+        // Linha divisória (ajustada para acomodar tarefa que pode ter 2 linhas)
+        const linhaDivisoriaY = tarefaTituloLines.length > 1 ? 60 : 55;
+        doc.setDrawColor(colors.primaryLight[0], colors.primaryLight[1], colors.primaryLight[2]);
+        doc.setLineWidth(1);
+        doc.line(margin, linhaDivisoriaY, pageWidth - margin, linhaDivisoriaY);
+
+        yPos = linhaDivisoriaY + 8;
+
+        // Informações da exportação
+        doc.setFontSize(9);
+        doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+        doc.text(`Exportado em: ${new Date().toLocaleString('pt-BR')}`, margin, yPos);
+        yPos += 12;
+
+        // Calcula altura estimada do conteúdo
+        doc.setFontSize(9);
+        let estimatedHeight = 25; // Base: título, ID, status
+        
+        if (cenario.funcionalidade) {
+            const funcText = doc.splitTextToSize(cenario.funcionalidade, contentWidth - 16);
+            estimatedHeight += 10 + (funcText.length * 4.5);
+        } else {
+            estimatedHeight += 10;
+        }
+        
+        if (cenario.passos) {
+            const passos = doc.splitTextToSize(cenario.passos, contentWidth - 16);
+            estimatedHeight += 8 + (passos.length * 4.5);
+        }
+        
+        if (cenario.resultadoEsperado) {
+            const resultado = doc.splitTextToSize(cenario.resultadoEsperado, contentWidth - 16);
+            estimatedHeight += 8 + (resultado.length * 4.5);
+        }
+        
+        if (cenario.gherkin) {
+            doc.setFontSize(8); // Gherkin usa fonte menor
+            const gherkinText = doc.splitTextToSize(cenario.gherkin, contentWidth - 20);
+            estimatedHeight += 8 + (gherkinText.length * 4.5) + 3;
+            doc.setFontSize(9); // Restaura fonte
+        }
+        
+        if (cenario.observacao) estimatedHeight += 8;
+        
+        // Calcula altura para links de evidência
+        const evidenciasParaCalc = normalizarEvidencias(cenario.evidencias || cenario.evidencia);
+        const linksEvidenciaParaCalc = evidenciasParaCalc.filter(e => e.tipo === 'link');
+        if (linksEvidenciaParaCalc.length > 0) {
+            estimatedHeight += 8; // Label
+            linksEvidenciaParaCalc.forEach(link => {
+                const linkLines = doc.splitTextToSize(link.dados || link.url || link.link || '#', contentWidth - 16);
+                estimatedHeight += linkLines.length * 4.5 + 2;
+            });
+        }
+
+        const startY = yPos - 10;
+
+        // Linha lateral colorida (sempre visível) - mesmo estilo do ZIP
+        doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+        doc.rect(margin - 2, startY, 4, estimatedHeight, 'F');
+
+        // Borda superior e inferior sutis
+        doc.setDrawColor(colors.lightGray[0], colors.lightGray[1], colors.lightGray[2]);
+        doc.setLineWidth(0.5);
+        doc.line(margin - 2, startY, pageWidth - margin + 2, startY);
+        doc.line(margin - 2, startY + estimatedHeight, pageWidth - margin + 2, startY + estimatedHeight);
+
+        let currentY = yPos;
+
+        // Título do cenário
+        doc.setFontSize(13);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
+        doc.text(cenario.titulo || 'Sem título', margin + 8, currentY);
+        currentY += 7;
+
+        // ID
+        doc.setFontSize(8);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+        doc.text(`ID: ${cenario.id}`, margin + 8, currentY);
+        currentY += 6;
+
+        // Status
+        doc.setFontSize(8);
+        doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+        const status = cenario.status || 'Pendente';
+        doc.text(`Status: ${status}`, margin + 8, currentY);
+        currentY += 6;
+
+        // Funcionalidade
+        doc.setFontSize(9);
+        doc.setTextColor(0, 0, 0);
+        doc.setFont(undefined, 'bold');
+        doc.text('Funcionalidade:', margin + 8, currentY);
+        doc.setFont(undefined, 'normal');
+        currentY += 5;
+        
+        if (cenario.funcionalidade) {
+            const funcText = doc.splitTextToSize(cenario.funcionalidade, contentWidth - 16);
+            doc.setFontSize(9);
+            doc.text(funcText, margin + 12, currentY);
+            currentY += funcText.length * 4.5;
+        } else {
+            doc.setFontSize(9);
+            doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+            doc.text('N/A', margin + 12, currentY);
+            doc.setTextColor(0, 0, 0);
+            currentY += 4.5;
+        }
+
+        // Passos
+        if (cenario.passos) {
+            currentY += 3;
+            doc.setFontSize(9);
+            doc.setFont(undefined, 'bold');
+            doc.text('Passos para Execução:', margin + 8, currentY);
+            doc.setFont(undefined, 'normal');
+            currentY += 5;
+            const passos = doc.splitTextToSize(cenario.passos, contentWidth - 16);
+            doc.setFontSize(9);
+            doc.text(passos, margin + 12, currentY);
+            currentY += passos.length * 4.5;
+        }
+
+        // Resultado Esperado
+        if (cenario.resultadoEsperado) {
+            currentY += 3;
+            doc.setFontSize(9);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(colors.success[0], colors.success[1], colors.success[2]);
+            doc.text('Resultado Esperado:', margin + 8, currentY);
+            doc.setTextColor(0, 0, 0);
+            doc.setFont(undefined, 'normal');
+            currentY += 5;
+            const resultado = doc.splitTextToSize(cenario.resultadoEsperado, contentWidth - 16);
+            doc.setFontSize(9);
+            doc.text(resultado, margin + 12, currentY);
+            currentY += resultado.length * 4.5;
+        }
+
+        // Gherkin (com formatação especial) - mesmo estilo do ZIP
+        if (cenario.gherkin) {
+            currentY += 3;
+            
+            // Calcula altura do Gherkin antes de renderizar
+            doc.setFontSize(8); // Usa fonte do Gherkin para cálculo preciso
+            const gherkinText = doc.splitTextToSize(cenario.gherkin, contentWidth - 20);
+            const gherkinHeight = gherkinText.length * 4.5 + 3;
+            const gherkinTotalHeight = 5 + gherkinHeight + 2; // Label (5) + conteúdo + espaçamento (2)
+            
+            // Verifica se o Gherkin cabe na página atual
+            if (currentY + gherkinTotalHeight > pageHeight - margin) {
+                doc.addPage();
+                currentY = 20; // Reposiciona no topo da nova página
+            }
+            
+            doc.setFontSize(9);
+            doc.setFont(undefined, 'bold');
+            doc.text('Gherkin:', margin + 8, currentY);
+            doc.setFont(undefined, 'normal');
+            currentY += 5;
+            
+            // Fundo para código Gherkin - mesmo estilo do ZIP
+            doc.setFillColor(248, 250, 252);
+            doc.setDrawColor(226, 232, 240);
+            doc.roundedRect(margin + 10, currentY - 3, contentWidth - 20, gherkinHeight, 1, 1, 'FD');
+            
+            doc.setFontSize(8);
+            doc.setTextColor(75, 85, 99);
+            doc.text(gherkinText, margin + 14, currentY);
+            doc.setTextColor(0, 0, 0);
+            currentY += gherkinHeight + 2;
+        }
+
+        // Observação
+        if (cenario.observacao) {
+            currentY += 3;
+            doc.setFontSize(9);
+            doc.setFont(undefined, 'italic');
+            doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+            doc.text(`Observação: ${cenario.observacao}`, margin + 8, currentY);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(0, 0, 0);
+            currentY += 5;
+        }
+
+        // Links de Evidência - mesmo estilo do ZIP
+        const evidencias = normalizarEvidencias(cenario.evidencias || cenario.evidencia);
+        const linksEvidencia = evidencias.filter(e => e.tipo === 'link');
+        if (linksEvidencia.length > 0) {
+            currentY += 3;
+            doc.setFontSize(9);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+            doc.text('Links de Evidência:', margin + 8, currentY);
+            doc.setFont(undefined, 'normal');
+            currentY += 5;
+            
+            linksEvidencia.forEach((link, linkIdx) => {
+                // Nome do link (se houver e for diferente da URL)
+                if (link.nome && link.nome !== (link.dados || link.url || link.link)) {
+                    doc.setFontSize(8);
+                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                    doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 12, currentY);
+                    currentY += 4;
+                }
+                
+                // URL do link
+                doc.setFontSize(8);
+                doc.setTextColor(59, 130, 246); // Azul para links
+                const linkUrl = link.dados || link.url || link.link || '#';
+                const linkLines = doc.splitTextToSize(linkUrl, contentWidth - 16);
+                doc.text(linkLines, margin + 12, currentY);
+                currentY += linkLines.length * 4.5 + 2;
+                doc.setTextColor(0, 0, 0);
+            });
+        }
+
+        // Salva o PDF
+        const fileName = `${sanitizeFileName(cenario.id || 'cenario')}-${sanitizeFileName(cenario.titulo || 'teste')}.pdf`;
+        doc.save(fileName);
+        mostrarModalSucesso('PDF exportado com sucesso!');
+    } catch (error) {
+        console.error('Erro ao exportar PDF:', error);
+        mostrarModalErro('Erro ao exportar PDF. Verifique a console.');
+    }
+};
+
+// Função para exportar cenário em CSV (formato Azure DevOps)
+const exportarCenarioCSV = () => {
+    const cenarioId = document.getElementById('cenario-id-view')?.value;
+    if (!cenarioId || !sprintSelecionadaId || !tarefaSelecionadaId) {
+        mostrarModalAviso('Nenhum cenário selecionado para exportar.', 'Atenção');
+        return;
+    }
+    
+    const sprint = getSprint(sprintSelecionadaId);
+    const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+    const cenario = getCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioId);
+    
+    if (!sprint || !tarefa || !cenario) {
+        mostrarModalAviso('Cenário não encontrado.', 'Erro');
+        return;
+    }
+    
+    try {
+        // Headers do CSV (formato Azure DevOps Test Case Work Items)
+        const headers = ['Work Item Type', 'Title', 'Test Step', 'Step Action', 'Step Expected'];
+        const rows = [];
+        
+        // Título do cenário
+        const title = escapeCsvField(cenario.titulo || 'Sem Título');
+        
+        // Linha do Test Case
+        rows.push([
+            'Test Case',
+            title,
+            '', // Test Step
+            '', // Step Action
+            ''  // Step Expected
+        ]);
+        
+        // Processa os passos do cenário
+        if (cenario.passos) {
+            const passosTexto = cenario.passos.trim();
+            const linhas = passosTexto.split('\n').filter(l => l.trim());
+            
+            linhas.forEach((linha, index) => {
+                // Remove numeração existente se houver
+                const linhaLimpa = linha.replace(/^\d+[\.\)]\s*/, '').trim();
+                const stepNumber = index + 1;
+                
+                // Se a linha contém "|" ou "->", separa ação e resultado esperado
+                let stepAction = linhaLimpa;
+                let stepExpected = '';
+                
+                if (linhaLimpa.includes('|')) {
+                    const partes = linhaLimpa.split('|');
+                    stepAction = partes[0].trim();
+                    stepExpected = partes.slice(1).join('|').trim();
+                } else if (linhaLimpa.includes('->')) {
+                    const partes = linhaLimpa.split('->');
+                    stepAction = partes[0].trim();
+                    stepExpected = partes.slice(1).join('->').trim();
+                }
+                
+                // Se não há resultado esperado na linha, usa o resultado geral do cenário
+                if (!stepExpected && index === linhas.length - 1) {
+                    stepExpected = cenario.resultadoEsperado || cenario.resultado || '';
+                }
+                
+                rows.push([
+                    '', // Work Item Type (vazio nas linhas de passos)
+                    '', // Title (vazio nas linhas de passos)
+                    stepNumber.toString(), // Test Step
+                    escapeCsvField(stepAction),
+                    escapeCsvField(stepExpected)
+                ]);
+            });
+        } else {
+            // Se não há passos, adiciona pelo menos um passo vazio
+            rows.push([
+                '',
+                '',
+                '1',
+                '',
+                escapeCsvField(cenario.resultadoEsperado || cenario.resultado || '')
+            ]);
+        }
+        
+        // Cria CSV
+        const csvContent = [
+            headers.join(','),
+            ...rows.map(row => row.join(','))
+        ].join('\n');
+        
+        // Adiciona BOM UTF-8 para compatibilidade com Excel/Azure DevOps
+        const BOM = '\uFEFF';
+        const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        
+        // Nome do arquivo no formato Azure DevOps
+        const sprintNome = sprint.nome.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '_');
+        const tarefaNome = tarefa.titulo.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '_');
+        const tarefaIdParte = tarefa.id ? tarefa.id.split('-').pop() || '' : '';
+        const cenarioTitulo = (cenario.titulo || 'Teste').replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '_');
+        const filename = `Bug Busters_Stories_${sprintNome}_${tarefaIdParte}_${tarefaNome}_${cenarioTitulo} - Test Case.csv`;
+        
+        // Download
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        
+        mostrarModalSucesso('CSV exportado com sucesso!\n\nO arquivo está no formato Azure DevOps.\n\nImporte o arquivo no Azure DevOps usando a opção "Import Work Items" (CSV).', 'Exportação concluída');
+    } catch (error) {
+        console.error('Erro ao exportar CSV:', error);
+        mostrarModalErro('Erro ao exportar CSV. Verifique a console.');
+    }
+};
+
+// Função auxiliar para obter cores do status
+const getStatusColor = (status) => {
+    if (!status) return { bg: 'rgba(234, 179, 8, 0.2)', text: 'rgb(55, 53, 47)' };
+    const statusLower = status.toLowerCase();
+    if (statusLower.includes('pendente') || statusLower.includes('penden')) {
+        return { bg: 'rgba(234, 179, 8, 0.2)', text: 'rgb(55, 53, 47)' };
+    } else if (statusLower.includes('progresso') || statusLower.includes('progress')) {
+        return { bg: 'rgba(59, 130, 246, 0.2)', text: 'rgb(55, 53, 47)' };
+    } else if (statusLower.includes('aprovado') || statusLower.includes('aprovad')) {
+        return { bg: 'rgba(34, 197, 94, 0.2)', text: 'rgb(55, 53, 47)' };
+    } else if (statusLower.includes('falhou') || statusLower.includes('falh')) {
+        return { bg: 'rgba(239, 68, 68, 0.2)', text: 'rgb(55, 53, 47)' };
+    }
+    return { bg: 'rgba(234, 179, 8, 0.2)', text: 'rgb(55, 53, 47)' };
+};
+
+// Função para ver histórico do cenário
+const verHistoricoCenario = () => {
+    const cenarioId = document.getElementById('cenario-id-view')?.value;
+    if (!cenarioId || !sprintSelecionadaId || !tarefaSelecionadaId) {
+        mostrarModalAviso('Nenhum cenário selecionado.', 'Atenção');
+        return;
+    }
+    
+    const sprint = getSprint(sprintSelecionadaId);
+    const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+    const cenario = getCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioId);
+    
+    if (!sprint || !tarefa || !cenario) {
+        mostrarModalAviso('Cenário não encontrado.', 'Erro');
+        return;
+    }
+    
+    // Monta informações do histórico com melhor formatação
+    const criadoEm = cenario.criadoEm ? formatarData(new Date(cenario.criadoEm)) : '-';
+    const atualizadoEm = cenario.atualizadoEm ? formatarData(new Date(cenario.atualizadoEm)) : (cenario.criadoEm ? formatarData(new Date(cenario.criadoEm)) : '-');
+    const criadoPor = cenario.ownerId ? (currentUser?.uid === cenario.ownerId ? 'Você' : 'Outro usuário') : '-';
+    const statusColor = getStatusColor(cenario.status || 'Pendente');
+    
+    let historicoHTML = `
+        <div class="max-w-2xl mx-auto">
+            <div class="bg-white rounded-lg p-6 space-y-6" style="background: #ffffff;">
+                <!-- Informações Principais -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3 pb-4 border-b" style="border-color: rgba(55, 53, 47, 0.09);">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background: rgba(79, 70, 229, 0.1);">
+                            <svg class="w-5 h-5" style="color: rgb(79, 70, 229);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Cenário sem título')}</h3>
+                            <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">ID: ${escapeHtml(cenario.id || '-')}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Detalhes do Cenário -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">FUNCIONALIDADE</p>
+                                <p class="text-sm font-medium" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.funcionalidade || '-')}</p>
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">STATUS</p>
+                                <span class="inline-block px-2 py-1 rounded text-xs font-medium" style="background: ${statusColor.bg}; color: ${statusColor.text};">
+                                    ${escapeHtml(cenario.status || 'Pendente')}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">SPRINT</p>
+                                <p class="text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(sprint.nome || '-')}</p>
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">TAREFA</p>
+                                <p class="text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(tarefa.titulo || '-')}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Informações de Data -->
+                    <div class="pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                        <div class="space-y-3">
+                            <div class="flex items-start gap-3">
+                                <svg class="w-5 h-5 mt-0.5" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                </svg>
+                                <div class="flex-1">
+                                    <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">CRIADO EM</p>
+                                    <p class="text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(criadoEm)}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <svg class="w-5 h-5 mt-0.5" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <div class="flex-1">
+                                    <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">ÚLTIMA ATUALIZAÇÃO</p>
+                                    <p class="text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(atualizadoEm)}</p>
+                                </div>
+                            </div>
+                            ${cenario.ownerId ? `
+                            <div class="flex items-start gap-3">
+                                <svg class="w-5 h-5 mt-0.5" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                </svg>
+                                <div class="flex-1">
+                                    <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">CRIADO POR</p>
+                                    <p class="text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(criadoPor)}</p>
+                                </div>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    
+                    <!-- Nota sobre histórico detalhado -->
+                    <div class="pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                        <div class="flex items-start gap-2 p-3 rounded" style="background: rgba(59, 130, 246, 0.1);">
+                            <svg class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: rgb(59, 130, 246);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                                Histórico detalhado de alterações será implementado em breve.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    mostrarModalInfo(historicoHTML, 'Histórico do Cenário');
+};
+
+// Expor funções globalmente para uso em onclick no HTML
+window.duplicarCenario = duplicarCenario;
+window.exportarCenarioPDF = exportarCenarioPDF;
+window.exportarCenarioCSV = exportarCenarioCSV;
+window.verHistoricoCenario = verHistoricoCenario;
+window.toggleSectionCenario = toggleSectionCenario;
+window.insertGherkinTemplate = insertGherkinTemplate;
+window.updateCharCountCenario = updateCharCountCenario;
+window.atualizarStatusBadge = atualizarStatusBadge;
 
 // =================================================================
 // 5. EVENT LISTENERS

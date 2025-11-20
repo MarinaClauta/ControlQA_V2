@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exemplo - Tela de Cenários</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
+            background: rgba(242, 241, 238, 0.6);
+            color: rgb(55, 53, 47);
+        }
+
+        /* Transições suaves */
+        button, .cenario-card {
+            transition: all 150ms ease-in-out;
+        }
+
+        /* Animação de fade in */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 300ms ease-out;
+        }
+
+        /* Hover effect para cards */
+        .cenario-card:hover {
+            transform: translateY(-2px);
+            box-shadow: rgba(15, 15, 15, 0.15) 0px 4px 12px !important;
+        }
+
+        /* Badge de status */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .status-pendente {
+            background: rgba(251, 191, 36, 0.1);
+            color: rgb(251, 191, 36);
+        }
+
+        .status-aprovado {
+            background: rgba(34, 197, 94, 0.1);
+            color: rgb(34, 197, 94);
+        }
+
+        .status-falhou {
+            background: rgba(235, 87, 87, 0.1);
+            color: rgb(235, 87, 87);
+        }
+    </style>
+</head>
+<body>
+    <!-- View Cenários -->
+    <section id="view-cenarios" class="min-h-screen pt-16 lg:pt-0 lg:pl-64 fade-in" style="background: rgba(242, 241, 238, 0.6);">
+        <div class="max-w-6xl mx-auto px-6 pb-24 lg:pb-8">
+            <!-- Header Estilo Notion -->
+            <header class="bg-white border-b px-6 py-6 mb-6" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1 min-w-0">
+                        <!-- Breadcrumb -->
+                        <div class="flex items-center gap-2 mb-3">
+                            <button 
+                                onclick="voltarParaApp()"
+                                class="flex items-center gap-1 text-sm transition-colors"
+                                style="color: rgba(55, 53, 47, 0.65);"
+                                onmouseover="this.style.color='rgb(55, 53, 47)'"
+                                onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                                </svg>
+                                Voltar
+                            </button>
+                            <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">•</span>
+                            <span class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Sprint 25 - Melhorias</span>
+                            <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">/</span>
+                            <span class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Implementar Login</span>
+                        </div>
+                        
+                        <!-- Título -->
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
+                                <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h1 class="text-2xl font-semibold mb-1" style="color: rgb(55, 53, 47);">Cenários de Teste</h1>
+                                <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Gerencie os cenários de teste desta tarefa</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 ml-4 flex-shrink-0">
+                        <button 
+                            onclick="alert('Abriria modal de criar cenário')"
+                            class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all flex items-center gap-2"
+                            style="background: rgb(46, 170, 220);"
+                            onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                            onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            Novo Cenário
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Grid de Cenários -->
+            <div id="cenarios-container">
+                <div id="cenarios-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                
+                <!-- Mensagem: Nenhum Cenário Cadastrado -->
+                <div id="mensagem-nenhum-cenario" class="hidden">
+                    <div class="bg-white rounded-lg border p-12 text-center" style="border-color: rgba(55, 53, 47, 0.09);">
+                        <div class="w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center" style="background: rgba(46, 170, 220, 0.1);">
+                            <svg class="w-10 h-10" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhum cenário de teste ainda</h3>
+                        <p class="text-sm mb-6 max-w-md mx-auto" style="color: rgba(55, 53, 47, 0.65);">
+                            Comece criando seu primeiro cenário de teste para esta tarefa.
+                        </p>
+                        <button 
+                            onclick="alert('Abriria modal de criar cenário')"
+                            class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all"
+                            style="background: rgb(46, 170, 220);"
+                            onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                            onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                        >
+                            Criar Primeiro Cenário
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Dados de exemplo (simulando cenários)
+        let cenarios = [
+            {
+                id: '1',
+                titulo: 'Login com email válido',
+                funcionalidade: 'Autenticação',
+                status: 'Aprovado',
+                descricao: 'Verificar se o usuário consegue fazer login com email e senha válidos',
+                evidencias: 2
+            },
+            {
+                id: '2',
+                titulo: 'Login com senha incorreta',
+                funcionalidade: 'Autenticação',
+                status: 'Falhou',
+                descricao: 'Verificar mensagem de erro ao inserir senha incorreta',
+                evidencias: 1
+            },
+            {
+                id: '3',
+                titulo: 'Recuperação de senha',
+                funcionalidade: 'Autenticação',
+                status: 'Pendente',
+                descricao: 'Verificar fluxo de recuperação de senha por email',
+                evidencias: 0
+            },
+            {
+                id: '4',
+                titulo: 'Validação de campos obrigatórios',
+                funcionalidade: 'Formulário',
+                status: 'Aprovado',
+                descricao: 'Verificar se campos obrigatórios são validados corretamente',
+                evidencias: 3
+            },
+            {
+                id: '5',
+                titulo: 'Cadastro de novo usuário',
+                funcionalidade: 'Cadastro',
+                status: 'Pendente',
+                descricao: 'Verificar processo completo de cadastro de usuário',
+                evidencias: 0
+            }
+        ];
+
+        // Função para obter classe de status
+        function getStatusClass(status) {
+            const statusMap = {
+                'Pendente': 'status-pendente',
+                'Aprovado': 'status-aprovado',
+                'Falhou': 'status-falhou'
+            };
+            return statusMap[status] || 'status-pendente';
+        }
+
+        // Função para obter ícone de status
+        function getStatusIcon(status) {
+            if (status === 'Aprovado') {
+                return `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>`;
+            } else if (status === 'Falhou') {
+                return `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>`;
+            } else {
+                return `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>`;
+            }
+        }
+
+        // Função para renderizar cenários
+        function renderizarCenarios() {
+            const grid = document.getElementById('cenarios-grid');
+            const mensagem = document.getElementById('mensagem-nenhum-cenario');
+            
+            if (!grid) return;
+            
+            // Limpa grid
+            grid.innerHTML = '';
+            
+            // Verifica se há cenários
+            if (cenarios.length === 0) {
+                grid.classList.add('hidden');
+                if (mensagem) mensagem.classList.remove('hidden');
+                return;
+            }
+            
+            // Mostra grid e esconde mensagem
+            grid.classList.remove('hidden');
+            if (mensagem) mensagem.classList.add('hidden');
+            
+            // Renderiza cada cenário
+            cenarios.forEach(cenario => {
+                const card = document.createElement('div');
+                card.className = 'cenario-card bg-white rounded-lg border p-5 cursor-pointer fade-in';
+                card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+                card.setAttribute('data-cenario-id', cenario.id);
+                
+                // Hover effects
+                card.onmouseover = function() {
+                    this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px';
+                };
+                card.onmouseout = function() {
+                    this.style.boxShadow = 'none';
+                };
+                
+                // Click para abrir detalhes
+                card.onclick = function() {
+                    alert(`Abriria detalhes do cenário: ${cenario.titulo}`);
+                };
+                
+                const statusClass = getStatusClass(cenario.status);
+                const statusIcon = getStatusIcon(cenario.status);
+                
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-3">
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-base font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo)}</h3>
+                            <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade)}</p>
+                        </div>
+                        <div class="status-badge ${statusClass} flex items-center gap-1 flex-shrink-0 ml-2">
+                            ${statusIcon}
+                            <span>${cenario.status}</span>
+                        </div>
+                    </div>
+                    
+                    <p class="text-sm mb-4 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
+                        ${escapeHtml(cenario.descricao)}
+                    </p>
+                    
+                    <div class="flex items-center justify-between pt-3 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                        <div class="flex items-center gap-1 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <span>${cenario.evidencias} evidência${cenario.evidencias !== 1 ? 's' : ''}</span>
+                        </div>
+                        <button 
+                            onclick="event.stopPropagation(); alert('Abriria edição do cenário')"
+                            class="px-2 py-1 rounded text-xs transition-colors"
+                            style="color: rgba(55, 53, 47, 0.65); background: rgba(55, 53, 47, 0.06);"
+                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                        >
+                            Editar
+                        </button>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        // Função para voltar para App
+        function voltarParaApp() {
+            alert('Voltaria para a tela de App');
+        }
+
+        // Função para escapar HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Botões de controle (para demonstração)
+        function adicionarCenario() {
+            const titulo = prompt('Digite o título do novo cenário:');
+            if (titulo && titulo.trim()) {
+                cenarios.push({
+                    id: String(cenarios.length + 1),
+                    titulo: titulo.trim(),
+                    funcionalidade: 'Nova Funcionalidade',
+                    status: 'Pendente',
+                    descricao: 'Descrição do cenário de teste',
+                    evidencias: 0
+                });
+                renderizarCenarios();
+            }
+        }
+
+        function removerTodosCenarios() {
+            if (confirm('Remover todos os cenários?')) {
+                cenarios = [];
+                renderizarCenarios();
+            }
+        }
+
+        // Inicialização
+        window.addEventListener('load', () => {
+            renderizarCenarios();
+            
+            // Adiciona botões de controle para demonstração
+            const header = document.querySelector('header');
+            if (header) {
+                const controls = document.createElement('div');
+                controls.className = 'fixed bottom-4 right-4 flex gap-2 z-50';
+                controls.innerHTML = `
+                    <button onclick="adicionarCenario()" class="px-3 py-2 rounded text-xs bg-green-500 text-white">+ Cenário</button>
+                    <button onclick="removerTodosCenarios()" class="px-3 py-2 rounded text-xs bg-red-500 text-white">Limpar</button>
+                `;
+                document.body.appendChild(controls);
+            }
+        });
+    </script>
+</body>
+</html>
+

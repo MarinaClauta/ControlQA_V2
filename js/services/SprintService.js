@@ -357,7 +357,9 @@ export class SprintService {
                 id: cenarioId, // Preserva o ID original
                 ownerId: cenarioExistente.ownerId || currentUserId || null,
                 sharedWith: cenarioExistente.sharedWith || {},
-                sharedWithIds: cenarioExistente.sharedWithIds || []
+                sharedWithIds: cenarioExistente.sharedWithIds || [],
+                criadoEm: cenarioExistente.criadoEm || new Date().toISOString(), // Preserva data de criação
+                atualizadoEm: new Date().toISOString() // Atualiza data de atualização
             };
         });
         

@@ -4,27 +4,27 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // Helper functions para verificar propriedade e compartilhamento
-    function isOwner() {
-      return request.auth != null && request.auth.uid == resource.data.ownerId;
+    function isOwner(data) {
+      return request.auth != null && request.auth.uid == data.ownerId;
     }
     
-    function isShared() {
+    function isShared(data) {
       return request.auth != null && 
-             request.auth.uid in resource.data.get('sharedWith', {});
+             request.auth.uid in data.get('sharedWith', {});
     }
     
-    function isEditor() {
+    function isEditor(data) {
       return request.auth != null && 
-             request.auth.uid in resource.data.get('sharedWith', {}) &&
-             resource.data.sharedWith[request.auth.uid] == 'editor';
+             request.auth.uid in data.get('sharedWith', {}) &&
+             data.sharedWith[request.auth.uid] == 'editor';
     }
     
-    function canRead() {
-      return isOwner() || isShared();
+    function canRead(data) {
+      return isOwner(data) || isShared(data);
     }
     
-    function canWrite() {
-      return isOwner() || isEditor();
+    function canWrite(data) {
+      return isOwner(data) || isEditor(data);
     }
     
     function canCreate() {
@@ -34,21 +34,48 @@ service cloud.firestore {
     
     function isValidSharedWith() {
       // Valida que sharedWith é um mapa e sharedWithIds é um array
-      return request.resource.data.sharedWith is map &&
-             request.resource.data.sharedWithIds is list &&
-             // Garante que sharedWithIds contém as chaves de sharedWith
-             request.resource.data.sharedWithIds.hasAll(request.resource.data.sharedWith.keys());
+      // Permite que sejam opcionais (para migração)
+      return (!request.resource.data.hasAny(['sharedWith']) || request.resource.data.sharedWith is map) &&
+             (!request.resource.data.hasAny(['sharedWithIds']) || request.resource.data.sharedWithIds is list) &&
+             // Se ambos existem, garante que sharedWithIds contém as chaves de sharedWith
+             (!request.resource.data.hasAny(['sharedWith', 'sharedWithIds']) ||
+              request.resource.data.sharedWithIds.hasAll(request.resource.data.sharedWith.keys()));
+    }
+    
+    function isMigrationUpdate() {
+      // Verifica se é uma atualização de migração (adicionando ownerId a recurso sem ownerId)
+      return resource != null &&
+             (!resource.data.hasAny(['ownerId']) || resource.data.ownerId == null) &&
+             request.resource.data.ownerId == request.auth.uid;
     }
     
     // Regras para Sprints
     match /sprints/{sprintId} {
-      allow read: if canRead();
+      // Permite listar sprints (queries) - qualquer usuário autenticado pode listar
+      // A filtragem por owner/shared será feita no código da aplicação
+      allow list: if request.auth != null;
+      
+      // Permite ler sprint específica se for owner ou shared
+      allow get: if request.auth != null && 
+                    (resource == null || canRead(resource.data));
+      
       allow create: if canCreate() && isValidSharedWith();
-      allow update: if canWrite() && 
-                       // Não permite alterar ownerId (apenas owner pode transferir)
-                       (request.resource.data.ownerId == resource.data.ownerId || isOwner()) &&
-                       isValidSharedWith();
-      allow delete: if isOwner();
+      allow update: if request.auth != null && 
+                       resource != null &&
+                       (
+                         // Caso 1: Migração - permite adicionar ownerId se não existir
+                         isMigrationUpdate()
+                       ) ||
+                       (
+                         // Caso 2: Update normal - precisa ser owner ou editor
+                         canWrite(resource.data) && 
+                         // Não permite alterar ownerId (apenas owner pode transferir)
+                         (request.resource.data.ownerId == resource.data.ownerId || isOwner(resource.data)) &&
+                         isValidSharedWith()
+                       );
+      allow delete: if request.auth != null && 
+                       resource != null &&
+                       isOwner(resource.data);
     }
     
     // Regras para Usuários (perfis)
@@ -69,42 +96,126 @@ service cloud.firestore {
     
     // Regras para Documentos
     match /documents/{documentId} {
-      allow read: if canRead();
-      allow create: if canCreate() && isValidSharedWith();
-      allow update: if canWrite() && 
-                       (request.resource.data.ownerId == resource.data.ownerId || isOwner()) &&
-                       isValidSharedWith();
-      allow delete: if isOwner();
+      // Permite listar documentos (queries)
+      allow list: if request.auth != null;
+      
+      // Permite ler documento específico se for owner ou shared (ou se não tiver ownerId ainda)
+      allow get: if request.auth != null && 
+                    (resource == null || 
+                     !resource.data.hasAny(['ownerId']) || 
+                     resource.data.ownerId == null ||
+                     canRead(resource.data));
+      
+      allow create: if canCreate();
+      allow update: if request.auth != null && 
+                       resource != null &&
+                       (
+                         // Caso 1: Migração - permite adicionar ownerId se não existir
+                         isMigrationUpdate()
+                       ) ||
+                       (
+                         // Caso 2: Update normal - precisa ser owner ou editor
+                         canWrite(resource.data) && 
+                         (request.resource.data.ownerId == resource.data.ownerId || isOwner(resource.data)) &&
+                         isValidSharedWith()
+                       );
+      allow delete: if request.auth != null && 
+                       resource != null &&
+                       (isOwner(resource.data) || 
+                        (!resource.data.hasAny(['ownerId']) || resource.data.ownerId == null));
     }
     
     // Regras para Documentos TipTap
     match /tiptap-documents/{documentId} {
-      allow read: if canRead();
-      allow create: if canCreate() && isValidSharedWith();
-      allow update: if canWrite() && 
-                       (request.resource.data.ownerId == resource.data.ownerId || isOwner()) &&
-                       isValidSharedWith();
-      allow delete: if isOwner();
+      // Permite listar documentos (queries)
+      allow list: if request.auth != null;
+      
+      // Permite ler documento específico se for owner ou shared (ou se não tiver ownerId ainda)
+      allow get: if request.auth != null && 
+                    (resource == null || 
+                     !resource.data.hasAny(['ownerId']) || 
+                     resource.data.ownerId == null ||
+                     canRead(resource.data));
+      
+      allow create: if canCreate();
+      allow update: if request.auth != null && 
+                       resource != null &&
+                       (
+                         // Caso 1: Migração - permite adicionar ownerId se não existir
+                         isMigrationUpdate()
+                       ) ||
+                       (
+                         // Caso 2: Update normal - precisa ser owner ou editor
+                         canWrite(resource.data) && 
+                         (request.resource.data.ownerId == resource.data.ownerId || isOwner(resource.data)) &&
+                         isValidSharedWith()
+                       );
+      allow delete: if request.auth != null && 
+                       resource != null &&
+                       (isOwner(resource.data) || 
+                        (!resource.data.hasAny(['ownerId']) || resource.data.ownerId == null));
     }
     
     // Regras para Pastas TipTap
     match /tiptap-folders/{folderId} {
-      allow read: if canRead();
-      allow create: if canCreate() && isValidSharedWith();
-      allow update: if canWrite() && 
-                       (request.resource.data.ownerId == resource.data.ownerId || isOwner()) &&
-                       isValidSharedWith();
-      allow delete: if isOwner();
+      // Permite listar pastas (queries)
+      allow list: if request.auth != null;
+      
+      // Permite ler pasta específica se for owner ou shared (ou se não tiver ownerId ainda)
+      allow get: if request.auth != null && 
+                    (resource == null || 
+                     !resource.data.hasAny(['ownerId']) || 
+                     resource.data.ownerId == null ||
+                     canRead(resource.data));
+      
+      allow create: if canCreate();
+      allow update: if request.auth != null && 
+                       resource != null &&
+                       (
+                         // Caso 1: Migração - permite adicionar ownerId se não existir
+                         isMigrationUpdate()
+                       ) ||
+                       (
+                         // Caso 2: Update normal - precisa ser owner ou editor
+                         canWrite(resource.data) && 
+                         (request.resource.data.ownerId == resource.data.ownerId || isOwner(resource.data)) &&
+                         isValidSharedWith()
+                       );
+      allow delete: if request.auth != null && 
+                       resource != null &&
+                       (isOwner(resource.data) || 
+                        (!resource.data.hasAny(['ownerId']) || resource.data.ownerId == null));
     }
     
     // Regras para Bibliotecas
     match /bibliotecas/{bibliotecaId} {
-      allow read: if canRead();
-      allow create: if canCreate() && isValidSharedWith();
-      allow update: if canWrite() && 
-                       (request.resource.data.ownerId == resource.data.ownerId || isOwner()) &&
-                       isValidSharedWith();
-      allow delete: if isOwner();
+      // Permite listar bibliotecas (queries)
+      allow list: if request.auth != null;
+      
+      // Permite ler biblioteca específica se for owner ou shared (ou se não tiver ownerId ainda)
+      allow get: if request.auth != null && 
+                    (resource == null || 
+                     !resource.data.hasAny(['ownerId']) || 
+                     resource.data.ownerId == null ||
+                     canRead(resource.data));
+      
+      allow create: if canCreate();
+      allow update: if request.auth != null && 
+                       resource != null &&
+                       (
+                         // Caso 1: Migração - permite adicionar ownerId se não existir
+                         isMigrationUpdate()
+                       ) ||
+                       (
+                         // Caso 2: Update normal - precisa ser owner ou editor
+                         canWrite(resource.data) && 
+                         (request.resource.data.ownerId == resource.data.ownerId || isOwner(resource.data)) &&
+                         isValidSharedWith()
+                       );
+      allow delete: if request.auth != null && 
+                       resource != null &&
+                       (isOwner(resource.data) || 
+                        (!resource.data.hasAny(['ownerId']) || resource.data.ownerId == null));
     }
     
     // Regras para Logs (apenas leitura para usuários autenticados)

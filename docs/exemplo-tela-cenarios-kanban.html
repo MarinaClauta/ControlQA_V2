@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exemplo - Tela de Cenários com Kanban</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
+            background: rgba(242, 241, 238, 0.6);
+            color: rgb(55, 53, 47);
+        }
+
+        /* Transições suaves */
+        button, .cenario-card {
+            transition: all 150ms ease-in-out;
+        }
+
+        /* Animação de fade in */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 300ms ease-out;
+        }
+
+        /* Hover effect para cards */
+        .cenario-card:hover {
+            transform: translateY(-2px);
+            box-shadow: rgba(15, 15, 15, 0.15) 0px 4px 12px !important;
+        }
+
+        /* Scrollbar customizada */
+        .kanban-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(55, 53, 47, 0.2) transparent;
+        }
+
+        .kanban-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .kanban-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .kanban-scroll::-webkit-scrollbar-thumb {
+            background: rgba(55, 53, 47, 0.2);
+            border-radius: 4px;
+        }
+
+        .kanban-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(55, 53, 47, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- View Cenários com Kanban -->
+    <section id="view-cenarios" class="min-h-screen pt-16 lg:pt-0 lg:pl-64 fade-in" style="background: rgba(242, 241, 238, 1);">
+        <div class="flex flex-col h-screen">
+            <!-- Header Estilo Notion -->
+            <header class="bg-white border-b px-6 py-4 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1 min-w-0">
+                        <!-- Breadcrumb -->
+                        <div class="flex items-center gap-2 mb-3">
+                            <button 
+                                onclick="voltarParaApp()"
+                                class="flex items-center gap-1 text-sm transition-colors"
+                                style="color: rgba(55, 53, 47, 0.65);"
+                                onmouseover="this.style.color='rgb(55, 53, 47)'"
+                                onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                                </svg>
+                                Voltar
+                            </button>
+                            <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">•</span>
+                            <span class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Sprint 25 - Melhorias</span>
+                            <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">/</span>
+                            <span class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Implementar Login</span>
+                        </div>
+                        
+                        <!-- Título -->
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
+                                <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h1 class="text-2xl font-semibold mb-1" style="color: rgb(55, 53, 47);">Cenários de Teste</h1>
+                                <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Gerencie os cenários de teste desta tarefa</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 ml-4 flex-shrink-0">
+                        <button 
+                            onclick="adicionarCenario()"
+                            class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all flex items-center gap-2"
+                            style="background: rgb(46, 170, 220);"
+                            onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                            onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            Novo Cenário
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Área Kanban - Estilo Trello -->
+            <div id="cenarios-kanban-content" class="flex-1 overflow-x-auto kanban-scroll" style="background: rgba(242, 241, 238, 1);">
+                <div id="kanban-cenarios-board" class="flex gap-4 p-4 items-start" style="min-width: max-content;">
+                    <!-- Colunas serão criadas dinamicamente via JavaScript -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Dados de exemplo
+        const cenarios = [
+            {
+                id: '1',
+                titulo: 'Login com email válido',
+                funcionalidade: 'Autenticação',
+                status: 'pendente',
+                descricao: 'Verificar se o usuário consegue fazer login com email e senha válidos',
+                evidencias: 2
+            },
+            {
+                id: '2',
+                titulo: 'Login com email inválido',
+                funcionalidade: 'Autenticação',
+                status: 'pendente',
+                descricao: 'Verificar se o sistema exibe mensagem de erro para email inválido',
+                evidencias: 1
+            },
+            {
+                id: '3',
+                titulo: 'Recuperação de senha',
+                funcionalidade: 'Autenticação',
+                status: 'aprovado',
+                descricao: 'Verificar se o usuário consegue recuperar a senha através do email',
+                evidencias: 3
+            },
+            {
+                id: '4',
+                titulo: 'Validação de campos obrigatórios',
+                funcionalidade: 'Formulário',
+                status: 'aprovado',
+                descricao: 'Verificar se os campos obrigatórios são validados corretamente',
+                evidencias: 2
+            },
+            {
+                id: '5',
+                titulo: 'Login com senha incorreta',
+                funcionalidade: 'Autenticação',
+                status: 'falhou',
+                descricao: 'Verificar se o sistema bloqueia após 3 tentativas incorretas',
+                evidencias: 1
+            },
+            {
+                id: '6',
+                titulo: 'Sessão expirada',
+                funcionalidade: 'Autenticação',
+                status: 'pendente',
+                descricao: 'Verificar se o usuário é redirecionado após expiração da sessão',
+                evidencias: 0
+            }
+        ];
+
+        // Status disponíveis
+        const statuses = [
+            { id: 'pendente', nome: 'Pendente', cor: 'rgb(251, 243, 219)' },
+            { id: 'aprovado', nome: 'Aprovado', cor: 'rgb(211, 229, 239)' },
+            { id: 'falhou', nome: 'Falhou', cor: 'rgb(255, 226, 221)' }
+        ];
+
+        // Função para escapar HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Função para obter ícone do status
+        function getStatusIcon(status) {
+            if (status === 'pendente') {
+                return `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>`;
+            } else if (status === 'aprovado') {
+                return `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>`;
+            } else {
+                return `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>`;
+            }
+        }
+
+        // Função para criar card de cenário
+        function criarCardCenario(cenario) {
+            const statusInfo = statuses.find(s => s.id === cenario.status);
+            const statusIcon = getStatusIcon(cenario.status);
+            
+            return `
+                <div class="cenario-card p-3 cursor-pointer fade-in" 
+                     data-cenario-id="${cenario.id}"
+                     style="background: #ffffff; border-radius: 8px; box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; transition: box-shadow 100ms ease-in 0s; word-wrap: break-word; overflow-wrap: break-word;"
+                     onmouseover="this.style.boxShadow='rgba(15, 15, 15, 0.2) 0px 2px 4px'"
+                     onmouseout="this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 1px 2px'"
+                     onclick="editarCenario('${cenario.id}')">
+                    <div class="flex items-start justify-between mb-2">
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-sm font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo)}</h3>
+                            <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade)}</p>
+                        </div>
+                        <div class="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium flex-shrink-0 ml-2" 
+                             style="background: ${statusInfo.cor.replace('rgb', 'rgba').replace(')', ', 0.2)')}; color: ${statusInfo.cor};">
+                            ${statusIcon}
+                            <span>${statusInfo.nome}</span>
+                        </div>
+                    </div>
+                    
+                    <p class="text-xs mb-3 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
+                        ${escapeHtml(cenario.descricao)}
+                    </p>
+                    
+                    <div class="flex items-center justify-between pt-2 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                        <div class="flex items-center gap-1 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <span>${cenario.evidencias} evidência${cenario.evidencias !== 1 ? 's' : ''}</span>
+                        </div>
+                        <button 
+                            class="px-2 py-1 rounded text-xs transition-colors"
+                            style="color: rgba(55, 53, 47, 0.65); background: rgba(55, 53, 47, 0.06);"
+                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            onclick="event.stopPropagation(); editarCenario('${cenario.id}')"
+                        >
+                            Editar
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Função para renderizar o Kanban
+        function renderizarKanban() {
+            const kanbanBoard = document.getElementById('kanban-cenarios-board');
+            if (!kanbanBoard) return;
+
+            kanbanBoard.innerHTML = statuses.map(status => {
+                const cenariosStatus = cenarios.filter(c => c.status === status.id);
+                
+                return `
+                    <div class="trello-column flex flex-col" data-status="${status.id}" style="background: rgba(242, 241, 238, 0.6); border-radius: 8px; min-width: 272px; max-height: calc(100vh - 220px);">
+                        <div class="px-3 py-2 flex items-center justify-between flex-shrink-0">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <div class="w-3 h-3 rounded flex-shrink-0" style="background: ${status.cor};"></div>
+                                <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${status.nome}</h3>
+                                <span class="px-1.5 py-0.5 text-xs rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">
+                                    ${cenariosStatus.length}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="flex-1 overflow-y-auto px-2 pb-2 space-y-2 kanban-scroll" style="scrollbar-width: thin; min-height: 200px;">
+                            ${cenariosStatus.map(cenario => criarCardCenario(cenario)).join('')}
+                            ${cenariosStatus.length === 0 ? `
+                                <div class="text-center py-8 px-4">
+                                    <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Nenhum cenário ${status.id}</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Funções auxiliares
+        function voltarParaApp() {
+            alert('Voltar para App');
+        }
+
+        function adicionarCenario() {
+            alert('Adicionar novo cenário');
+        }
+
+        function editarCenario(id) {
+            alert(`Editar cenário ${id}`);
+        }
+
+        // Inicializar ao carregar
+        document.addEventListener('DOMContentLoaded', () => {
+            renderizarKanban();
+        });
+    </script>
+</body>
+</html>
+

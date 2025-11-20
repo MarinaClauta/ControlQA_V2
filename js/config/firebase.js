@@ -120,8 +120,11 @@ export const realtimeDb = getDatabase(app);
         }
         // Suprime erros de extensões do navegador (back/forward cache)
         if (message.includes('runtime.lastError') || 
+            message.includes('Unchecked runtime.lastError') ||
             message.includes('extension port') ||
             message.includes('message channel is closed') ||
+            message.includes('message channel closed') ||
+            message.includes('asynchronous response') ||
             message.includes('back/forward cache')) {
             return;
         }
@@ -177,8 +180,11 @@ export const realtimeDb = getDatabase(app);
         if (message.includes('Cross-Origin-Opener-Policy') || 
             message.includes('window.closed') ||
             message.includes('runtime.lastError') ||
+            message.includes('Unchecked runtime.lastError') ||
             message.includes('extension port') ||
-            message.includes('message channel is closed')) {
+            message.includes('message channel is closed') ||
+            message.includes('message channel closed') ||
+            message.includes('asynchronous response')) {
             e.preventDefault();
             return true;
         }

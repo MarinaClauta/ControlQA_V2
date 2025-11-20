@@ -429,6 +429,156 @@
         /* Quando autenticado, permitir exibição das views autenticadas */
         /* O JavaScript controlará a visibilidade via classes e inline styles */
         /* Este CSS apenas remove o bloqueio quando autenticado */
+        
+        /* Estilos para Editar Cenário Melhorado */
+        .notion-card {
+            background: white;
+            border: 1px solid rgba(55, 53, 47, 0.09);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .notion-input {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid rgba(55, 53, 47, 0.16);
+            border-radius: 4px;
+            font-size: 0.875rem;
+            color: rgb(55, 53, 47);
+            background: white;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .notion-input:focus {
+            outline: none;
+            border-color: rgb(46, 170, 220);
+            background: white;
+        }
+
+        .notion-textarea {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid rgba(55, 53, 47, 0.16);
+            border-radius: 4px;
+            font-size: 0.875rem;
+            color: rgb(55, 53, 47);
+            background: white;
+            resize: vertical;
+            min-height: 100px;
+            transition: border-color 0.2s;
+        }
+
+        .notion-textarea:focus {
+            outline: none;
+            border-color: rgb(46, 170, 220);
+        }
+
+        .notion-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: rgb(55, 53, 47);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .notion-label.required::after {
+            content: " *";
+            color: rgb(235, 87, 87);
+        }
+
+        .status-badge {
+            width: 80px;
+            height: 80px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-align: center;
+            line-height: 1.2;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-badge.status-pendente { background: rgba(234, 179, 8, 0.2); color: rgb(161, 98, 7); }
+        .status-badge.status-em-progresso { background: rgba(59, 130, 246, 0.2); color: rgb(37, 99, 235); }
+        .status-badge.status-aprovado { background: rgba(34, 197, 94, 0.2); color: rgb(22, 163, 74); }
+        .status-badge.status-falhou { background: rgba(239, 68, 68, 0.2); color: rgb(220, 38, 38); }
+
+        .evidence-thumbnail {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .evidence-thumbnail:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .section-content {
+            transition: max-height 0.3s ease-out;
+            overflow: hidden;
+        }
+
+        .section-content.collapsed {
+            max-height: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            margin: 0 !important;
+        }
+
+        /* Estilos para seções do Dashboard */
+        .db-section-content {
+            transition: all 0.3s ease-out;
+            overflow: hidden;
+        }
+
+        .db-section-content.hidden {
+            display: none;
+        }
+
+        .db-section-icon-sprints,
+        .db-section-icon-tarefas,
+        .db-section-icon-cenarios {
+            transition: transform 0.3s ease;
+        }
+
+        .char-counter {
+            font-size: 0.75rem;
+            color: rgba(55, 53, 47, 0.4);
+            text-align: right;
+            margin-top: 0.25rem;
+        }
+
+        .sticky-footer {
+            position: sticky;
+            bottom: 0;
+            background: white;
+            border-top: 1px solid rgba(55, 53, 47, 0.09);
+            padding: 1rem;
+            z-index: 10;
+            box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Layout de duas colunas - sidebar à direita */
+        @media (min-width: 1024px) {
+            .two-column-layout {
+                display: grid !important;
+                grid-template-columns: 7fr 3fr !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-gray-50 font-sans">
@@ -1019,6 +1169,49 @@
                 <p class="text-sm mt-1" style="color: rgba(55, 53, 47, 0.65);">Visão geral das métricas e estatísticas</p>
             </header>
 
+            <!-- Filtros do Dashboard -->
+            <div class="bg-white rounded-lg border p-4 mb-6" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center gap-2 mb-4">
+                    <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                    </svg>
+                    <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">Filtros</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium mb-2" style="color: rgba(55, 53, 47, 0.65);">Filtrar por Sprint</label>
+                        <select id="db-filtro-sprint" class="w-full px-3 py-2 rounded text-sm border" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onchange="aplicarFiltrosDashboard()">
+                            <option value="">Todas as Sprints</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-2" style="color: rgba(55, 53, 47, 0.65);">Filtrar por Status</label>
+                        <select id="db-filtro-status" class="w-full px-3 py-2 rounded text-sm border" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onchange="aplicarFiltrosDashboard()">
+                            <option value="">Todos os Status</option>
+                            <option value="aprovado">Aprovado</option>
+                            <option value="em-progresso">Em Progresso</option>
+                            <option value="falhou">Falhou</option>
+                            <option value="pendente">Pendente</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-2" style="color: rgba(55, 53, 47, 0.65);">Ordenar por</label>
+                        <select id="db-ordenar-por" class="w-full px-3 py-2 rounded text-sm border" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onchange="aplicarFiltrosDashboard()">
+                            <option value="nome">Nome (A-Z)</option>
+                            <option value="taxa-aprovacao">Taxa de Aprovação</option>
+                            <option value="total-cenarios">Total de Cenários</option>
+                            <option value="total-tarefas">Total de Tarefas</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center justify-between">
+                    <button id="db-btn-limpar-filtros" class="px-4 py-2 rounded text-sm font-medium transition-colors" style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'" onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'" onclick="limparFiltrosDashboard()">
+                        Limpar Filtros
+                    </button>
+                    <span id="db-filtros-contador" class="text-xs" style="color: rgba(55, 53, 47, 0.65);">Mostrando todos os itens</span>
+                </div>
+            </div>
+
             <!-- Cards de Métricas Estilo Notion -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
@@ -1097,15 +1290,106 @@
                 </div>
             </div>
 
-            <!-- Resumo por Sprint Estilo Notion -->
-            <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
-                <div class="flex items-center gap-2 mb-6">
-                    <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                    </svg>
-                    <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">Resumo por Sprint</span>
+            <!-- Seções Detalhadas Estilo Notion -->
+            <div class="space-y-6">
+                <!-- Seção: Detalhes por Sprint -->
+                <div class="bg-white rounded-lg border" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="p-6 border-b cursor-pointer flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);" onclick="toggleDashboardSection('sprints')">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 transition-transform db-section-icon-sprints" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                            <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                            <span class="text-base font-semibold" style="color: rgb(55, 53, 47);">Detalhes por Sprint</span>
+                        </div>
+                        <span id="db-sprints-count" class="text-xs px-2 py-1 rounded" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">0 sprints</span>
+                    </div>
+                    <div id="db-sprints-details" class="p-6 db-section-content">
+                        <!-- Gráfico de Sprints -->
+                        <div class="mb-6">
+                            <div class="flex items-center gap-2 mb-3">
+                                <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                </svg>
+                                <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">Gráfico de Taxa de Aprovação por Sprint</span>
+                            </div>
+                            <div class="bg-white rounded-lg border p-4" style="border-color: rgba(55, 53, 47, 0.09);">
+                                <div class="relative h-64">
+                                    <canvas id="chart-sprints-taxa-aprovacao"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="db-sprints-list" class="space-y-3"></div>
+                    </div>
                 </div>
-                <div id="db-sprints-list" class="space-y-3"></div>
+
+                <!-- Seção: Detalhes por Tarefa -->
+                <div class="bg-white rounded-lg border" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="p-6 border-b cursor-pointer flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);" onclick="toggleDashboardSection('tarefas')">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 transition-transform db-section-icon-tarefas" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                            <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                            <span class="text-base font-semibold" style="color: rgb(55, 53, 47);">Detalhes por Tarefa</span>
+                        </div>
+                        <span id="db-tarefas-count" class="text-xs px-2 py-1 rounded" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">0 tarefas</span>
+                    </div>
+                    <div id="db-tarefas-details" class="p-6 db-section-content">
+                        <!-- Gráfico de Tarefas -->
+                        <div class="mb-6">
+                            <div class="flex items-center gap-2 mb-3">
+                                <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                </svg>
+                                <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">Gráfico de Status das Tarefas</span>
+                            </div>
+                            <div class="bg-white rounded-lg border p-4" style="border-color: rgba(55, 53, 47, 0.09);">
+                                <div class="relative h-64">
+                                    <canvas id="chart-tarefas-status"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="db-tarefas-list" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <!-- Seção: Detalhes por Cenário -->
+                <div class="bg-white rounded-lg border" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="p-6 border-b cursor-pointer flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);" onclick="toggleDashboardSection('cenarios')">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 transition-transform db-section-icon-cenarios" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                            <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span class="text-base font-semibold" style="color: rgb(55, 53, 47);">Detalhes por Cenário</span>
+                        </div>
+                        <span id="db-cenarios-count" class="text-xs px-2 py-1 rounded" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">0 cenários</span>
+                    </div>
+                    <div id="db-cenarios-details" class="p-6 db-section-content">
+                        <!-- Gráfico de Cenários -->
+                        <div class="mb-6">
+                            <div class="flex items-center gap-2 mb-3">
+                                <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                </svg>
+                                <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">Gráfico de Distribuição de Cenários</span>
+                            </div>
+                            <div class="bg-white rounded-lg border p-4" style="border-color: rgba(55, 53, 47, 0.09);">
+                                <div class="relative h-64">
+                                    <canvas id="chart-cenarios-distribuicao"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="db-cenarios-list" class="space-y-3"></div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
@@ -1172,25 +1456,27 @@
         <header class="bg-white border-b px-6 py-4 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
             <div class="flex items-center justify-between">
                 <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2 mb-2">
+                    <!-- Breadcrumb Interativo -->
+                    <div class="flex items-center gap-2 mb-2 flex-wrap">
                         <button id="btn-voltar-cenarios" class="flex items-center text-sm transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'">
-                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                             </svg>
                             <span>Voltar</span>
                         </button>
                         <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">•</span>
-                        <span id="breadcrumb-sprint" class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Sprint</span>
+                        <span id="breadcrumb-sprint" class="text-xs truncate max-w-[120px] cursor-pointer hover:underline" style="color: rgba(55, 53, 47, 0.65);">Sprint</span>
                         <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">/</span>
-                        <span id="breadcrumb-tarefa" class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Tarefa</span>
+                        <span id="breadcrumb-tarefa" class="text-xs truncate max-w-[120px] cursor-pointer hover:underline" style="color: rgba(55, 53, 47, 0.65);">Tarefa</span>
                         <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">/</span>
                         <span id="breadcrumb-cenario" class="text-xs truncate" style="color: rgb(55, 53, 47);">Cenário</span>
                     </div>
+                    <!-- Título -->
                     <h1 id="view-cenario-titulo" class="text-2xl font-semibold break-words" style="color: rgb(55, 53, 47);">Criar Novo Cenário de Teste</h1>
                 </div>
                 <div class="flex items-center gap-2 ml-4 flex-shrink-0">
                     <button id="btn-excluir-cenario-view" class="px-3 py-1.5 rounded text-sm transition-colors hidden disabled:opacity-50" style="color: rgb(235, 87, 87);" onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(235, 87, 87, 0.1)'" onmouseout="this.style.backgroundColor='transparent'" disabled>
-                        <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                         </svg>
                         Excluir
@@ -1199,138 +1485,313 @@
             </div>
         </header>
         
-        <div class="max-w-4xl mx-auto px-6 py-6">
+        <div class="max-w-7xl mx-auto px-4 lg:px-6 py-4 lg:py-6">
+            <div class="two-column-layout grid grid-cols-1 lg:grid-cols-10 gap-4 lg:gap-6">
+                <!-- Coluna Principal (70%) -->
+                <div class="lg:col-span-7 space-y-4 lg:space-y-6">
 
-            <!-- Formulário Principal -->
-            <form id="form-cenario-view" class="space-y-6">
-                <!-- Informações Básicas -->
-                <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
-                    <h2 class="text-sm font-medium mb-4" style="color: rgb(55, 53, 47);">Informações Básicas</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="space-y-2">
-                            <label for="cenario-id-view" class="text-sm font-medium block" style="color: rgb(55, 53, 47);">ID do Cenário</label>
-                            <input type="text" id="cenario-id-view" class="w-full px-3 py-2 rounded border text-sm cursor-not-allowed" style="border-color: rgba(55, 53, 47, 0.16); color: rgba(55, 53, 47, 0.4); background: rgba(242, 241, 238, 0.3);" readonly>
-                            <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Gerado automaticamente</p>
+                    <!-- Formulário Principal -->
+                    <form id="form-cenario-view" class="space-y-4 lg:space-y-6">
+                        <!-- Seção: Informações Básicas -->
+                        <div class="notion-card">
+                            <div class="section-header mb-4" onclick="toggleSectionCenario(this)">
+                                <h2 class="text-base font-semibold" style="color: rgb(55, 53, 47);">Informações Básicas</h2>
+                                <svg class="w-5 h-5 transition-transform section-icon" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                            <div class="section-content">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                    <div style="display: none;">
+                                        <label for="cenario-id-view" class="notion-label">ID do Cenário</label>
+                                        <input type="text" id="cenario-id-view" class="notion-input" readonly 
+                                               style="background: rgba(242, 241, 238, 0.3); color: rgba(55, 53, 47, 0.4); cursor: not-allowed;">
+                                        <p class="text-xs mt-1" style="color: rgba(55, 53, 47, 0.4);">Gerado automaticamente</p>
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label for="cenario-funcionalidade-view" class="notion-label required">Funcionalidade/Componente</label>
+                                        <input type="text" id="cenario-funcionalidade-view" required class="notion-input" style="width:812.06px;" placeholder="Ex: Login, Dashboard, Autenticação">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="cenario-titulo-view" class="notion-label required">Título do Cenário</label>
+                                    <input type="text" id="cenario-titulo-view" required class="notion-input" 
+                                           placeholder="Descreva o cenário de teste de forma clara e objetiva">
+                                </div>
+                            </div>
                         </div>
-                        <div class="md:col-span-2 space-y-2">
-                            <label for="cenario-funcionalidade-view" class="text-sm font-medium block" style="color: rgb(55, 53, 47);">
-                                Funcionalidade/Componente <span style="color: rgb(235, 87, 87);">*</span>
-                            </label>
-                            <input type="text" id="cenario-funcionalidade-view" required class="w-full px-3 py-2 rounded border text-sm transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.background='white';" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.background='white';" placeholder="Ex: Login, Dashboard, Autenticação">
+
+                        <!-- Seção: Gherkin (BDD) -->
+                        <div class="notion-card">
+                            <div class="section-header mb-4" onclick="toggleSectionCenario(this)">
+                                <h2 class="text-base font-semibold" style="color: rgb(55, 53, 47);">Gherkin (BDD)</h2>
+                                <svg class="w-5 h-5 transition-transform section-icon" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                            <div class="section-content">
+                                <div class="mb-3 flex gap-2 flex-wrap">
+                                    <button type="button" class="btn-gherkin-template px-3 py-1.5 text-xs rounded transition-colors" 
+                                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                            onclick="insertGherkinTemplate('Given')">
+                                        + Given
+                                    </button>
+                                    <button type="button" class="btn-gherkin-template px-3 py-1.5 text-xs rounded transition-colors" 
+                                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                            onclick="insertGherkinTemplate('When')">
+                                        + When
+                                    </button>
+                                    <button type="button" class="btn-gherkin-template px-3 py-1.5 text-xs rounded transition-colors" 
+                                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                            onclick="insertGherkinTemplate('Then')">
+                                        + Then
+                                    </button>
+                                </div>
+                                <div class="rounded-lg p-4 border" style="border-color: rgba(55, 53, 47, 0.16); background: rgba(242, 241, 238, 0.3);">
+                                    <textarea id="cenario-gherkin-view" rows="8" class="w-full border-0 bg-transparent font-mono text-sm focus:outline-none resize-none" 
+                                              style="color: rgb(55, 53, 47);"
+                                              oninput="updateCharCountCenario(this, 'gherkin-count')"
+                                              placeholder="Feature: Nome da funcionalidade&#10;Scenario: Nome do cenário&#10;  Given um contexto&#10;  When uma ação&#10;  Then um resultado esperado"></textarea>
+                                </div>
+                                <div class="char-counter" id="gherkin-count">0 caracteres</div>
+                                <p class="text-xs mt-2 flex items-center" style="color: rgba(55, 53, 47, 0.65);">
+                                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    Formato Given/When/Then para Behavior Driven Development
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                    <div class="mt-4 space-y-2">
-                        <label for="cenario-titulo-view" class="text-sm font-medium block" style="color: rgb(55, 53, 47);">
-                            Título do Cenário <span style="color: rgb(235, 87, 87);">*</span>
-                        </label>
-                        <input type="text" id="cenario-titulo-view" required class="w-full px-3 py-2 rounded border text-sm transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.background='white';" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.background='white';" placeholder="Descreva o cenário de teste de forma clara e objetiva">
-                    </div>
+
+                        <!-- Seção: Detalhes de Execução -->
+                        <div class="notion-card">
+                            <div class="section-header mb-4" onclick="toggleSectionCenario(this)">
+                                <h2 class="text-base font-semibold" style="color: rgb(55, 53, 47);">Detalhes de Execução</h2>
+                                <svg class="w-5 h-5 transition-transform section-icon" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                            <div class="section-content">
+                                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="cenario-passos-view" class="notion-label">Passo-a-passo para Execução</label>
+                                        <textarea id="cenario-passos-view" rows="8" class="notion-textarea" 
+                                                  oninput="updateCharCountCenario(this, 'passos-count')"
+                                                  placeholder="1. Acessar a página...&#10;2. Preencher os campos...&#10;3. Clicar em salvar..."></textarea>
+                                        <div class="char-counter" id="passos-count">0 caracteres</div>
+                                    </div>
+                                    <div>
+                                        <label for="cenario-resultado-view" class="notion-label">Resultado Esperado</label>
+                                        <textarea id="cenario-resultado-view" rows="8" class="notion-textarea" 
+                                                  oninput="updateCharCountCenario(this, 'resultado-count')"
+                                                  placeholder="O sistema deve exibir mensagem de sucesso..."></textarea>
+                                        <div class="char-counter" id="resultado-count">0 caracteres</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Seção: Observações -->
+                        <div class="notion-card">
+                            <div class="section-header mb-4" onclick="toggleSectionCenario(this)">
+                                <h2 class="text-base font-semibold" style="color: rgb(55, 53, 47);">Observações</h2>
+                                <svg class="w-5 h-5 transition-transform section-icon" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                            <div class="section-content">
+                                <textarea id="cenario-observacao-view" rows="4" class="notion-textarea" 
+                                          oninput="updateCharCountCenario(this, 'observacoes-count')"
+                                          placeholder="Adicione observações relevantes sobre o teste"></textarea>
+                                <div class="char-counter" id="observacoes-count">0 caracteres</div>
+                            </div>
+                        </div>
+
+                        <!-- Seção: Evidências -->
+                        <div class="notion-card">
+                            <div class="section-header mb-4" onclick="toggleSectionCenario(this)">
+                                <h2 class="text-base font-semibold" style="color: rgb(55, 53, 47);">Evidências</h2>
+                                <svg class="w-5 h-5 transition-transform section-icon" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                            <div class="section-content">
+                                <!-- Upload Area -->
+                                <div class="mb-4">
+                                    <label class="notion-label">Upload de Arquivos</label>
+                                    <div class="flex items-center justify-center w-full border-2 border-dashed rounded-lg p-8 cursor-pointer transition-colors" 
+                                         style="border-color: rgba(55, 53, 47, 0.16); background: rgba(242, 241, 238, 0.3);"
+                                         onmouseover="this.style.backgroundColor='rgba(242, 241, 238, 0.5)'"
+                                         onmouseout="this.style.backgroundColor='rgba(242, 241, 238, 0.3)'">
+                                        <label for="cenario-evidencia-file-view" class="w-full cursor-pointer">
+                                            <div class="text-center">
+                                                <svg class="w-12 h-12 mx-auto mb-3" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                                </svg>
+                                                <p class="text-sm mb-1" style="color: rgba(55, 53, 47, 0.65);">
+                                                    <span class="font-medium">Clique para upload</span> ou arraste e solte
+                                                </p>
+                                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">
+                                                    PNG, JPG, JPEG ou MP4 (MAX. 10MB cada)
+                                                </p>
+                                            </div>
+                                            <input type="file" id="cenario-evidencia-file-view" accept=".png,.jpeg,.jpg,.mp4,image/png,image/jpeg,video/mp4" multiple class="hidden">
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- Adicionar Link -->
+                                <div class="mb-4">
+                                    <label class="notion-label">Adicionar Link de Evidência</label>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="cenario-evidencia-link-view" placeholder="https://exemplo.com/evidencia" class="notion-input flex-1">
+                                        <button type="button" id="btn-adicionar-link-evidencia-view" class="px-4 py-2 text-sm text-white rounded transition-colors" 
+                                                style="background: rgb(46, 170, 220);"
+                                                onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                                                onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
+                                            Adicionar
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Lista de evidências -->
+                                <div>
+                                    <label class="notion-label">Evidências Anexadas</label>
+                                    <div id="lista-evidencias-view" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                        <!-- Evidências serão adicionadas aqui dinamicamente -->
+                                    </div>
+                                </div>
+                                
+                                <input type="hidden" id="cenario-evidencia-data-view">
+                            </div>
+                        </div>
+                    </form>
                 </div>
 
-                <!-- Gherkin -->
-                <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
-                    <h2 class="text-sm font-medium mb-4" style="color: rgb(55, 53, 47);">Gherkin (BDD)</h2>
-                    <div class="rounded-lg p-4 border" style="border-color: rgba(55, 53, 47, 0.16); background: rgba(242, 241, 238, 0.3);">
-                        <textarea id="cenario-gherkin-view" rows="6" class="w-full border-0 bg-transparent font-mono text-sm focus:outline-none resize-none" style="color: rgb(55, 53, 47);" placeholder="Feature: Nome da funcionalidade&#10;Scenario: Nome do cenário&#10;  Given um contexto&#10;  When uma ação&#10;  Then um resultado esperado"></textarea>
-                    </div>
-                    <p class="text-xs mt-2 flex items-center" style="color: rgba(55, 53, 47, 0.65);">
-                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        Formato Given/When/Then para Behavior Driven Development
-                    </p>
-                </div>
-
-                <!-- Passos e Resultado -->
-                <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
-                    <h2 class="text-sm font-medium mb-4" style="color: rgb(55, 53, 47);">Detalhes de Execução</h2>
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div class="space-y-2">
-                            <label for="cenario-passos-view" class="text-sm font-medium block" style="color: rgb(55, 53, 47);">Passo-a-passo para Execução</label>
-                            <textarea id="cenario-passos-view" rows="6" class="w-full px-3 py-2 rounded border text-sm transition-colors resize-none" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.background='white';" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.background='white';" placeholder="1. Acessar a página...&#10;2. Preencher os campos...&#10;3. Clicar em salvar..."></textarea>
-                        </div>
-                        <div class="space-y-2">
-                            <label for="cenario-resultado-view" class="text-sm font-medium block" style="color: rgb(55, 53, 47);">Resultado Esperado</label>
-                            <textarea id="cenario-resultado-view" rows="6" class="w-full px-3 py-2 rounded border text-sm transition-colors resize-none" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.background='white';" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.background='white';" placeholder="O sistema deve exibir mensagem de sucesso..."></textarea>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Status e Observação -->
-                <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
-                    <h2 class="text-sm font-medium mb-4" style="color: rgb(55, 53, 47);">Status e Observações</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="space-y-2">
-                            <label for="cenario-status-view" class="text-sm font-medium block" style="color: rgb(55, 53, 47);">Status do Teste</label>
-                            <select id="cenario-status-view" class="w-full px-3 py-2 rounded border text-sm transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.background='white';" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.background='white';">
-                                <option value="Pendente">Pendente</option>
+                <!-- Sidebar (30%) -->
+                <div class="lg:col-span-3 space-y-4 lg:space-y-6">
+                    <!-- Card de Status -->
+                    <div class="notion-card">
+                        <h3 class="text-sm font-semibold mb-4" style="color: rgb(55, 53, 47);">Status do Teste</h3>
+                        <div class="flex flex-col items-center mb-4">
+                            <div id="status-badge-display" class="status-badge status-pendente mb-3 notion-input flex items-center justify-center text-base font-semibold" 
+                                 style="height: 40px; min-height: 40px; border-radius: 4px; width: 100%;">
+                                Pendente
+                            </div>
+                            <select id="cenario-status-view" class="notion-input w-full">
+                                <option value="Pendente" selected>Pendente</option>
                                 <option value="Em progresso">Em progresso</option>
                                 <option value="Aprovado">Aprovado</option>
                                 <option value="Falhou">Falhou</option>
                             </select>
                         </div>
-                        <div class="md:col-span-2 space-y-2">
-                            <label for="cenario-observacao-view" class="text-sm font-medium block" style="color: rgb(55, 53, 47);">Observações</label>
-                            <input type="text" id="cenario-observacao-view" class="w-full px-3 py-2 rounded border text-sm transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.background='white';" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.background='white';" placeholder="Adicione observações relevantes sobre o teste">
+                    </div>
+
+                    <!-- Metadados -->
+                    <div class="notion-card">
+                        <h3 class="text-sm font-semibold mb-4" style="color: rgb(55, 53, 47);">Informações</h3>
+                        <div class="space-y-3 text-sm">
+                            <div>
+                                <div class="text-xs mb-1" style="color: rgba(55, 53, 47, 0.4);">ID do Cenário</div>
+                                <div id="sidebar-cenario-id" style="color: rgb(55, 53, 47);">-</div>
+                            </div>
+                            <div>
+                                <div class="text-xs mb-1" style="color: rgba(55, 53, 47, 0.4);">Criado em</div>
+                                <div id="sidebar-criado-em" style="color: rgb(55, 53, 47);">-</div>
+                            </div>
+                            <div>
+                                <div class="text-xs mb-1" style="color: rgba(55, 53, 47, 0.4);">Última atualização</div>
+                                <div id="sidebar-atualizado-em" style="color: rgb(55, 53, 47);">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ações Rápidas -->
+                    <div class="notion-card">
+                        <h3 class="text-sm font-semibold mb-4" style="color: rgb(55, 53, 47);">Ações Rápidas</h3>
+                        <div class="space-y-2">
+                            <button type="button" id="btn-duplicar-cenario-sidebar" class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
+                                    style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                    onclick="duplicarCenario()">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                                Duplicar Cenário
+                            </button>
+                            <button type="button" id="btn-exportar-pdf-sidebar" class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
+                                    style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                    onclick="exportarCenarioPDF()">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Exportar PDF
+                            </button>
+                            <button type="button" id="btn-exportar-csv-sidebar" class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
+                                    style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                    onclick="exportarCenarioCSV()">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Exportar CSV
+                            </button>
+                            <button type="button" id="btn-ver-historico-sidebar" class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
+                                    style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                    onclick="verHistoricoCenario()">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                Ver Histórico
+                            </button>
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
 
-                <!-- Evidência -->
-                <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
-                    <h2 class="text-sm font-medium mb-4" style="color: rgb(55, 53, 47);">Evidência</h2>
-                    <div class="space-y-4">
-                        <div>
-                            <label class="text-sm font-medium block mb-2" style="color: rgb(55, 53, 47);">Evidências</label>
-                            
-                            <!-- Upload de múltiplos arquivos -->
-                            <div class="mb-4">
-                                <label for="cenario-evidencia-file-view" class="text-xs font-medium block mb-2" style="color: rgba(55, 53, 47, 0.65);">Upload de Arquivos</label>
-                                <div class="flex items-center justify-center w-full">
-                                    <label for="cenario-evidencia-file-view" class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer transition-colors" style="border-color: rgba(55, 53, 47, 0.16); background: rgba(242, 241, 238, 0.3);" onmouseover="this.style.backgroundColor='rgba(242, 241, 238, 0.5)'" onmouseout="this.style.backgroundColor='rgba(242, 241, 238, 0.3)'">
-                                        <div class="flex flex-col items-center justify-center pt-5 pb-6">
-                                            <svg class="w-10 h-10 mb-3" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-                                            </svg>
-                                            <p class="mb-2 text-sm" style="color: rgba(55, 53, 47, 0.65);"><span class="font-medium">Clique para upload</span> ou arraste e solte</p>
-                                            <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">PNG, JPG, JPEG ou MP4 (MAX. 10MB cada) - Múltiplos arquivos permitidos</p>
-                                        </div>
-                                        <input type="file" id="cenario-evidencia-file-view" accept=".png,.jpeg,.jpg,.mp4,image/png,image/jpeg,video/mp4" multiple class="hidden">
-                                    </label>
-                                </div>
-                            </div>
-
-                            <!-- Campo para adicionar links -->
-                            <div class="mb-4">
-                                <label for="cenario-evidencia-link-view" class="text-xs font-medium block mb-2" style="color: rgba(55, 53, 47, 0.65);">Adicionar Link de Evidência</label>
-                                <div class="flex gap-2">
-                                    <input type="text" id="cenario-evidencia-link-view" placeholder="https://exemplo.com/evidencia" class="flex-1 px-3 py-2 rounded border text-sm transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.background='white';" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.background='white';">
-                                    <button type="button" id="btn-adicionar-link-evidencia-view" class="px-4 py-2 text-sm text-white rounded transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
-                                        Adicionar
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Lista de evidências -->
-                            <div id="lista-evidencias-view" class="space-y-2 mb-4">
-                                <!-- Evidências serão adicionadas aqui dinamicamente -->
-                            </div>
-                            
-                            <input type="hidden" id="cenario-evidencia-data-view">
-                        </div>
-                    </div>
+        <!-- Barra de Ações Fixa -->
+        <div class="sticky-footer">
+            <div class="max-w-7xl mx-auto px-4 lg:px-6 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+                <div class="flex items-center gap-2 text-sm" style="color: rgba(55, 53, 47, 0.65);">
+                    <span id="unsaved-indicator" class="px-2 py-1 rounded text-xs" style="background: rgba(234, 179, 8, 0.2); color: rgb(161, 98, 7); display: none;">
+                        Mudanças não salvas
+                    </span>
+                    <span class="text-xs">Pressione <kbd class="px-1.5 py-0.5 rounded" style="background: rgba(55, 53, 47, 0.06);">Ctrl+S</kbd> para salvar</span>
                 </div>
-
-                <!-- Botões de Ação -->
-                <div class="bg-white rounded-lg border p-4 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3" style="border-color: rgba(55, 53, 47, 0.09);">
-                    <button type="button" id="btn-cancelar-cenario-view" class="px-4 py-2 rounded text-sm transition-colors flex items-center justify-center" style="color: rgb(55, 53, 47); background: rgba(55, 53, 47, 0.06);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'" onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'">
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                <div class="flex gap-3">
+                    <button type="button" id="btn-cancelar-cenario-view" class="px-4 py-2 rounded text-sm transition-colors flex items-center justify-center" 
+                            style="color: rgb(55, 53, 47); background: rgba(55, 53, 47, 0.06);"
+                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
                         Cancelar
                     </button>
-                    <button type="submit" id="btn-salvar-cenario-view" class="px-6 py-2 text-sm text-white rounded transition-colors flex items-center justify-center" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    <button type="submit" id="btn-salvar-cenario-view" form="form-cenario-view" class="px-6 py-2 text-sm text-white rounded transition-colors flex items-center justify-center" 
+                            style="background: rgb(46, 170, 220);"
+                            onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                            onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
                         Salvar Cenário
                     </button>
                 </div>
-            </form>
+            </div>
         </div>
     </section>
 
@@ -1920,30 +2381,38 @@
 
     <!-- Modal: Notificação Genérico -->
     <div id="modal-notificacao" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
-        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
-            <div class="px-6 py-4">
-                <div class="flex items-start gap-3">
-                <!-- Ícone -->
-                    <div id="modal-notificacao-icone" class="flex-shrink-0">
-                    <!-- Ícone será preenchido dinamicamente -->
-                </div>
-                <!-- Conteúdo -->
-                <div class="flex-1 min-w-0">
-                        <div class="flex items-start justify-between mb-2">
-                            <h3 id="modal-notificacao-titulo" class="text-lg font-semibold" style="color: rgb(55, 53, 47);"></h3>
-                            <button id="btn-fechar-modal-notificacao" class="p-1 rounded transition-colors ml-2" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                                </svg>
-                            </button>
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 overflow-hidden" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+            <!-- Header com título e botão fechar -->
+            <div class="px-6 py-4 border-b" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <!-- Ícone -->
+                        <div id="modal-notificacao-icone" class="flex-shrink-0">
+                            <!-- Ícone será preenchido dinamicamente -->
+                        </div>
+                        <!-- Título -->
+                        <h3 id="modal-notificacao-titulo" class="text-lg font-semibold flex-1 min-w-0" style="color: rgb(55, 53, 47);"></h3>
                     </div>
-                        <p id="modal-notificacao-mensagem" class="text-sm whitespace-pre-wrap break-words" style="color: rgba(55, 53, 47, 0.65);"></p>
+                    <!-- Botão Fechar -->
+                    <button id="btn-fechar-modal-notificacao" type="button" class="p-1 rounded transition-colors ml-2 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
                 </div>
             </div>
-                <div class="flex justify-end mt-4">
-                    <button id="btn-ok-modal-notificacao" type="button" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
-                    OK
-                </button>
+            
+            <!-- Conteúdo da mensagem -->
+            <div class="px-6 py-4">
+                <div id="modal-notificacao-mensagem" class="text-sm break-words" style="color: rgba(55, 53, 47, 0.65);"></div>
+            </div>
+            
+            <!-- Footer com botão OK -->
+            <div class="px-6 py-4" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex justify-end">
+                    <button id="btn-ok-modal-notificacao" type="button" class="px-4 py-2 rounded text-sm font-medium text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
+                        OK
+                    </button>
                 </div>
             </div>
         </div>
@@ -2295,6 +2764,23 @@
     
     <!-- Tratamento global de erros de recursos -->
     <script>
+        // Suprime erros de extensões do Chrome (runtime.lastError)
+        // Este erro é causado por extensões do navegador, não pelo código do projeto
+        (function() {
+            const originalError = console.error;
+            console.error = function(...args) {
+                const message = args.join(' ');
+                if (message.includes('runtime.lastError') || 
+                    message.includes('Unchecked runtime.lastError') ||
+                    message.includes('message channel closed') ||
+                    message.includes('asynchronous response')) {
+                    // Suprime silenciosamente - é um erro de extensão do navegador
+                    return;
+                }
+                originalError.apply(console, args);
+            };
+        })();
+        
         // Intercepta requisições 404 do Chrome DevTools
         const originalFetch = window.fetch;
         window.fetch = function(...args) {
@@ -2387,6 +2873,16 @@
         // Intercepta promessas rejeitadas relacionadas a recursos
         window.addEventListener('unhandledrejection', function(e) {
             const message = e.reason?.message || String(e.reason || '');
+            
+            // Suprime erros de extensões do Chrome (runtime.lastError)
+            if (message.includes('runtime.lastError') || 
+                message.includes('Unchecked runtime.lastError') ||
+                message.includes('message channel closed') ||
+                message.includes('asynchronous response')) {
+                e.preventDefault();
+                return true;
+            }
+            
             if (message.includes('ERR_CONNECTION_RESET') || 
                 message.includes('Failed to load resource') ||
                 message.includes('net::ERR_CONNECTION_RESET')) {
