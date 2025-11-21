@@ -2649,6 +2649,7 @@ const getPainelCenariosElements = () => {
         cache.listaCenarios = document.getElementById('kanban-cenarios-board'); // Atualizado para Kanban
         cache.btnNovoCenario = document.getElementById('btn-novo-cenario');
         cache.btnExcluirTarefa = document.getElementById('btn-excluir-tarefa');
+        cache.btnExportarTarefaPDF = document.getElementById('btn-exportar-tarefa-pdf');
         cache.tituloTarefaEl = document.getElementById('titulo-tarefa-selecionada');
         cache.btnEditarTitulo = document.getElementById('btn-editar-titulo-tarefa');
         getPainelCenariosElements._cache = cache;
@@ -2818,6 +2819,18 @@ const atualizarPermissoesBotoes = (elements, apenasVisualizador, podeEditar, pod
                 } else {
                     elements.btnExcluirTarefa.classList.add('opacity-50', 'cursor-not-allowed');
                 }
+            }
+        }
+
+        // Botão exportar PDF da tarefa (habilitado se houver cenários)
+        if (elements.btnExportarTarefaPDF) {
+            const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+            const temCenarios = tarefa?.cenarios && tarefa.cenarios.length > 0;
+            elements.btnExportarTarefaPDF.disabled = !temCenarios;
+            if (temCenarios) {
+                elements.btnExportarTarefaPDF.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                elements.btnExportarTarefaPDF.classList.add('opacity-50', 'cursor-not-allowed');
             }
         }
     } catch (error) {
@@ -3016,6 +3029,17 @@ const renderizarCenarios = () => {
         // Atualiza o título da tarefa
         if (elements.tituloTarefaEl) {
             elements.tituloTarefaEl.textContent = tarefa.titulo || tarefa.nome || 'Cenários de Teste';
+        }
+        
+        // Atualiza botão exportar PDF (habilitado se houver cenários)
+        if (elements.btnExportarTarefaPDF) {
+            const temCenarios = tarefa.cenarios && tarefa.cenarios.length > 0;
+            elements.btnExportarTarefaPDF.disabled = !temCenarios;
+            if (temCenarios) {
+                elements.btnExportarTarefaPDF.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                elements.btnExportarTarefaPDF.classList.add('opacity-50', 'cursor-not-allowed');
+            }
         }
         
         // Atualiza breadcrumb
@@ -9327,15 +9351,23 @@ const exportarTarefa = async (sprintId, tarefaId) => {
 
             // Lista de cenários
             tarefa.cenarios.forEach((c, idx) => {
-                // Verifica se precisa de nova página
-                if (yPos > pageHeight - 60) {
+                // Cada cenário começa em uma nova página (exceto o primeiro se houver espaço)
+                if (idx > 0 || yPos > pageHeight - 60) {
                     doc.addPage();
                     yPos = 20;
                 }
 
                 // Calcula altura estimada do conteúdo (define fonte para cálculos precisos)
                 doc.setFontSize(9);
-                let estimatedHeight = 25; // Base: título, ID, status
+                let estimatedHeight = 15; // Base: ID, status
+                
+                // Título (com quebra de linha)
+                doc.setFontSize(13);
+                const tituloComNumeroCalc = `${idx + 1}. ${c.titulo || 'Sem título'}`;
+                const tituloWidthCalc = contentWidth - 20;
+                const tituloLinesCalc = doc.splitTextToSize(tituloComNumeroCalc, tituloWidthCalc);
+                estimatedHeight += tituloLinesCalc.length * 6 + 2;
+                doc.setFontSize(9);
                 
                 if (c.funcionalidade) {
                     const funcText = doc.splitTextToSize(c.funcionalidade, contentWidth - 16);
@@ -9363,14 +9395,18 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 
                 if (c.observacao) estimatedHeight += 8;
                 
-                // Calcula altura para links de evidência
+                // Calcula altura para links de evidência (com cálculo preciso)
                 const evidenciasParaCalc = normalizarEvidencias(c.evidencias || c.evidencia);
                 const linksEvidenciaParaCalc = evidenciasParaCalc.filter(e => e.tipo === 'link');
                 if (linksEvidenciaParaCalc.length > 0) {
-                    estimatedHeight += 8; // Label
+                    estimatedHeight += 12; // Label + espaçamento
                     linksEvidenciaParaCalc.forEach(link => {
-                        const linkLines = doc.splitTextToSize(link.dados, contentWidth - 16);
-                        estimatedHeight += linkLines.length * 4.5 + 2;
+                        const linkWidth = contentWidth - 20;
+                        const linkLines = doc.splitTextToSize(link.dados || '', linkWidth);
+                        estimatedHeight += linkLines.length * 4.5 + 3;
+                        if (link.nome && link.nome !== link.dados) {
+                            estimatedHeight += 4.5; // Altura do nome
+                        }
                     });
                 }
 
@@ -9388,12 +9424,23 @@ const exportarTarefa = async (sprintId, tarefaId) => {
 
                 let currentY = yPos;
 
-                // Título do cenário
+                // Título do cenário (com quebra de linha automática)
                 doc.setFontSize(13);
                 doc.setFont(undefined, 'bold');
                 doc.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
-                doc.text(`${idx + 1}. ${c.titulo}`, margin + 8, currentY);
-                currentY += 7;
+                const tituloComNumero = `${idx + 1}. ${c.titulo || 'Sem título'}`;
+                const tituloWidth = contentWidth - 20; // Largura disponível para o título
+                const tituloLines = doc.splitTextToSize(tituloComNumero, tituloWidth);
+                const tituloHeight = tituloLines.length * 6; // Altura estimada do título
+                
+                // Verifica se o título cabe na página atual
+                if (currentY + tituloHeight > pageHeight - margin - 30) {
+                    doc.addPage();
+                    currentY = 20;
+                }
+                
+                doc.text(tituloLines, margin + 8, currentY);
+                currentY += tituloHeight + 2;
 
                 // ID
                 doc.setFontSize(8);
@@ -9500,33 +9547,72 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     currentY += 5;
                 }
 
-                // Links de Evidência
+                // Links de Evidência (com verificação de quebra de página)
                 const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
                 const linksEvidencia = evidencias.filter(e => e.tipo === 'link');
                 if (linksEvidencia.length > 0) {
                     currentY += 3;
+                    
+                    // Verifica se precisa de nova página antes de renderizar links
+                    if (currentY > pageHeight - 50) {
+                        doc.addPage();
+                        currentY = 20;
+                    }
+                    
                     doc.setFontSize(9);
                     doc.setFont(undefined, 'bold');
                     doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
                     doc.text('Links de Evidência:', margin + 8, currentY);
                     doc.setFont(undefined, 'normal');
-                    currentY += 5;
+                    currentY += 6;
                     
                     linksEvidencia.forEach((link, linkIdx) => {
-                        // Nome do link (se houver e for diferente da URL)
-                        if (link.nome && link.nome !== link.dados) {
-                            doc.setFontSize(8);
-                            doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                            doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 12, currentY);
-                            currentY += 4;
+                        // Verifica se precisa de nova página antes de cada link
+                        if (currentY > pageHeight - 40) {
+                            doc.addPage();
+                            currentY = 20;
                         }
                         
-                        // URL do link
+                        // Nome do link (se houver e for diferente da URL)
+                        if (link.nome && link.nome !== link.dados) {
+                            // Verifica se precisa de nova página antes do nome
+                            if (currentY > pageHeight - 35) {
+                                doc.addPage();
+                                currentY = 20;
+                            }
+                            doc.setFontSize(8);
+                            doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                            doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 10, currentY);
+                            currentY += 4.5;
+                        }
+                        
+                        // Calcula quantas linhas o link vai ocupar
                         doc.setFontSize(8);
-                        doc.setTextColor(59, 130, 246); // Azul para links
-                        const linkLines = doc.splitTextToSize(link.dados, contentWidth - 16);
-                        doc.text(linkLines, margin + 12, currentY);
-                        currentY += linkLines.length * 4.5 + 2;
+                        const linkWidth = contentWidth - 20; // Largura disponível para o link
+                        // Garante que o link tenha dados válidos
+                        const linkUrl = link.dados || link.url || link.link || '';
+                        if (linkUrl) {
+                            const linkLines = doc.splitTextToSize(linkUrl, linkWidth);
+                            const linkHeight = linkLines.length * 4.5;
+                            
+                            // Verifica se o link cabe na página atual
+                            if (currentY + linkHeight > pageHeight - margin) {
+                                doc.addPage();
+                                currentY = 20;
+                            }
+                            
+                            // URL do link
+                            doc.setFontSize(8);
+                            doc.setTextColor(59, 130, 246); // Azul para links
+                            doc.text(linkLines, margin + 10, currentY);
+                            currentY += linkHeight + 3;
+                        } else {
+                            // Se não houver URL, mostra mensagem
+                            doc.setFontSize(8);
+                            doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                            doc.text('(Link não disponível)', margin + 10, currentY);
+                            currentY += 4.5;
+                        }
                         doc.setTextColor(0, 0, 0);
                     });
                 }
@@ -9598,6 +9684,411 @@ const exportarTarefa = async (sprintId, tarefaId) => {
         mostrarModalErro('Não foi possível exportar a tarefa.');
     }
 }
+
+// ===============================
+// Exportação de Tarefa apenas em PDF (sem ZIP)
+// ===============================
+const exportarTarefaPDF = (sprintId, tarefaId) => {
+    const sprint = getSprint(sprintId);
+    if (!sprint) {
+        mostrarModalErro('Sprint não encontrada.');
+        return;
+    }
+    const tarefa = getTarefa(sprintId, tarefaId);
+    if (!tarefa || !tarefa.cenarios || tarefa.cenarios.length === 0) {
+        mostrarModalAviso('Esta tarefa não possui cenários para exportar.', 'Nenhum cenário');
+        return;
+    }
+
+    // Verifica se jsPDF está disponível
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        mostrarModalErro('Biblioteca jsPDF não carregada. Não é possível exportar PDF.', 'Erro ao exportar');
+        return;
+    }
+
+    try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        let yPos = 20;
+        const pageWidth = doc.internal.pageSize.width;
+        const pageHeight = doc.internal.pageSize.height;
+        const margin = 14;
+        const contentWidth = pageWidth - (margin * 2);
+
+        // Cores do tema (em RGB para jsPDF)
+        const colors = {
+            primary: [79, 70, 229],      // Indigo
+            primaryLight: [99, 102, 241], // Indigo mais claro
+            success: [34, 197, 94],      // Verde
+            danger: [239, 68, 68],       // Vermelho
+            warning: [234, 179, 8],      // Amarelo
+            gray: [107, 114, 128],       // Cinza
+            lightGray: [243, 244, 246],  // Cinza claro
+            dark: [31, 41, 55]           // Escuro
+        };
+
+        // Cabeçalho estilizado alinhado
+        doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+        doc.rect(0, 0, pageWidth, 55, 'F');
+
+        // Centraliza o título principal no topo
+        doc.setFontSize(22);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(255, 255, 255);
+        doc.text('Cenários de Teste', pageWidth / 2, 20, { align: 'center' });
+
+        // Sprint centralizado abaixo do título
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'normal');
+        doc.text(`Sprint: ${sprint.nome}`, pageWidth / 2, 33, { align: 'center' });
+
+        // Alinhar "Tarefa: ..." ao centro
+        doc.setFontSize(10);
+        doc.setTextColor(255, 255, 255);
+        const tarefaLabel = 'Tarefa: ';
+        const tarefaLabelWidth = doc.getTextWidth(tarefaLabel);
+        const maxTarefaWidth = pageWidth - margin * 2 - tarefaLabelWidth;
+        const tarefaTituloLines = doc.splitTextToSize(tarefa.titulo, maxTarefaWidth);
+
+        // Monta linha única com label + título (primeira linha)
+        let tarefaLines = [];
+        if (tarefaTituloLines.length > 0) {
+            tarefaLines.push(tarefaLabel + tarefaTituloLines[0]);
+            // Demais linhas só com continuação do título
+            for (let i = 1; i < tarefaTituloLines.length && i < 2; i++) {
+                tarefaLines.push(tarefaTituloLines[i]);
+            }
+        } else {
+            tarefaLines.push(tarefaLabel);
+        }
+
+        // Centraliza as linhas de "Tarefa" abaixo do Sprint
+        let tarefaStartY = 43;
+        for (let i = 0; i < tarefaLines.length; i++) {
+            doc.text(tarefaLines[i], pageWidth / 2, tarefaStartY + i * 5, { align: 'center' });
+        }
+        
+        // Restaura cor padrão
+        doc.setTextColor(0, 0, 0);
+        
+        // Linha divisória
+        const linhaDivisoriaY = tarefaTituloLines.length > 1 ? 60 : 55;
+        doc.setDrawColor(colors.primaryLight[0], colors.primaryLight[1], colors.primaryLight[2]);
+        doc.setLineWidth(1);
+        doc.line(margin, linhaDivisoriaY, pageWidth - margin, linhaDivisoriaY);
+
+        yPos = linhaDivisoriaY + 8;
+
+        // Informações da exportação
+        doc.setFontSize(9);
+        doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+        doc.text(`Exportado em: ${new Date().toLocaleString('pt-BR')}`, margin, yPos);
+        yPos += 12;
+
+        // Lista de cenários (reutiliza a mesma lógica da função exportarTarefa)
+        tarefa.cenarios.forEach((c, idx) => {
+            // Cada cenário começa em uma nova página (exceto o primeiro se houver espaço)
+            if (idx > 0 || yPos > pageHeight - 60) {
+                doc.addPage();
+                yPos = 20;
+            }
+
+            // Calcula altura estimada do conteúdo
+            doc.setFontSize(9);
+            let estimatedHeight = 15; // Base: ID, status
+            
+            // Título (com quebra de linha)
+            doc.setFontSize(13);
+            const tituloComNumeroCalc2 = `${idx + 1}. ${c.titulo || 'Sem título'}`;
+            const tituloWidthCalc2 = contentWidth - 20;
+            const tituloLinesCalc2 = doc.splitTextToSize(tituloComNumeroCalc2, tituloWidthCalc2);
+            estimatedHeight += tituloLinesCalc2.length * 6 + 2;
+            doc.setFontSize(9);
+            
+            if (c.funcionalidade) {
+                const funcText = doc.splitTextToSize(c.funcionalidade, contentWidth - 16);
+                estimatedHeight += 10 + (funcText.length * 4.5);
+            } else {
+                estimatedHeight += 10;
+            }
+            
+            if (c.passos) {
+                const passos = doc.splitTextToSize(c.passos, contentWidth - 16);
+                estimatedHeight += 8 + (passos.length * 4.5);
+            }
+            
+            if (c.resultadoEsperado) {
+                const resultado = doc.splitTextToSize(c.resultadoEsperado, contentWidth - 16);
+                estimatedHeight += 8 + (resultado.length * 4.5);
+            }
+            
+            if (c.gherkin) {
+                doc.setFontSize(8);
+                const gherkinText = doc.splitTextToSize(c.gherkin, contentWidth - 20);
+                estimatedHeight += 8 + (gherkinText.length * 4.5) + 3;
+                doc.setFontSize(9);
+            }
+            
+            if (c.observacao) estimatedHeight += 8;
+            
+            // Links de evidência (com cálculo preciso)
+            const evidenciasParaCalc = normalizarEvidencias(c.evidencias || c.evidencia);
+            const linksEvidenciaParaCalc = evidenciasParaCalc.filter(e => e.tipo === 'link');
+            if (linksEvidenciaParaCalc.length > 0) {
+                estimatedHeight += 12; // Label + espaçamento
+                linksEvidenciaParaCalc.forEach(link => {
+                    const linkWidth = contentWidth - 20;
+                    const linkLines = doc.splitTextToSize(link.dados || '', linkWidth);
+                    estimatedHeight += linkLines.length * 4.5 + 3;
+                    if (link.nome && link.nome !== link.dados) {
+                        estimatedHeight += 4.5; // Altura do nome
+                    }
+                });
+            }
+
+            const startY = yPos - 10;
+
+            // Linha lateral colorida
+            doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+            doc.rect(margin - 2, startY, 4, estimatedHeight, 'F');
+
+            // Borda superior e inferior sutis
+            doc.setDrawColor(colors.lightGray[0], colors.lightGray[1], colors.lightGray[2]);
+            doc.setLineWidth(0.5);
+            doc.line(margin - 2, startY, pageWidth - margin + 2, startY);
+            doc.line(margin - 2, startY + estimatedHeight, pageWidth - margin + 2, startY + estimatedHeight);
+
+            let currentY = yPos;
+
+            // Título do cenário (com quebra de linha automática)
+            doc.setFontSize(13);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
+            const tituloComNumero = `${idx + 1}. ${c.titulo || 'Sem título'}`;
+            const tituloWidth = contentWidth - 20; // Largura disponível para o título
+            const tituloLines = doc.splitTextToSize(tituloComNumero, tituloWidth);
+            const tituloHeight = tituloLines.length * 6; // Altura estimada do título
+            
+            // Verifica se o título cabe na página atual
+            if (currentY + tituloHeight > pageHeight - margin - 30) {
+                doc.addPage();
+                currentY = 20;
+            }
+            
+            doc.text(tituloLines, margin + 8, currentY);
+            currentY += tituloHeight + 2;
+
+            // ID
+            doc.setFontSize(8);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+            doc.text(`ID: ${c.id}`, margin + 8, currentY);
+            currentY += 6;
+
+            // Status
+            const status = c.status || 'Pendente';
+            doc.setFontSize(8);
+            let statusColor = colors.gray;
+            if (status.toLowerCase().includes('aprovado')) statusColor = colors.success;
+            else if (status.toLowerCase().includes('falhou')) statusColor = colors.danger;
+            else if (status.toLowerCase().includes('progresso')) statusColor = colors.primary;
+            else statusColor = colors.warning;
+            
+            doc.setTextColor(statusColor[0], statusColor[1], statusColor[2]);
+            doc.text(`Status: ${status}`, margin + 8, currentY);
+            currentY += 6;
+            doc.setTextColor(0, 0, 0);
+
+            // Funcionalidade
+            doc.setFontSize(9);
+            doc.setFont(undefined, 'bold');
+            doc.text('Funcionalidade:', margin + 8, currentY);
+            doc.setFont(undefined, 'normal');
+            currentY += 5;
+            
+            if (c.funcionalidade) {
+                const funcText = doc.splitTextToSize(c.funcionalidade, contentWidth - 16);
+                doc.setFontSize(9);
+                doc.text(funcText, margin + 12, currentY);
+                currentY += funcText.length * 4.5;
+            } else {
+                doc.setFontSize(9);
+                doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                doc.text('N/A', margin + 12, currentY);
+                doc.setTextColor(0, 0, 0);
+                currentY += 4.5;
+            }
+
+            // Passos
+            if (c.passos) {
+                currentY += 3;
+                doc.setFontSize(9);
+                doc.setFont(undefined, 'bold');
+                doc.text('Passos para Execução:', margin + 8, currentY);
+                doc.setFont(undefined, 'normal');
+                currentY += 5;
+                const passos = doc.splitTextToSize(c.passos, contentWidth - 16);
+                doc.setFontSize(9);
+                doc.text(passos, margin + 12, currentY);
+                currentY += passos.length * 4.5;
+            }
+
+            // Resultado Esperado
+            if (c.resultadoEsperado) {
+                currentY += 3;
+                doc.setFontSize(9);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(colors.success[0], colors.success[1], colors.success[2]);
+                doc.text('Resultado Esperado:', margin + 8, currentY);
+                doc.setTextColor(0, 0, 0);
+                doc.setFont(undefined, 'normal');
+                currentY += 5;
+                const resultado = doc.splitTextToSize(c.resultadoEsperado, contentWidth - 16);
+                doc.setFontSize(9);
+                doc.text(resultado, margin + 12, currentY);
+                currentY += resultado.length * 4.5;
+            }
+
+            // Gherkin
+            if (c.gherkin) {
+                currentY += 3;
+                
+                doc.setFontSize(8);
+                const gherkinText = doc.splitTextToSize(c.gherkin, contentWidth - 20);
+                const gherkinHeight = gherkinText.length * 4.5 + 3;
+                const gherkinTotalHeight = 5 + gherkinHeight + 2;
+                
+                if (currentY + gherkinTotalHeight > pageHeight - margin) {
+                    doc.addPage();
+                    currentY = 20;
+                }
+                
+                doc.setFontSize(9);
+                doc.setFont(undefined, 'bold');
+                doc.text('Gherkin:', margin + 8, currentY);
+                doc.setFont(undefined, 'normal');
+                currentY += 5;
+                
+                doc.setFillColor(248, 250, 252);
+                doc.setDrawColor(226, 232, 240);
+                doc.roundedRect(margin + 10, currentY - 3, contentWidth - 20, gherkinHeight, 1, 1, 'FD');
+                
+                doc.setFontSize(8);
+                doc.setTextColor(75, 85, 99);
+                doc.text(gherkinText, margin + 14, currentY);
+                doc.setTextColor(0, 0, 0);
+                currentY += gherkinHeight + 2;
+            }
+
+            // Observação
+            if (c.observacao) {
+                currentY += 3;
+                doc.setFontSize(9);
+                doc.setFont(undefined, 'italic');
+                doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                doc.text(`Observação: ${c.observacao}`, margin + 8, currentY);
+                doc.setFont(undefined, 'normal');
+                doc.setTextColor(0, 0, 0);
+                currentY += 5;
+            }
+
+            // Links de Evidência (com verificação de quebra de página)
+            const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
+            const linksEvidencia = evidencias.filter(e => e.tipo === 'link');
+            if (linksEvidencia.length > 0) {
+                currentY += 3;
+                
+                // Verifica se precisa de nova página antes de renderizar links
+                if (currentY > pageHeight - 50) {
+                    doc.addPage();
+                    currentY = 20;
+                }
+                
+                doc.setFontSize(9);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+                doc.text('Links de Evidência:', margin + 8, currentY);
+                doc.setFont(undefined, 'normal');
+                currentY += 6;
+                
+                linksEvidencia.forEach((link, linkIdx) => {
+                    // Verifica se precisa de nova página antes de cada link
+                    if (currentY > pageHeight - 40) {
+                        doc.addPage();
+                        currentY = 20;
+                    }
+                    
+                    // Nome do link (se houver e for diferente da URL)
+                    if (link.nome && link.nome !== link.dados) {
+                        // Verifica se precisa de nova página antes do nome
+                        if (currentY > pageHeight - 35) {
+                            doc.addPage();
+                            currentY = 20;
+                        }
+                        doc.setFontSize(8);
+                        doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                        doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 10, currentY);
+                        currentY += 4.5;
+                    }
+                    
+                    // Calcula quantas linhas o link vai ocupar
+                    doc.setFontSize(8);
+                    const linkWidth = contentWidth - 20; // Largura disponível para o link
+                    // Garante que o link tenha dados válidos
+                    const linkUrl = link.dados || link.url || link.link || '';
+                    if (linkUrl) {
+                        const linkLines = doc.splitTextToSize(linkUrl, linkWidth);
+                        const linkHeight = linkLines.length * 4.5;
+                        
+                        // Verifica se o link cabe na página atual
+                        if (currentY + linkHeight > pageHeight - margin) {
+                            doc.addPage();
+                            currentY = 20;
+                        }
+                        
+                        // URL do link
+                        doc.setFontSize(8);
+                        doc.setTextColor(59, 130, 246); // Azul para links
+                        doc.text(linkLines, margin + 10, currentY);
+                        currentY += linkHeight + 3;
+                    } else {
+                        // Se não houver URL, mostra mensagem
+                        doc.setFontSize(8);
+                        doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                        doc.text('(Link não disponível)', margin + 10, currentY);
+                        currentY += 4.5;
+                    }
+                    doc.setTextColor(0, 0, 0);
+                });
+            }
+
+            yPos = currentY + 10;
+        });
+
+        // Adiciona numeração de páginas
+        const totalPages = doc.internal.pages.length - 1;
+        for (let i = 1; i <= totalPages; i++) {
+            doc.setPage(i);
+            doc.setFontSize(8);
+            doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+            doc.text(
+                `Página ${i} de ${totalPages}`,
+                pageWidth / 2,
+                pageHeight - 10,
+                { align: 'center' }
+            );
+        }
+
+        // Baixa o PDF
+        const pdfFileName = `Cenarios-Teste-${sanitizeFileName(sprint.nome)}-${sanitizeFileName(tarefa.titulo)}.pdf`;
+        doc.save(pdfFileName);
+
+        mostrarModalSucesso(`PDF exportado com sucesso!\n\n${tarefa.cenarios.length} cenário(s) exportado(s).`, 'Exportação Concluída');
+    } catch (error) {
+        console.error('Erro ao exportar PDF da tarefa:', error);
+        mostrarModalErro('Não foi possível exportar o PDF da tarefa. Verifique a console para mais detalhes.');
+    }
+};
 
 // ===============================
 // Exportação de Cenários para Azure DevOps (CSV)
@@ -10556,6 +11047,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 await importarCenariosCSV(file);
                 // Limpa o input para permitir importar o mesmo arquivo novamente
                 e.target.value = '';
+            }
+        });
+    }
+    
+    // 7.2. Evento: Exportar PDF da Tarefa
+    const btnExportarTarefaPDF = document.getElementById('btn-exportar-tarefa-pdf');
+    if (btnExportarTarefaPDF) {
+        btnExportarTarefaPDF.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (sprintSelecionadaId && tarefaSelecionadaId) {
+                exportarTarefaPDF(sprintSelecionadaId, tarefaSelecionadaId);
+            } else {
+                mostrarModalAviso('Selecione uma Sprint e uma Tarefa para exportar.', 'Atenção');
             }
         });
     }
@@ -13322,7 +13827,15 @@ const exportarCenarioPDF = () => {
 
         // Calcula altura estimada do conteúdo
         doc.setFontSize(9);
-        let estimatedHeight = 25; // Base: título, ID, status
+        let estimatedHeight = 15; // Base: ID, status
+        
+        // Título (com quebra de linha)
+        doc.setFontSize(13);
+        const tituloCenarioCalc = cenario.titulo || 'Sem título';
+        const tituloWidthCalc3 = contentWidth - 20;
+        const tituloLinesCalc3 = doc.splitTextToSize(tituloCenarioCalc, tituloWidthCalc3);
+        estimatedHeight += tituloLinesCalc3.length * 6 + 2;
+        doc.setFontSize(9);
         
         if (cenario.funcionalidade) {
             const funcText = doc.splitTextToSize(cenario.funcionalidade, contentWidth - 16);
@@ -13350,14 +13863,19 @@ const exportarCenarioPDF = () => {
         
         if (cenario.observacao) estimatedHeight += 8;
         
-        // Calcula altura para links de evidência
+        // Calcula altura para links de evidência (com cálculo preciso)
         const evidenciasParaCalc = normalizarEvidencias(cenario.evidencias || cenario.evidencia);
         const linksEvidenciaParaCalc = evidenciasParaCalc.filter(e => e.tipo === 'link');
         if (linksEvidenciaParaCalc.length > 0) {
-            estimatedHeight += 8; // Label
+            estimatedHeight += 12; // Label + espaçamento
             linksEvidenciaParaCalc.forEach(link => {
-                const linkLines = doc.splitTextToSize(link.dados || link.url || link.link || '#', contentWidth - 16);
-                estimatedHeight += linkLines.length * 4.5 + 2;
+                const linkUrl = link.dados || link.url || link.link || '#';
+                const linkWidth = contentWidth - 20;
+                const linkLines = doc.splitTextToSize(linkUrl, linkWidth);
+                estimatedHeight += linkLines.length * 4.5 + 3;
+                if (link.nome && link.nome !== linkUrl) {
+                    estimatedHeight += 4.5; // Altura do nome
+                }
             });
         }
 
@@ -13375,12 +13893,23 @@ const exportarCenarioPDF = () => {
 
         let currentY = yPos;
 
-        // Título do cenário
+        // Título do cenário (com quebra de linha automática)
         doc.setFontSize(13);
         doc.setFont(undefined, 'bold');
         doc.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
-        doc.text(cenario.titulo || 'Sem título', margin + 8, currentY);
-        currentY += 7;
+        const tituloCenario = cenario.titulo || 'Sem título';
+        const tituloWidth = contentWidth - 20; // Largura disponível para o título
+        const tituloLines = doc.splitTextToSize(tituloCenario, tituloWidth);
+        const tituloHeight = tituloLines.length * 6; // Altura estimada do título
+        
+        // Verifica se o título cabe na página atual
+        if (currentY + tituloHeight > pageHeight - margin - 30) {
+            doc.addPage();
+            currentY = 20;
+        }
+        
+        doc.text(tituloLines, margin + 8, currentY);
+        currentY += tituloHeight + 2;
 
         // ID
         doc.setFontSize(8);
@@ -13493,34 +14022,71 @@ const exportarCenarioPDF = () => {
             currentY += 5;
         }
 
-        // Links de Evidência - mesmo estilo do ZIP
+        // Links de Evidência (com verificação de quebra de página)
         const evidencias = normalizarEvidencias(cenario.evidencias || cenario.evidencia);
         const linksEvidencia = evidencias.filter(e => e.tipo === 'link');
         if (linksEvidencia.length > 0) {
             currentY += 3;
+            
+            // Verifica se precisa de nova página antes de renderizar links
+            if (currentY > pageHeight - 50) {
+                doc.addPage();
+                currentY = 20;
+            }
+            
             doc.setFontSize(9);
             doc.setFont(undefined, 'bold');
             doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
             doc.text('Links de Evidência:', margin + 8, currentY);
             doc.setFont(undefined, 'normal');
-            currentY += 5;
+            currentY += 6;
             
             linksEvidencia.forEach((link, linkIdx) => {
-                // Nome do link (se houver e for diferente da URL)
-                if (link.nome && link.nome !== (link.dados || link.url || link.link)) {
-                    doc.setFontSize(8);
-                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                    doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 12, currentY);
-                    currentY += 4;
+                // Verifica se precisa de nova página antes de cada link
+                if (currentY > pageHeight - 40) {
+                    doc.addPage();
+                    currentY = 20;
                 }
                 
-                // URL do link
+                // Nome do link (se houver e for diferente da URL)
+                if (link.nome && link.nome !== (link.dados || link.url || link.link)) {
+                    // Verifica se precisa de nova página antes do nome
+                    if (currentY > pageHeight - 35) {
+                        doc.addPage();
+                        currentY = 20;
+                    }
+                    doc.setFontSize(8);
+                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                    doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 10, currentY);
+                    currentY += 4.5;
+                }
+                
+                // Calcula quantas linhas o link vai ocupar
                 doc.setFontSize(8);
-                doc.setTextColor(59, 130, 246); // Azul para links
-                const linkUrl = link.dados || link.url || link.link || '#';
-                const linkLines = doc.splitTextToSize(linkUrl, contentWidth - 16);
-                doc.text(linkLines, margin + 12, currentY);
-                currentY += linkLines.length * 4.5 + 2;
+                const linkUrl = link.dados || link.url || link.link || '';
+                if (linkUrl && linkUrl !== '#') {
+                    const linkWidth = contentWidth - 20; // Largura disponível para o link
+                    const linkLines = doc.splitTextToSize(linkUrl, linkWidth);
+                    const linkHeight = linkLines.length * 4.5;
+                    
+                    // Verifica se o link cabe na página atual
+                    if (currentY + linkHeight > pageHeight - margin) {
+                        doc.addPage();
+                        currentY = 20;
+                    }
+                    
+                    // URL do link
+                    doc.setFontSize(8);
+                    doc.setTextColor(59, 130, 246); // Azul para links
+                    doc.text(linkLines, margin + 10, currentY);
+                    currentY += linkHeight + 3;
+                } else {
+                    // Se não houver URL, mostra mensagem
+                    doc.setFontSize(8);
+                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                    doc.text('(Link não disponível)', margin + 10, currentY);
+                    currentY += 4.5;
+                }
                 doc.setTextColor(0, 0, 0);
             });
         }
@@ -14307,6 +14873,7 @@ const verHistoricoCenario = () => {
 window.duplicarCenario = duplicarCenario;
 window.exportarCenarioPDF = exportarCenarioPDF;
 window.exportarCenarioCSV = exportarCenarioCSV;
+window.exportarTarefaPDF = exportarTarefaPDF;
 window.importarCenariosCSV = importarCenariosCSV;
 window.verHistoricoCenario = verHistoricoCenario;
 window.toggleSectionCenario = toggleSectionCenario;
