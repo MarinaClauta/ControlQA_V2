@@ -2777,11 +2777,14 @@ const atualizarPermissoesBotoes = (elements, apenasVisualizador, podeEditar, pod
         // Botão editar título
         if (elements.btnEditarTitulo && elements.tituloTarefaEl) {
             if (podeEditarTarefa) {
-                elements.btnEditarTitulo.classList.remove('opacity-0', 'cursor-not-allowed');
+                elements.btnEditarTitulo.classList.remove('cursor-not-allowed');
                 elements.btnEditarTitulo.disabled = false;
+                // Botão aparece ao passar o mouse sobre o título (via CSS group-hover)
+                elements.tituloTarefaEl.parentElement?.parentElement?.classList.add('group');
                 elements.tituloTarefaEl.classList.add('cursor-pointer', 'hover:text-indigo-600');
             } else {
-                elements.btnEditarTitulo.classList.add('opacity-0', 'cursor-not-allowed');
+                elements.btnEditarTitulo.style.opacity = '0';
+                elements.btnEditarTitulo.classList.add('cursor-not-allowed');
                 elements.btnEditarTitulo.disabled = true;
                 elements.tituloTarefaEl.classList.remove('cursor-pointer', 'hover:text-indigo-600');
             }
@@ -2995,13 +2998,24 @@ const renderizarCenarios = () => {
         const sprint = getSprint(sprintSelecionadaId);
 
         if (!tarefa || !sprint) {
-            console.warn('Tarefa ou sprint não encontrada');
+            console.warn('[renderizarCenarios] Tarefa ou sprint não encontrada', { 
+                sprintId: sprintSelecionadaId, 
+                tarefaId: tarefaSelecionadaId,
+                sprint: sprint ? 'encontrada' : 'não encontrada',
+                tarefa: tarefa ? 'encontrada' : 'não encontrada'
+            });
             return;
         }
+        
+        console.log('[renderizarCenarios] Renderizando cenários:', {
+            sprint: sprint.nome,
+            tarefa: tarefa.titulo,
+            totalCenarios: tarefa.cenarios?.length || 0
+        });
 
-        // Atualiza o título (mantém "Cenários de Teste" como no exemplo)
+        // Atualiza o título da tarefa
         if (elements.tituloTarefaEl) {
-            elements.tituloTarefaEl.textContent = 'Cenários de Teste';
+            elements.tituloTarefaEl.textContent = tarefa.titulo || tarefa.nome || 'Cenários de Teste';
         }
         
         // Atualiza breadcrumb
@@ -10528,6 +10542,24 @@ document.addEventListener('DOMContentLoaded', () => {
         btnCriarPrimeiroCenario.addEventListener('click', () => abrirModalCenario(null));
     }
     
+    // 7.1. Evento: Importar CSV
+    const btnImportarCSV = document.getElementById('btn-importar-csv');
+    const inputImportarCSV = document.getElementById('input-importar-csv');
+    if (btnImportarCSV && inputImportarCSV) {
+        btnImportarCSV.addEventListener('click', () => {
+            inputImportarCSV.click();
+        });
+        
+        inputImportarCSV.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                await importarCenariosCSV(file);
+                // Limpa o input para permitir importar o mesmo arquivo novamente
+                e.target.value = '';
+            }
+        });
+    }
+    
     // 8. Evento: Excluir Cenário (no Modal) - se existir
     const btnExcluirCenario = document.getElementById('btn-excluir-cenario');
     if (btnExcluirCenario) {
@@ -11127,6 +11159,9 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (tipoEdicaoTitulo === 'tarefa') {
                 await atualizarTituloTarefa(idEdicaoTituloAux, idEdicaoTitulo, novoTitulo);
                 mostrarModalSucesso('Título da tarefa atualizado com sucesso!');
+                // Atualiza a interface para mostrar o novo título
+                renderizarCenarios();
+                renderizarTarefas();
             } else if (tipoEdicaoTitulo === 'pasta') {
                 await renomearPasta(idEdicaoTitulo, novoTitulo, false);
                 mostrarModalSucesso('Nome da pasta atualizado com sucesso!');
@@ -13616,6 +13651,522 @@ const exportarCenarioCSV = () => {
     }
 };
 
+/**
+ * Detecta se o CSV está no formato Azure DevOps
+ * @param {Array<string>} headers - Headers do CSV
+ * @returns {boolean} True se for formato Azure DevOps
+ */
+const isAzureDevOpsFormat = (headers) => {
+    const headersLower = headers.map(h => h.toLowerCase().trim());
+    // Verifica se tem as colunas características do Azure DevOps
+    const hasWorkItemType = headersLower.includes('work item type');
+    const hasTitle = headersLower.includes('title');
+    const hasTestStep = headersLower.includes('test step');
+    const hasStepAction = headersLower.includes('step action');
+    
+    // É formato Azure DevOps se tiver Work Item Type e Title, e pelo menos Test Step ou Step Action
+    return hasWorkItemType && hasTitle && (hasTestStep || hasStepAction);
+};
+
+/**
+ * Extrai funcionalidade do título (tenta extrair do padrão [Funcionalidade] ou usar título completo)
+ * @param {string} title - Título do cenário
+ * @returns {string} Funcionalidade extraída
+ */
+const extrairFuncionalidadeDoTitulo = (title) => {
+    if (!title) return 'Importado do Azure DevOps';
+    
+    // Tenta extrair do padrão [Funcionalidade] no início do título
+    const match = title.match(/^\[([^\]]+)\]/);
+    if (match) {
+        return match[1].trim();
+    }
+    
+    // Se não encontrar, usa as primeiras palavras do título
+    const palavras = title.split(/\s+/).slice(0, 2).join(' ');
+    return palavras || 'Importado do Azure DevOps';
+};
+
+/**
+ * Parseia CSV no formato Azure DevOps
+ * @param {Array<string>} lines - Linhas do CSV
+ * @param {Array<string>} headers - Headers do CSV
+ * @param {string} separator - Separador usado
+ * @returns {Array<Object>} Array de objetos com os dados parseados
+ */
+const parseAzureDevOpsCSV = (lines, headers, separator) => {
+    const dados = [];
+    let currentTestCase = null;
+    
+    for (let i = 1; i < lines.length; i++) {
+        const values = parseCSVLine(lines[i], separator);
+        if (values.length === 0) continue;
+        
+        // Cria um objeto com os valores indexados pelos headers
+        const row = {};
+        headers.forEach((header, index) => {
+            row[header.toLowerCase().trim()] = values[index] ? values[index].trim() : '';
+        });
+        
+        const workItemType = row['work item type'] || '';
+        const title = row['title'] || '';
+        const testStep = row['test step'] || '';
+        const stepAction = row['step action'] || '';
+        const stepExpected = row['step expected'] || '';
+        const state = row['state'] || '';
+        
+        // Se encontrou um novo Test Case (Work Item Type = "Test Case" e Title preenchido)
+        if (workItemType.toLowerCase() === 'test case' && title) {
+            // Salva o Test Case anterior se existir
+            if (currentTestCase && currentTestCase.titulo) {
+                dados.push(currentTestCase);
+            }
+            
+            // Cria novo Test Case
+            currentTestCase = {
+                funcionalidade: extrairFuncionalidadeDoTitulo(title),
+                titulo: title,
+                passos: '',
+                resultadoEsperado: '',
+                status: normalizarStatus(state),
+                observacao: ''
+            };
+        } else if (currentTestCase && testStep && stepAction) {
+            // É um passo do Test Case atual (Title vazio mas tem Test Step e Step Action)
+            const stepNumber = testStep.trim();
+            let passoTexto = `${stepNumber}. ${stepAction}`;
+            
+            if (stepExpected) {
+                passoTexto += `\n   Resultado esperado: ${stepExpected}`;
+            }
+            
+            if (currentTestCase.passos) {
+                currentTestCase.passos += '\n' + passoTexto;
+            } else {
+                currentTestCase.passos = passoTexto;
+            }
+            
+            // Se há resultado esperado no passo e não há resultado geral, usa o do passo
+            if (stepExpected && !currentTestCase.resultadoEsperado) {
+                currentTestCase.resultadoEsperado = stepExpected;
+            }
+        } else if (currentTestCase && !title && !testStep && !stepAction) {
+            // Linha completamente vazia - ignora
+            continue;
+        }
+    }
+    
+    // Adiciona o último Test Case
+    if (currentTestCase && currentTestCase.titulo) {
+        dados.push(currentTestCase);
+    }
+    
+    return dados;
+};
+
+/**
+ * Parseia um arquivo CSV e retorna um array de objetos
+ * @param {string} csvText - Texto do CSV
+ * @returns {Array<Object>} Array de objetos com os dados parseados
+ */
+const parseCSV = (csvText) => {
+    const lines = csvText.split(/\r?\n/).filter(line => line.trim());
+    if (lines.length === 0) return [];
+    
+    // Detecta o separador (vírgula ou ponto e vírgula)
+    const firstLine = lines[0];
+    const hasSemicolon = firstLine.includes(';') && !firstLine.includes(',');
+    const separator = hasSemicolon ? ';' : ',';
+    
+    // Parseia o header
+    const headers = parseCSVLine(lines[0], separator).map(h => h.trim());
+    const headersLower = headers.map(h => h.toLowerCase());
+    
+    // Verifica se é formato Azure DevOps
+    if (isAzureDevOpsFormat(headersLower)) {
+        return parseAzureDevOpsCSV(lines, headers, separator);
+    }
+    
+    // Formato padrão (simples)
+    // Mapeia nomes de colunas comuns para os campos do sistema
+    const fieldMap = {
+        'funcionalidade': 'funcionalidade',
+        'funcionalidade/componente': 'funcionalidade',
+        'componente': 'funcionalidade',
+        'título': 'titulo',
+        'titulo': 'titulo',
+        'title': 'titulo',
+        'passos': 'passos',
+        'passo-a-passo': 'passos',
+        'passo a passo': 'passos',
+        'steps': 'passos',
+        'resultado': 'resultadoEsperado',
+        'resultado esperado': 'resultadoEsperado',
+        'resultadoesperado': 'resultadoEsperado',
+        'expected result': 'resultadoEsperado',
+        'gherkin': 'gherkin',
+        'status': 'status',
+        'observação': 'observacao',
+        'observacao': 'observacao',
+        'observações': 'observacao',
+        'observacoes': 'observacao',
+        'notes': 'observacao',
+        'note': 'observacao'
+    };
+    
+    // Normaliza os headers
+    const normalizedHeaders = headersLower.map(h => {
+        const normalized = h.toLowerCase().trim();
+        return fieldMap[normalized] || normalized;
+    });
+    
+    // Parseia as linhas de dados
+    const dados = [];
+    for (let i = 1; i < lines.length; i++) {
+        const values = parseCSVLine(lines[i], separator);
+        if (values.length === 0 || values.every(v => !v.trim())) continue; // Pula linhas vazias
+        
+        const objeto = {};
+        normalizedHeaders.forEach((header, index) => {
+            objeto[header] = values[index] ? values[index].trim() : '';
+        });
+        
+        // Só adiciona se tiver pelo menos funcionalidade ou título
+        if (objeto.funcionalidade || objeto.titulo) {
+            dados.push(objeto);
+        }
+    }
+    
+    return dados;
+};
+
+/**
+ * Parseia uma linha CSV respeitando aspas e vírgulas dentro de campos
+ * @param {string} line - Linha do CSV
+ * @param {string} separator - Separador (vírgula ou ponto e vírgula)
+ * @returns {Array<string>} Array de valores
+ */
+const parseCSVLine = (line, separator) => {
+    const values = [];
+    let current = '';
+    let inQuotes = false;
+    
+    for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        const nextChar = line[i + 1];
+        
+        if (char === '"') {
+            if (inQuotes && nextChar === '"') {
+                // Aspas duplas escapadas
+                current += '"';
+                i++; // Pula o próximo caractere
+            } else {
+                // Toggle de aspas
+                inQuotes = !inQuotes;
+            }
+        } else if (char === separator && !inQuotes) {
+            // Separador fora de aspas
+            values.push(current);
+            current = '';
+        } else {
+            current += char;
+        }
+    }
+    
+    // Adiciona o último valor
+    values.push(current);
+    
+    return values;
+};
+
+/**
+ * Valida os dados de um cenário antes de importar
+ * @param {Object} dados - Dados do cenário
+ * @returns {Object} { valido: boolean, erros: Array<string> }
+ */
+const validarCenarioImportado = (dados) => {
+    const erros = [];
+    
+    if (!dados.funcionalidade || !dados.funcionalidade.trim()) {
+        erros.push('Funcionalidade/Componente é obrigatório');
+    }
+    
+    if (!dados.titulo || !dados.titulo.trim()) {
+        erros.push('Título é obrigatório');
+    }
+    
+    // Valida status se fornecido
+    if (dados.status) {
+        const statusValidos = ['Pendente', 'Em Progresso', 'Aprovado', 'Falhou', 'pendente', 'em progresso', 'aprovado', 'falhou'];
+        const statusNormalizado = dados.status.trim();
+        if (!statusValidos.some(s => s.toLowerCase() === statusNormalizado.toLowerCase())) {
+            erros.push(`Status inválido: "${dados.status}". Use: Pendente, Em Progresso, Aprovado ou Falhou`);
+        }
+    }
+    
+    return {
+        valido: erros.length === 0,
+        erros
+    };
+};
+
+/**
+ * Normaliza o status para o formato do sistema
+ * @param {string} status - Status do CSV
+ * @returns {string} Status normalizado
+ */
+const normalizarStatus = (status) => {
+    if (!status) return 'Pendente';
+    
+    const statusLower = status.trim().toLowerCase();
+    if (statusLower.includes('pendente') || statusLower.includes('penden')) {
+        return 'Pendente';
+    } else if (statusLower.includes('progresso') || statusLower.includes('progress') || statusLower.includes('em andamento') || statusLower.includes('in progress')) {
+        return 'Em Progresso';
+    } else if (statusLower.includes('aprovado') || statusLower.includes('aprovad') || statusLower.includes('passou') || statusLower.includes('pass') || statusLower.includes('ready') || statusLower.includes('closed')) {
+        return 'Aprovado';
+    } else if (statusLower.includes('falhou') || statusLower.includes('falh') || statusLower.includes('failed') || statusLower.includes('blocked')) {
+        return 'Falhou';
+    }
+    
+    return 'Pendente'; // Padrão
+};
+
+/**
+ * Importa cenários de um arquivo CSV
+ * @param {File} file - Arquivo CSV
+ */
+const importarCenariosCSV = async (file) => {
+    if (!file) {
+        mostrarModalAviso('Nenhum arquivo selecionado.', 'Atenção');
+        return;
+    }
+    
+    if (!sprintSelecionadaId || !tarefaSelecionadaId) {
+        mostrarModalAviso('Selecione uma Sprint e uma Tarefa antes de importar cenários.', 'Atenção');
+        return;
+    }
+    
+    try {
+        console.log('[Importação CSV] Iniciando leitura do arquivo:', file.name);
+        
+        // Lê o arquivo
+        const text = await file.text();
+        console.log('[Importação CSV] Arquivo lido, tamanho:', text.length, 'caracteres');
+        
+        // Parseia o CSV
+        const dadosCenarios = parseCSV(text);
+        console.log('[Importação CSV] CSV parseado, encontrados', dadosCenarios.length, 'cenário(s)');
+        
+        if (dadosCenarios.length === 0) {
+            console.warn('[Importação CSV] Nenhum cenário encontrado no arquivo');
+            mostrarModalAviso('O arquivo CSV está vazio ou não contém dados válidos.', 'Atenção');
+            return;
+        }
+        
+        console.log('[Importação CSV] Primeiros dados parseados:', dadosCenarios.slice(0, 2));
+        
+        // Valida todos os cenários
+        const cenariosValidos = [];
+        const cenariosInvalidos = [];
+        
+        dadosCenarios.forEach((dados, index) => {
+            const validacao = validarCenarioImportado(dados);
+            if (validacao.valido) {
+                cenariosValidos.push({
+                    funcionalidade: dados.funcionalidade.trim(),
+                    titulo: dados.titulo.trim(),
+                    passos: dados.passos ? dados.passos.trim() : '',
+                    resultadoEsperado: dados.resultadoEsperado ? dados.resultadoEsperado.trim() : '',
+                    gherkin: dados.gherkin ? dados.gherkin.trim() : '',
+                    status: normalizarStatus(dados.status),
+                    observacao: dados.observacao ? dados.observacao.trim() : ''
+                });
+            } else {
+                cenariosInvalidos.push({
+                    linha: index + 2, // +2 porque index começa em 0 e pula o header
+                    erros: validacao.erros,
+                    dados: dados
+                });
+            }
+        });
+        
+        if (cenariosValidos.length === 0) {
+            const mensagemErros = cenariosInvalidos
+                .map(c => `Linha ${c.linha}: ${c.erros.join(', ')}`)
+                .join('\n');
+            mostrarModalErro(`Nenhum cenário válido encontrado no arquivo.\n\nErros encontrados:\n${mensagemErros}`, 'Erro na Importação');
+            return;
+        }
+        
+        // Confirma a importação
+        const mensagemConfirmacao = `Deseja importar ${cenariosValidos.length} cenário(s)?\n\n` +
+            (cenariosInvalidos.length > 0 
+                ? `⚠️ ${cenariosInvalidos.length} linha(s) serão ignoradas devido a erros.\n\n` 
+                : '');
+        
+        if (!confirm(mensagemConfirmacao)) {
+            return;
+        }
+        
+        // Obtém IDs existentes para evitar duplicatas
+        const sprint = getSprint(sprintSelecionadaId);
+        const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+        const idsExistentes = (tarefa?.cenarios || []).map(c => c.id).filter(Boolean);
+        
+        // Importa os cenários
+        let sucesso = 0;
+        let falhas = 0;
+        const erros = [];
+        
+        console.log(`[Importação CSV] Iniciando importação de ${cenariosValidos.length} cenário(s)`);
+        console.log(`[Importação CSV] Sprint: ${sprintSelecionadaId}, Tarefa: ${tarefaSelecionadaId}`);
+        
+        for (let i = 0; i < cenariosValidos.length; i++) {
+            const dadosCenario = cenariosValidos[i];
+            try {
+                console.log(`[Importação CSV] Processando cenário ${i + 1}/${cenariosValidos.length}: "${dadosCenario.titulo}"`);
+                
+                // Gera ID único
+                const novoId = gerarId('CT', idsExistentes);
+                idsExistentes.push(novoId);
+                
+                console.log(`[Importação CSV] ID gerado: ${novoId}`);
+                
+                // Cria o objeto do cenário
+                const cenarioCompleto = {
+                    ...dadosCenario,
+                    id: novoId,
+                    evidencias: []
+                };
+                
+                console.log(`[Importação CSV] Dados do cenário:`, cenarioCompleto);
+                
+                // Salva o cenário
+                await salvarCenario(sprintSelecionadaId, tarefaSelecionadaId, cenarioCompleto);
+                console.log(`[Importação CSV] ✅ Cenário "${dadosCenario.titulo}" salvo com sucesso`);
+                
+                // Atualiza o estado local imediatamente (otimista) para aparecer na UI
+                const sprint = getSprint(sprintSelecionadaId);
+                const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+                if (sprint && tarefa) {
+                    // Adiciona o cenário ao estado local imediatamente
+                    if (!tarefa.cenarios) {
+                        tarefa.cenarios = [];
+                    }
+                    // Verifica se o cenário já não existe (evita duplicatas)
+                    const existe = tarefa.cenarios.some(c => c.id === novoId);
+                    if (!existe) {
+                        tarefa.cenarios.push(cenarioCompleto);
+                        console.log(`[Importação CSV] Estado local atualizado: ${tarefa.cenarios.length} cenário(s) na tarefa`);
+                        
+                        // Atualiza também o appState para garantir sincronização
+                        if (appState) {
+                            const sprintIndex = appState.sprints.findIndex(s => s.id === sprintSelecionadaId);
+                            if (sprintIndex !== -1) {
+                                const tarefaIndex = appState.sprints[sprintIndex].tarefas?.findIndex(t => t.id === tarefaSelecionadaId) ?? -1;
+                                if (tarefaIndex !== -1 && appState.sprints[sprintIndex].tarefas) {
+                                    if (!appState.sprints[sprintIndex].tarefas[tarefaIndex].cenarios) {
+                                        appState.sprints[sprintIndex].tarefas[tarefaIndex].cenarios = [];
+                                    }
+                                    const existeNoAppState = appState.sprints[sprintIndex].tarefas[tarefaIndex].cenarios.some(c => c.id === novoId);
+                                    if (!existeNoAppState) {
+                                        appState.sprints[sprintIndex].tarefas[tarefaIndex].cenarios.push(cenarioCompleto);
+                                        console.log(`[Importação CSV] AppState atualizado`);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                sucesso++;
+                
+                // Pequeno delay entre salvamentos para evitar sobrecarga
+                if (i < cenariosValidos.length - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+            } catch (error) {
+                falhas++;
+                const erroMsg = error.message || String(error);
+                erros.push(`Erro ao importar "${dadosCenario.titulo}": ${erroMsg}`);
+                console.error(`[Importação CSV] ❌ Erro ao importar cenário "${dadosCenario.titulo}":`, error);
+                console.error(`[Importação CSV] Stack trace:`, error.stack);
+            }
+        }
+        
+        console.log(`[Importação CSV] Importação concluída: ${sucesso} sucesso(s), ${falhas} falha(s)`);
+        
+        // Mostra resultado
+        let mensagemResultado = `Importação concluída!\n\n` +
+            `✅ ${sucesso} cenário(s) importado(s) com sucesso`;
+        
+        if (falhas > 0) {
+            mensagemResultado += `\n❌ ${falhas} cenário(s) falharam`;
+            if (erros.length > 0) {
+                mensagemResultado += `\n\nErros:\n${erros.slice(0, 5).join('\n')}`;
+                if (erros.length > 5) {
+                    mensagemResultado += `\n... e mais ${erros.length - 5} erro(s)`;
+                }
+            }
+        }
+        
+        if (cenariosInvalidos.length > 0) {
+            mensagemResultado += `\n\n⚠️ ${cenariosInvalidos.length} linha(s) foram ignoradas (dados inválidos)`;
+        }
+        
+        if (sucesso > 0) {
+            mostrarModalSucesso(mensagemResultado, 'Importação Concluída');
+            
+            // Aguarda a sincronização do banco de dados
+            // O listener do Firestore/Realtime Database atualiza o estado automaticamente
+            // Mas pode levar alguns segundos para propagar
+            console.log('[Importação CSV] Aguardando sincronização do banco de dados...');
+            
+            // Tenta atualizar a lista várias vezes com intervalos crescentes
+            let tentativas = 0;
+            const maxTentativas = 5;
+            const verificarAtualizacao = async () => {
+                tentativas++;
+                const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+                const totalCenarios = tarefa?.cenarios?.length || 0;
+                
+                console.log(`[Importação CSV] Tentativa ${tentativas}/${maxTentativas}: ${totalCenarios} cenário(s) encontrado(s) na tarefa`);
+                
+                // Se encontrou os cenários ou já tentou várias vezes, renderiza
+                if (totalCenarios > 0 || tentativas >= maxTentativas) {
+                    console.log('[Importação CSV] Atualizando lista de cenários...');
+                    renderizarCenarios();
+                    console.log('[Importação CSV] Lista de cenários atualizada');
+                    
+                    // Se ainda não apareceu, força uma segunda tentativa após mais tempo
+                    if (totalCenarios === 0 && tentativas < maxTentativas) {
+                        setTimeout(() => {
+                            console.log('[Importação CSV] Forçando segunda atualização...');
+                            renderizarCenarios();
+                        }, 2000);
+                    }
+                } else {
+                    // Aguarda mais um pouco e tenta novamente
+                    setTimeout(verificarAtualizacao, 1000);
+                }
+            };
+            
+            // Inicia a verificação após um pequeno delay
+            setTimeout(verificarAtualizacao, 500);
+            
+            // Também força uma renderização imediata (caso o estado já esteja atualizado)
+            renderizarCenarios();
+        } else {
+            mostrarModalErro(mensagemResultado, 'Erro na Importação');
+        }
+        
+    } catch (error) {
+        console.error('Erro ao importar CSV:', error);
+        mostrarModalErro(`Erro ao processar o arquivo CSV: ${error.message}`, 'Erro na Importação');
+    }
+};
+
 // Função auxiliar para obter cores do status
 const getStatusColor = (status) => {
     if (!status) return { bg: 'rgba(234, 179, 8, 0.2)', text: 'rgb(55, 53, 47)' };
@@ -13756,6 +14307,7 @@ const verHistoricoCenario = () => {
 window.duplicarCenario = duplicarCenario;
 window.exportarCenarioPDF = exportarCenarioPDF;
 window.exportarCenarioCSV = exportarCenarioCSV;
+window.importarCenariosCSV = importarCenariosCSV;
 window.verHistoricoCenario = verHistoricoCenario;
 window.toggleSectionCenario = toggleSectionCenario;
 window.insertGherkinTemplate = insertGherkinTemplate;

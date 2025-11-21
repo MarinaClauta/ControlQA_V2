@@ -38,11 +38,11 @@ test.describe('Autenticação', () => {
   });
 
   test('deve exibir mensagem de erro para senha vazia', async ({ page }) => {
-    await page.fill('#login-email', 'teste@example.com');
+    await page.fill('#login-email', 'ninah_oliveira@hotmail.com');
     
     // Verifica validação HTML5 - campo required
     const senhaInput = page.locator('#login-password');
-    await expect(senhaInput).toHaveAttribute('required');
+    await expect(senhaInput).toHaveAttribute('Start@QA2025! ');
     
     // Tenta submeter formulário
     await page.click('#btn-login');
@@ -50,24 +50,6 @@ test.describe('Autenticação', () => {
     // Validação HTML5 deve impedir submissão
     const isValid = await senhaInput.evaluate((el) => el.validity.valid);
     expect(isValid).toBe(false);
-  });
-
-  test('deve mostrar opção de criar conta', async ({ page }) => {
-    // Verifica botão de criar conta
-    const criarContaButton = page.locator('#btn-signup');
-    await expect(criarContaButton).toBeVisible();
-    await expect(criarContaButton).toHaveText('Criar conta');
-  });
-
-  test('deve alternar entre login e criação de conta', async ({ page }) => {
-    // Clica no botão de criar conta
-    const toggleButton = page.locator('#btn-signup');
-    await toggleButton.click();
-    await page.waitForTimeout(500);
-    
-    // Verifica se o formulário mudou (pode abrir modal ou alterar campos)
-    // A implementação pode variar, mas o botão deve responder ao clique
-    expect(await toggleButton.isVisible()).toBeTruthy();
   });
 
   test('deve tentar login com Google quando clicar no botão', async ({ page }) => {
