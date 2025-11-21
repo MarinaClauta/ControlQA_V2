@@ -23,6 +23,14 @@ import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION,
 // db não é mais necessário pois usamos firestoreService (que agora usa Realtime Database)
 import { auth, db, getDoc, doc } from './js/config/firebase.js';
 
+// Importa funções do Firestore necessárias para queries filtradas
+import { 
+    collection, 
+    query, 
+    where, 
+    onSnapshot 
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
 // Importa funções do Auth
 import {
     onAuthStateChanged,
@@ -230,16 +238,27 @@ const subscribeToSprints = () => {
         
         // Callback para processar dados das sprints
         const processSprints = (sprintsData) => {
+            // Valida que temos um usuário autenticado
+            if (!currentUser || !currentUser.uid) {
+                console.warn('[subscribeToSprints] Usuário não autenticado, limpando sprints');
+                appState.sprints = [];
+                renderizarUI();
+                return;
+            }
+            
             // 1. Separa sprints ativas e excluídas
             // Verifica excluida de forma mais robusta (pode ser true, "true", ou undefined/null)
             let sprintsAtivas = sprintsData.filter(s => !s.excluida || s.excluida === false);
             let sprintsExcluidasTemp = sprintsData.filter(s => s.excluida === true || s.excluida === "true");
             
             // 2. Filtra por permissões (owner ou compartilhado) - para sprints ativas
+            // Filtro adicional de segurança no cliente (já filtrado no servidor, mas garantimos aqui)
             sprintsAtivas = sprintsAtivas.filter(s => {
                 const ownerId = s.ownerId;
                 const sharedWithIds = s.sharedWithIds || [];
-                return ownerId === currentUser.uid || sharedWithIds.includes(currentUser.uid);
+                const isOwner = ownerId === currentUser.uid;
+                const isShared = Array.isArray(sharedWithIds) && sharedWithIds.includes(currentUser.uid);
+                return isOwner || isShared;
             });
             
             // 3. Filtra sprints excluídas por permissões (apenas owner pode ver suas sprints excluídas)
@@ -389,21 +408,124 @@ const subscribeToSprints = () => {
         try {
             // Usa firestoreService se disponível, senão usa implementação legada
             if (firestoreService && firestoreService.subscribe) {
-                unsubscribeSprints = firestoreService.subscribe(
-                    SPRINT_COLLECTION,
-                    processSprints,
-                    handleError
+                // Cria queries separadas para ownerId e sharedWithIds (Firestore não suporta OR diretamente)
+                // Query 1: Sprints onde o usuário é owner
+                const query1 = query(
+                    collection(db, SPRINT_COLLECTION),
+                    where('ownerId', '==', currentUser.uid)
                 );
-            } else {
-                // Fallback para implementação legada
-                const q = query(collection(db, SPRINT_COLLECTION));
-                unsubscribeSprints = onSnapshot(q, (snapshot) => {
-                    const sprintsData = snapshot.docs.map(doc => ({
+                
+                // Query 2: Sprints onde o usuário está em sharedWithIds
+                const query2 = query(
+                    collection(db, SPRINT_COLLECTION),
+                    where('sharedWithIds', 'array-contains', currentUser.uid)
+                );
+                
+                // Combina os resultados das duas queries
+                let allSprints = [];
+                let unsubscribe1 = null;
+                let unsubscribe2 = null;
+                
+                const processCombinedResults = () => {
+                    // Remove duplicatas (caso uma sprint tenha o usuário como owner E em sharedWithIds)
+                    const uniqueSprints = Array.from(
+                        new Map(allSprints.map(s => [s.id, s])).values()
+                    );
+                    processSprints(uniqueSprints);
+                };
+                
+                unsubscribe1 = onSnapshot(query1, (snapshot) => {
+                    const ownerSprints = snapshot.docs.map(doc => ({
                         id: doc.id,
                         ...doc.data()
                     }));
-                    processSprints(sprintsData);
+                    // Atualiza sprints do owner
+                    allSprints = allSprints.filter(s => s.ownerId !== currentUser.uid);
+                    allSprints.push(...ownerSprints);
+                    processCombinedResults();
                 }, handleError);
+                
+                unsubscribe2 = onSnapshot(query2, (snapshot) => {
+                    const sharedSprints = snapshot.docs.map(doc => ({
+                        id: doc.id,
+                        ...doc.data()
+                    }));
+                    // Atualiza sprints compartilhadas (remove as antigas e adiciona as novas)
+                    allSprints = allSprints.filter(s => {
+                        const sharedIds = s.sharedWithIds || [];
+                        return !sharedIds.includes(currentUser.uid) || s.ownerId === currentUser.uid;
+                    });
+                    // Adiciona apenas sprints compartilhadas (não owner)
+                    sharedSprints.forEach(s => {
+                        if (s.ownerId !== currentUser.uid) {
+                            allSprints.push(s);
+                        }
+                    });
+                    processCombinedResults();
+                }, handleError);
+                
+                // Retorna função para cancelar ambas as subscriptions
+                unsubscribeSprints = () => {
+                    if (unsubscribe1) unsubscribe1();
+                    if (unsubscribe2) unsubscribe2();
+                };
+            } else {
+                // Fallback para implementação legada - também filtra por usuário
+                // Query 1: Sprints onde o usuário é owner
+                const query1 = query(
+                    collection(db, SPRINT_COLLECTION),
+                    where('ownerId', '==', currentUser.uid)
+                );
+                
+                // Query 2: Sprints onde o usuário está em sharedWithIds
+                const query2 = query(
+                    collection(db, SPRINT_COLLECTION),
+                    where('sharedWithIds', 'array-contains', currentUser.uid)
+                );
+                
+                let allSprints = [];
+                let unsubscribe1 = null;
+                let unsubscribe2 = null;
+                
+                const processCombinedResults = () => {
+                    // Remove duplicatas
+                    const uniqueSprints = Array.from(
+                        new Map(allSprints.map(s => [s.id, s])).values()
+                    );
+                    processSprints(uniqueSprints);
+                };
+                
+                unsubscribe1 = onSnapshot(query1, (snapshot) => {
+                    const ownerSprints = snapshot.docs.map(doc => ({
+                        id: doc.id,
+                        ...doc.data()
+                    }));
+                    allSprints = allSprints.filter(s => s.ownerId !== currentUser.uid);
+                    allSprints.push(...ownerSprints);
+                    processCombinedResults();
+                }, handleError);
+                
+                unsubscribe2 = onSnapshot(query2, (snapshot) => {
+                    const sharedSprints = snapshot.docs.map(doc => ({
+                        id: doc.id,
+                        ...doc.data()
+                    }));
+                    allSprints = allSprints.filter(s => {
+                        const sharedIds = s.sharedWithIds || [];
+                        return !sharedIds.includes(currentUser.uid) || s.ownerId === currentUser.uid;
+                    });
+                    sharedSprints.forEach(s => {
+                        if (s.ownerId !== currentUser.uid) {
+                            allSprints.push(s);
+                        }
+                    });
+                    processCombinedResults();
+                }, handleError);
+                
+                unsubscribeSprints = () => {
+                    if (unsubscribe1) unsubscribe1();
+                    if (unsubscribe2) unsubscribe2();
+                };
             }
         } catch (error) {
             // Erro ao criar subscription
