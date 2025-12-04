@@ -1570,7 +1570,8 @@ const renderizarSprintsDashboard = async () => {
         
         // Verificar permissões e se está na lixeira
         const isOwner = ehOwnerRecurso(sprint);
-        const podeEditar = podeEditarRecurso(sprint);
+        // Garante que owner sempre pode editar, mesmo se podeEditarRecurso falhar
+        const podeEditar = isOwner || (podeEditarRecurso && podeEditarRecurso(sprint));
         const estaNaLixeira = mostrarLixeira && (sprint.excluida === true || sprint.excluida === "true");
         
         // Click para abrir painel de tarefas (apenas se não estiver na lixeira)
