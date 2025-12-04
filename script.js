@@ -19,6 +19,35 @@ import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacao
 import { mostrarModalSucesso, mostrarModalErro, mostrarModalAviso, mostrarModalInfo, fecharModalNotificacao } from './js/utils/notifications.js';
 import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP, SUPPORT_EMAIL } from './js/config/constants.js';
 
+// Importa módulos refatorados
+import { mostrarView as mostrarViewModule } from './js/modules/ui/index.js';
+import { setupAuthListeners } from './js/modules/auth/index.js';
+import { 
+    adicionarSprint as adicionarSprintModule, 
+    excluirSprint as excluirSprintModule, 
+    restaurarSprint as restaurarSprintModule,
+    atualizarTituloSprint as atualizarTituloSprintModule,
+    abrirModalSprint as abrirModalSprintModule,
+    fecharModalSprint as fecharModalSprintModule,
+    setupSprintListeners as setupSprintListenersModule
+} from './js/modules/sprints/index.js';
+import {
+    adicionarTarefa as adicionarTarefaModule,
+    excluirTarefa as excluirTarefaModule,
+    atualizarTituloTarefa as atualizarTituloTarefaModule,
+    abrirModalTarefa as abrirModalTarefaModule,
+    fecharModalTarefa as fecharModalTarefaModule
+} from './js/modules/tasks/index.js';
+import {
+    salvarCenario as salvarCenarioModule,
+    excluirCenario as excluirCenarioModule,
+    abrirModalCenario as abrirModalCenarioModule,
+    fecharModalCenario as fecharModalCenarioModule
+} from './js/modules/scenarios/index.js';
+import {
+    renderizarDashboard as renderizarDashboardModule
+} from './js/modules/dashboard/index.js';
+
 // Importa auth e funções do Firestore do módulo de configuração do Firebase (já inicializado)
 // db não é mais necessário pois usamos firestoreService (que agora usa Realtime Database)
 import { auth, db, getDoc, doc } from './js/config/firebase.js';
@@ -549,8 +578,8 @@ const subscribeToSprints = () => {
 /**
  * @function adicionarSprint
  * Adiciona uma nova Sprint ao Firestore.
+ * Usa módulo refatorado com dependency injection
  */
-// Usa sprintService se disponível, senão usa implementação legada
 const adicionarSprint = async (nome, askUser = true) => {
     let nomeSprint = nome;
     if (askUser) {
@@ -561,141 +590,51 @@ const adicionarSprint = async (nome, askUser = true) => {
         return;
     }
     
-    if (!currentUser || !currentUser.uid) {
-        mostrarModalAviso("Você precisa estar autenticado para criar uma Sprint.", "Autenticação necessária");
-        return;
-    }
+    // Prepara dependências para o módulo
+    const dependencies = {
+        sprintService,
+        firestoreService,
+        currentUser,
+        mostrarModalAviso,
+        mostrarModalErro,
+        SPRINT_COLLECTION,
+        db,
+        addDoc,
+        collection
+    };
     
-    // Usa sprintService se disponível
-    if (sprintService && sprintService.adicionarSprint) {
-        try {
-            await sprintService.adicionarSprint(nomeSprint.trim(), currentUser.uid);
-            // onSnapshot cuidará da atualização do estado local e da UI
-        } catch (e) {
-            console.error("Erro ao adicionar Sprint:", e);
-            mostrarModalErro("Não foi possível adicionar a Sprint. Tente novamente.");
-        }
-        return;
-    }
-    
-    // Fallback para implementação legada
-    try {
-        // Usa firestoreService mesmo no fallback se disponível
-        if (firestoreService && firestoreService.add) {
-            await firestoreService.add(SPRINT_COLLECTION, {
-                nome: nomeSprint.trim(),
-                tarefas: [],
-                ownerId: currentUser.uid,
-                sharedWith: {},
-                sharedWithIds: []
-            });
-        } else {
-            await addDoc(collection(db, SPRINT_COLLECTION), {
-                nome: nomeSprint.trim(),
-                tarefas: [],
-                ownerId: currentUser.uid,
-                sharedWith: {},
-                sharedWithIds: []
-            });
-        }
-    } catch (e) {
-        console.error("Erro ao adicionar Sprint:", e);
-            mostrarModalErro("Não foi possível adicionar a Sprint. Tente novamente.");
-    }
+    // Chama função do módulo
+    await adicionarSprintModule(nomeSprint.trim(), dependencies);
 };
 
 /**
  * @function excluirSprint
  * Exclui uma Sprint usando soft delete e cria log da exclusão.
+ * Usa módulo refatorado com dependency injection
  */
-// Usa sprintService se disponível, senão usa implementação legada
 const excluirSprint = async (sprintId) => {
-    const sprint = getSprint(sprintId);
-    if (!sprint) return;
+    // Prepara dependências para o módulo
+    const dependencies = {
+        getSprint,
+        sprintService,
+        firestoreService,
+        currentUser,
+        ehOwnerRecurso,
+        atualizarUIOtimista,
+        renderizarUI,
+        mostrarModalAviso,
+        mostrarModalErro,
+        SPRINT_COLLECTION,
+        LOGS_COLLECTION,
+        db,
+        updateDoc,
+        doc,
+        addDoc,
+        collection
+    };
     
-    // Verifica se o usuário é o owner (apenas owner pode excluir)
-    if (!ehOwnerRecurso(sprint)) {
-        mostrarModalAviso('Apenas o proprietário pode excluir esta Sprint.', 'Permissão negada');
-        return;
-    }
-
-    if (!confirm(`Tem certeza que deseja EXCLUIR a Sprint "${sprint.nome}" e todas as suas Tarefas/Cenários? A Sprint será marcada como excluída e não aparecerá mais no dashboard.`)) {
-        return;
-    }
-    
-    // Atualização otimista da UI (antes da chamada ao servidor)
-    atualizarUIOtimista('sprint', sprintId, 'excluir');
-    
-    // Usa sprintService se disponível
-    if (sprintService && sprintService.excluirSprint && currentUser) {
-        try {
-            await sprintService.excluirSprint(sprintId, currentUser.uid);
-            // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
-        } catch (e) {
-            console.error("Erro ao excluir Sprint:", e);
-            mostrarModalErro(e.message || "Não foi possível excluir a Sprint. Verifique a console.");
-            // Em caso de erro, força re-renderização para reverter estado otimista
-            renderizarUI();
-        }
-        return;
-    }
-    
-    // Fallback para implementação legada
-    try {
-        // Usa firestoreService mesmo no fallback se disponível
-        if (firestoreService && firestoreService.update) {
-            await firestoreService.update(SPRINT_COLLECTION, sprintId, {
-                excluida: true,
-                excluidaEm: new Date().toISOString(),
-                excluidaPor: currentUser ? currentUser.uid : null
-            });
-        } else {
-            await updateDoc(doc(db, SPRINT_COLLECTION, sprintId), {
-                excluida: true,
-                excluidaEm: new Date().toISOString(),
-                excluidaPor: currentUser ? currentUser.uid : null
-            });
-        }
-
-        try {
-            // Usa firestoreService para criar log se disponível
-            if (firestoreService && firestoreService.add) {
-                await firestoreService.add(LOGS_COLLECTION, {
-                    tipo: 'sprint_excluida',
-                    sprintId: sprintId,
-                    sprintNome: sprint.nome,
-                    usuarioId: currentUser ? currentUser.uid : null,
-                    usuarioEmail: currentUser ? currentUser.email : null,
-                    timestamp: new Date().toISOString(),
-                    dados: {
-                        totalTarefas: sprint.tarefas ? sprint.tarefas.length : 0,
-                        totalCenarios: sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios ? t.cenarios.length : 0), 0) : 0
-                    }
-                });
-            } else {
-                await addDoc(collection(db, LOGS_COLLECTION), {
-                    tipo: 'sprint_excluida',
-                    sprintId: sprintId,
-                    sprintNome: sprint.nome,
-                    usuarioId: currentUser ? currentUser.uid : null,
-                    usuarioEmail: currentUser ? currentUser.email : null,
-                    timestamp: new Date().toISOString(),
-                    dados: {
-                        totalTarefas: sprint.tarefas ? sprint.tarefas.length : 0,
-                        totalCenarios: sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios ? t.cenarios.length : 0), 0) : 0
-                    }
-                });
-            }
-        } catch (logError) {
-            console.error("Erro ao criar log de exclusão:", logError);
-        }
-        // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
-    } catch (e) {
-        console.error("Erro ao excluir Sprint:", e);
-        mostrarModalErro("Não foi possível excluir a Sprint. Verifique a console.");
-        // Em caso de erro, força re-renderização para reverter estado otimista
-        renderizarUI();
-    }
+    // Chama função do módulo
+    await excluirSprintModule(sprintId, dependencies);
 };
 
 /**
@@ -7260,146 +7199,24 @@ function fecharEditorTipTap(voltarParaBiblioteca = true) {
     }
 }
 
+// Substitui a implementação antiga pela do módulo UI
+// Wrapper para garantir que variáveis globais estão disponíveis para o módulo
 const mostrarView = (view) => {
-    const app = document.getElementById('view-app');
-    const dash = document.getElementById('view-dashboard');
-    const login = document.getElementById('view-login');
-    const signup = document.getElementById('view-signup');
-    const forgot = document.getElementById('view-forgot-password');
-    const reset = document.getElementById('view-reset-password');
-    const editarCenario = document.getElementById('view-editar-cenario');
-    const editorView = document.getElementById('view-editor-documentos');
-    const bibliotecaView = document.getElementById('view-biblioteca-documentos');
-    const viewCenarios = document.getElementById('view-cenarios');
-    const header = document.querySelector('header');
-    const sidebar = document.getElementById('sidebar-navigation');
-    if (!app || !dash || !login) return;
-    const isAuthed = !!currentUser;
-    if (!isAuthed) {
-        // Sem autenticação, ocultar TODAS as views autenticadas e garantir que apenas login está visível
-        app.classList.add('hidden');
-        dash.classList.add('hidden');
-        if (editarCenario) editarCenario.classList.add('hidden');
-        if (editorView) editorView.classList.add('hidden');
-        if (bibliotecaView) bibliotecaView.classList.add('hidden');
-        if (viewCenarios) viewCenarios.classList.add('hidden');
-        if (header) header.classList.add('hidden');
-        if (sidebar) sidebar.classList.add('hidden');
-        
-        // Ocultar todas as views de autenticação exceto a solicitada
-        if (signup) signup.classList.add('hidden');
-        if (forgot) forgot.classList.add('hidden');
-        if (reset) reset.classList.add('hidden');
-        
-        // Mostrar apenas a view de login solicitada
-        if (view === 'login') {
-            login.classList.remove('hidden');
-        } else if (view === 'signup' && signup) {
-            signup.classList.remove('hidden');
-        } else if (view === 'forgot' && forgot) {
-            forgot.classList.remove('hidden');
-        } else if (view === 'reset' && reset) {
-            reset.classList.remove('hidden');
-        } else {
-            // Por padrão, mostrar login se nenhuma view específica foi solicitada
-            login.classList.remove('hidden');
-        }
-        return;
-    }
-    // Autenticado: mostra header, sidebar e a view solicitada
-    if (header) {
-        header.classList.remove('hidden');
-        header.style.display = ''; // Remove inline style que pode estar bloqueando
-    }
-    if (sidebar) {
-        sidebar.classList.remove('hidden');
-        sidebar.style.display = ''; // Remove inline style que pode estar bloqueando
-        // Em desktop, sempre visível; em mobile, controlado pelo botão
-        if (window.innerWidth >= 1024) {
-            sidebar.classList.add('sidebar-open');
-        }
-    }
-    app.classList.add('hidden');
-    app.style.display = ''; // Remove inline style para permitir controle via classe
-    dash.classList.add('hidden');
-    dash.style.display = ''; // Remove inline style para permitir controle via classe
-    if (editarCenario) {
-        editarCenario.classList.add('hidden');
-        editarCenario.style.setProperty('display', 'none', 'important');
-    }
-    if (editorView) {
-        editorView.classList.add('hidden');
-        editorView.style.setProperty('display', 'none', 'important');
-    }
-    if (bibliotecaView) {
-        bibliotecaView.classList.add('hidden');
-        bibliotecaView.style.setProperty('display', 'none', 'important');
-    }
-    if (viewCenarios) {
-        viewCenarios.classList.add('hidden');
-        viewCenarios.style.setProperty('display', 'none', 'important');
-    }
-    login.classList.add('hidden');
-    if (view === 'app') {
-        app.classList.remove('hidden');
-        // Força a exibição usando setProperty com important para sobrescrever CSS
-        app.style.setProperty('display', 'block', 'important');
-        // Garante que o dashboard está visível e o painel de tarefas oculto
-        const dashboardContainer = document.getElementById('dashboard-sprints-container');
-        const painelTarefas = document.getElementById('painel-tarefas');
-        
-        if (dashboardContainer) dashboardContainer.classList.remove('hidden');
-        if (painelTarefas) {
-            painelTarefas.classList.add('hidden');
-        }
-        
-        // Garante que o estado está sincronizado com appState antes de renderizar
-        if (appState && appState.sprints) {
-            estado = appState.sprints;
-        }
-        
-        // Renderiza o dashboard de sprints
-        renderizarSprintsDashboard();
-    }
-    if (view === 'dashboard') {
-        dash.classList.remove('hidden');
-        dash.style.display = ''; // Remove inline style para permitir exibição
-        renderizarDashboard();
-    }
-    if (view === 'login') {
-        login.classList.remove('hidden');
-        login.style.display = 'flex'; // Garante que está visível
-    }
-    if (view === 'editor') abrirEditorTipTap();
-    if (view === 'biblioteca') abrirBibliotecaDocumentos();
+    // Garante que variáveis globais estão disponíveis no window para o módulo
+    window.currentUser = currentUser;
+    window.appState = appState;
+    window.estado = estado;
+    window.renderizarSprintsDashboard = renderizarSprintsDashboard;
+    window.renderizarDashboard = renderizarDashboard;
+    window.abrirEditorTipTap = abrirEditorTipTap;
+    window.abrirBibliotecaDocumentos = abrirBibliotecaDocumentos;
     
-    // Atualizar estado ativo do menu
-    const navMenuItems = document.querySelectorAll('.nav-menu-item');
-    navMenuItems.forEach(item => {
-        item.classList.remove('active');
-        const dataView = item.getAttribute('data-view');
-        if (dataView === view || 
-            (view === 'biblioteca' && dataView === 'biblioteca') ||
-            (view === 'app' && dataView === 'app') ||
-            (view === 'dashboard' && dataView === 'dashboard') ||
-            (view === 'settings' && dataView === 'settings')) {
-            item.classList.add('active');
-            // Aplicar estilo ativo inline para garantir
-            item.style.backgroundColor = 'rgba(46, 170, 220, 0.1)';
-            const svg = item.querySelector('svg');
-            if (svg) svg.style.color = 'rgb(46, 170, 220)';
-            const span = item.querySelector('span');
-            if (span) span.style.color = 'rgb(55, 53, 47)';
-        } else {
-            // Remover estilos inline quando não ativo
-            item.style.backgroundColor = '';
-            const svg = item.querySelector('svg');
-            if (svg) svg.style.color = 'rgba(55, 53, 47, 0.65)';
-            const span = item.querySelector('span');
-            if (span) span.style.color = 'rgb(55, 53, 47)';
-        }
-    });
+    // Chama a função do módulo
+    mostrarViewModule(view);
 };
+
+// Expõe globalmente para compatibilidade
+window.mostrarView = mostrarView;
 
 // ===============================
 // Biblioteca de Documentos (TipTap)
