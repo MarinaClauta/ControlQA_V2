@@ -178,6 +178,11 @@ export class AuthService {
      */
     async logout() {
         try {
+            // Chama handleLogout antes de fazer signOut para limpar estado
+            await this.handleLogout();
+            
+            // Faz o signOut do Firebase Auth
+            // O onAuthStateChanged vai detectar a mudança e mostrar a tela de login automaticamente
             await signOut(auth);
         } catch (error) {
             console.error('Erro ao fazer logout:', error);
@@ -587,6 +592,18 @@ export class AuthService {
         
         // Limpa estado
         this.appState.clear();
+        
+        // Oculta sidebar e mostra tela de login imediatamente
+        const sidebar = document.getElementById('sidebar-navigation');
+        const loginView = document.getElementById('view-login');
+        const appView = document.getElementById('view-app');
+        
+        if (sidebar) sidebar.classList.add('hidden');
+        if (appView) appView.classList.add('hidden');
+        if (loginView) {
+            loginView.classList.remove('hidden');
+            loginView.style.display = 'flex';
+        }
     }
     
     /**
