@@ -21,7 +21,11 @@ import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION,
 
 // Importa módulos refatorados
 import { mostrarView as mostrarViewModule } from './js/modules/ui/index.js';
-import { setupAuthListeners } from './js/modules/auth/index.js';
+import { 
+    setupLoginListeners as setupLoginListenersModule,
+    setupForgotPasswordListeners as setupForgotPasswordListenersModule,
+    setupResetPasswordListeners as setupResetPasswordListenersModule
+} from './js/modules/auth/index.js';
 import { 
     adicionarSprint as adicionarSprintModule, 
     excluirSprint as excluirSprintModule, 
