@@ -185,11 +185,12 @@ export class SprintService {
         const novaTarefa = {
             id: gerarId('T'),
             titulo: titulo.trim(),
-            cenarios: [],
+            cenarios: [], // Array vazio novo para cada tarefa
             criadaEm: new Date().toISOString()
         };
         
-        const tarefas = sprint.tarefas || [];
+        // Cria uma cópia do array de tarefas para evitar mutação acidental
+        const tarefas = [...(sprint.tarefas || [])];
         tarefas.push(novaTarefa);
         
         await this.atualizarTarefas(sprintId, tarefas);
