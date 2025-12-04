@@ -640,87 +640,28 @@ const excluirSprint = async (sprintId) => {
 /**
  * @function restaurarSprint
  * Restaura uma Sprint excluída (reverte soft delete).
+ * Usa módulo refatorado com dependency injection
  */
 const restaurarSprint = async (sprintId) => {
-    // Busca a sprint nas excluídas para verificar se existe
-    const sprint = sprintsExcluidas.find(s => s.id === sprintId);
-    if (!sprint) {
-        mostrarModalAviso('Sprint não encontrada na lixeira.', 'Sprint não encontrada');
-        return;
-    }
+    // Prepara dependências para o módulo
+    const dependencies = {
+        sprintsExcluidas,
+        sprintService,
+        firestoreService,
+        currentUser,
+        ehOwnerRecurso,
+        atualizarUIOtimista,
+        renderizarUI,
+        mostrarModalAviso,
+        mostrarModalErro,
+        SPRINT_COLLECTION,
+        db,
+        updateDoc,
+        doc
+    };
     
-    // Verifica se o usuário é o owner
-    if (!ehOwnerRecurso(sprint)) {
-        mostrarModalAviso('Apenas o proprietário pode restaurar esta Sprint.', 'Permissão negada');
-        return;
-    }
-    
-    if (!confirm(`Deseja restaurar a Sprint "${sprint.nome}"?`)) {
-        return;
-    }
-    
-    // Atualização otimista da UI (antes da chamada ao servidor)
-    atualizarUIOtimista('sprint', sprintId, 'restaurar');
-    
-    // Usa sprintService se disponível
-    if (sprintService && sprintService.restaurarSprint && currentUser) {
-        try {
-            await sprintService.restaurarSprint(sprintId, currentUser.uid);
-            // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
-        } catch (e) {
-            console.error("Erro ao restaurar Sprint:", e);
-            mostrarModalErro(e.message || "Não foi possível restaurar a Sprint. Verifique a console.");
-            // Em caso de erro, força re-renderização para reverter estado otimista
-            renderizarUI();
-        }
-        return;
-    }
-    
-    // Fallback para implementação legada
-    try {
-        if (firestoreService && firestoreService.update) {
-            await firestoreService.update(SPRINT_COLLECTION, sprintId, {
-                excluida: false,
-                excluidaEm: null,
-                excluidaPor: null
-            });
-        } else {
-            await updateDoc(doc(db, SPRINT_COLLECTION, sprintId), {
-                excluida: false,
-                excluidaEm: null,
-                excluidaPor: null
-            });
-        }
-        
-        // Cria log da restauração
-        try {
-            if (firestoreService && firestoreService.add) {
-                await firestoreService.add(LOGS_COLLECTION, {
-                    tipo: 'sprint_restaurada',
-                    sprintId: sprintId,
-                    sprintNome: sprint.nome,
-                    usuarioId: currentUser ? currentUser.uid : null,
-                    usuarioEmail: currentUser ? currentUser.email : null,
-                    timestamp: new Date().toISOString()
-                });
-            } else {
-                await addDoc(collection(db, LOGS_COLLECTION), {
-                    tipo: 'sprint_restaurada',
-                    sprintId: sprintId,
-                    sprintNome: sprint.nome,
-                    usuarioId: currentUser ? currentUser.uid : null,
-                    usuarioEmail: currentUser ? currentUser.email : null,
-                    timestamp: new Date().toISOString()
-                });
-            }
-        } catch (logError) {
-            console.error("Erro ao criar log de restauração:", logError);
-        }
-        // A UI já foi atualizada otimisticamente, o onSnapshot sincronizará quando o Firestore atualizar
-    } catch (e) {
-        console.error("Erro ao restaurar Sprint:", e);
-        mostrarModalErro("Não foi possível restaurar a Sprint. Verifique a console.");
-    }
+    // Chama função do módulo
+    await restaurarSprintModule(sprintId, dependencies);
 };
 
 /**
