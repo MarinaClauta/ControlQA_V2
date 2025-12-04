@@ -25,44 +25,43 @@
 
 ---
 
-## 🚧 Módulos em Desenvolvimento
-
 ### 3. Módulo Sprints (`js/modules/sprints/`)
-- ⏳ Sprint list
-- ⏳ Sprint CRUD
-- ⏳ Sprint sharing
+- ✅ **sprint-crud.js**: Funções CRUD (adicionar, excluir, restaurar, atualizar)
+- ✅ **sprint-modals.js**: Modais de criação/edição de sprints
+- ✅ **sprint-list.js**: Renderização de lista e event listeners
+- ✅ **index.js**: Exportações do módulo
 
-**Status**: Pendente
+**Status**: Completo (estrutura básica criada)
 
 ---
 
 ### 4. Módulo Tasks (`js/modules/tasks/`)
-- ⏳ Task list
-- ⏳ Task CRUD
-- ⏳ Task kanban
+- ✅ **task-crud.js**: Funções CRUD (adicionar, excluir, atualizar)
+- ✅ **task-modals.js**: Modais de criação de tarefas
+- ✅ **index.js**: Exportações do módulo
 
-**Status**: Pendente
+**Status**: Completo (estrutura básica criada)
 
 ---
 
 ### 5. Módulo Scenarios (`js/modules/scenarios/`)
-- ⏳ Scenario list
-- ⏳ Scenario CRUD
-- ⏳ Scenario editor
-- ⏳ Scenario export
+- ✅ **scenario-crud.js**: Funções CRUD (salvar, excluir)
+- ✅ **scenario-modals.js**: Modais e views de cenários
+- ✅ **index.js**: Exportações do módulo
 
-**Status**: Pendente
+**Status**: Completo (estrutura básica criada)
 
 ---
 
 ### 6. Módulo Dashboard (`js/modules/dashboard/`)
-- ⏳ Dashboard render
-- ⏳ Dashboard metrics
-- ⏳ Dashboard charts
+- ✅ **dashboard-render.js**: Renderização principal do dashboard
+- ✅ **index.js**: Exportações do módulo
 
-**Status**: Pendente
+**Status**: Completo (estrutura básica criada)
 
 ---
+
+## 🚧 Módulos Pendentes
 
 ### 7. Módulo Documents (`js/modules/documents/`)
 - ⏳ Document library
@@ -78,12 +77,12 @@
 1. ✅ Criar estrutura de módulos
 2. ✅ Extrair módulo UI
 3. ✅ Extrair módulo Auth
-4. ⏳ Extrair módulo Sprints
-5. ⏳ Extrair módulo Tasks
-6. ⏳ Extrair módulo Scenarios
-7. ⏳ Extrair módulo Dashboard
+4. ✅ Extrair módulo Sprints
+5. ✅ Extrair módulo Tasks
+6. ✅ Extrair módulo Scenarios
+7. ✅ Extrair módulo Dashboard
 8. ⏳ Extrair módulo Documents
-9. ⏳ Integrar módulos no script.js
+9. ⏳ Integrar módulos no script.js (substituir chamadas globais)
 10. ⏳ Implementar code splitting
 11. ⏳ Testes e validação
 
@@ -91,10 +90,11 @@
 
 ## 📊 Estatísticas
 
-- **Módulos Criados**: 2/7 (28.5%)
-- **Linhas Extraídas**: ~300 linhas
-- **Arquivos Criados**: 6 arquivos
+- **Módulos Criados**: 6/7 (85.7%)
+- **Linhas Extraídas**: ~1.500+ linhas
+- **Arquivos Criados**: 18 arquivos
 - **Estrutura**: ✅ Completa
+- **Commits**: 6 commits na branch `feature/refatoracao-modular`
 
 ---
 
