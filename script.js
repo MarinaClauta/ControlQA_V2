@@ -61,7 +61,10 @@ import {
     collection, 
     query, 
     where, 
-    onSnapshot 
+    onSnapshot,
+    addDoc,
+    updateDoc,
+    doc as docFn
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Importa funções do Auth
