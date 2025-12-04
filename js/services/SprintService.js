@@ -143,6 +143,29 @@ export class SprintService {
     }
     
     /**
+     * Faz deep copy das tarefas para evitar referências compartilhadas
+     * Garante que cada tarefa tenha seu próprio array de cenários
+     * @param {Array} tarefas - Array de tarefas
+     * @returns {Array} Array de tarefas com deep copy
+     */
+    _deepCopyTarefas(tarefas) {
+        if (!Array.isArray(tarefas)) {
+            return [];
+        }
+        return tarefas.map(tarefa => {
+            // Cria uma cópia da tarefa
+            const tarefaCopia = { ...tarefa };
+            // Garante que o array de cenários seja uma cópia independente
+            if (Array.isArray(tarefa.cenarios)) {
+                tarefaCopia.cenarios = tarefa.cenarios.map(cenario => ({ ...cenario }));
+            } else {
+                tarefaCopia.cenarios = [];
+            }
+            return tarefaCopia;
+        });
+    }
+
+    /**
      * Atualiza as tarefas de uma sprint
      * @param {string} sprintId - ID da sprint
      * @param {Array} tarefas - Array de tarefas atualizado
@@ -160,8 +183,11 @@ export class SprintService {
             throw new Error('Sprint não encontrada');
         }
         
+        // Faz deep copy das tarefas para evitar referências compartilhadas
+        const tarefasCopiadas = this._deepCopyTarefas(tarefas);
+        
         await this.firestore.update(SPRINT_COLLECTION, sprintId, {
-            tarefas: tarefas
+            tarefas: tarefasCopiadas
         });
     }
     
@@ -190,7 +216,8 @@ export class SprintService {
         };
         
         // Cria uma cópia do array de tarefas para evitar mutação acidental
-        const tarefas = [...(sprint.tarefas || [])];
+        // Faz deep copy para garantir que cada tarefa tenha seu próprio array de cenários
+        const tarefas = this._deepCopyTarefas(sprint.tarefas || []);
         tarefas.push(novaTarefa);
         
         await this.atualizarTarefas(sprintId, tarefas);
@@ -213,7 +240,8 @@ export class SprintService {
             throw new Error('Sprint não encontrada');
         }
         
-        const tarefas = (sprint.tarefas || []).filter(t => t.id !== tarefaId);
+        // Faz deep copy antes de filtrar para garantir cópias independentes
+        const tarefas = this._deepCopyTarefas(sprint.tarefas || []).filter(t => t.id !== tarefaId);
         await this.atualizarTarefas(sprintId, tarefas);
     }
     
@@ -307,10 +335,12 @@ export class SprintService {
             throw new Error('Erro ao gerar ID do cenário. O ID é obrigatório.');
         }
         
-        const cenarios = tarefa.cenarios || [];
+        // Cria uma cópia do array de cenários para evitar mutação acidental
+        const cenarios = [...(tarefa.cenarios || [])];
         cenarios.push(novoCenario);
         
-        const tarefas = sprint.tarefas.map(t => 
+        // Faz deep copy de todas as tarefas antes de atualizar
+        const tarefas = this._deepCopyTarefas(sprint.tarefas || []).map(t => 
             t.id === tarefaId ? { ...t, cenarios } : t
         );
         
@@ -347,8 +377,9 @@ export class SprintService {
             throw new Error('ID do cenário é obrigatório para atualização.');
         }
         
+        // Cria uma cópia do array de cenários antes de modificar
         const cenarios = (tarefa.cenarios || []).map(c => {
-            if (c.id !== cenarioId) return c;
+            if (c.id !== cenarioId) return { ...c }; // Cria cópia do cenário não modificado
             // Preserva ownerId, sharedWith e sharedWithIds se existirem
             const cenarioExistente = c;
             // Remove id do cenarioData para garantir que o ID original seja preservado
@@ -364,7 +395,8 @@ export class SprintService {
             };
         });
         
-        const tarefas = sprint.tarefas.map(t => 
+        // Faz deep copy de todas as tarefas antes de atualizar
+        const tarefas = this._deepCopyTarefas(sprint.tarefas || []).map(t => 
             t.id === tarefaId ? { ...t, cenarios } : t
         );
         
@@ -430,9 +462,11 @@ export class SprintService {
             throw new Error('Tarefa não encontrada');
         }
         
-        const cenarios = (tarefa.cenarios || []).filter(c => c.id !== cenarioId);
+        // Cria uma cópia do array de cenários antes de filtrar
+        const cenarios = [...(tarefa.cenarios || [])].filter(c => c.id !== cenarioId);
         
-        const tarefas = sprint.tarefas.map(t => 
+        // Faz deep copy de todas as tarefas antes de atualizar
+        const tarefas = this._deepCopyTarefas(sprint.tarefas || []).map(t => 
             t.id === tarefaId ? { ...t, cenarios } : t
         );
         
