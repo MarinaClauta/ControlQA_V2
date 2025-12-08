@@ -83,15 +83,15 @@ describe('CRUD de Sprints', () => {
     it('deve fazer soft delete da sprint', async () => {
       const db = {};
       const SPRINT_COLLECTION = 'sprints';
-      const sprintId = 'sprint-1';
       
       // Adiciona sprint primeiro
       const collectionRef = mockCollection(db, SPRINT_COLLECTION);
-      await mockAddDoc(collectionRef, {
-        id: sprintId,
+      const result = await mockAddDoc(collectionRef, {
         nome: 'Sprint Teste',
         tarefas: []
       });
+      
+      const sprintId = result.id;
 
       // Simula soft delete
       const docRef = mockDoc(db, SPRINT_COLLECTION, sprintId);
@@ -102,6 +102,7 @@ describe('CRUD de Sprints', () => {
       });
 
       const updatedDoc = mockFirestore.getDoc(sprintId);
+      expect(updatedDoc).toBeTruthy();
       expect(updatedDoc.excluida).toBe(true);
       expect(updatedDoc.excluidaEm).toBeDefined();
     });

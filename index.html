@@ -7,8 +7,14 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta http-equiv="Permissions-Policy" content="unload=(self), unload=*">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://uicdn.toast.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: blob:; connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://*.firebaseapp.com https://*.firebasestorage.app https://uicdn.toast.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh https://unpkg.com wss://*.firebaseio.com wss://*.googleapis.com blob: data:; frame-src 'self' https://*.firebaseapp.com;">
     <title>Sistema de Controle de Cenários de Teste (v2)</title>
     <link rel="icon" type="image/svg+xml" href="2.svg">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Control QA">
     <link rel="stylesheet" href="dist/output.css">
     <script>
         // Suprime avisos conhecidos do console
@@ -577,6 +583,15 @@
             .two-column-layout {
                 display: grid !important;
                 grid-template-columns: 7fr 3fr !important;
+                gap: 1.5rem !important;
+            }
+            /* Garantir que o conteúdo principal fique à esquerda */
+            .two-column-layout > div:first-child {
+                grid-column: 1 !important;
+            }
+            /* Garantir que a sidebar fique à direita */
+            .two-column-layout > div:last-child {
+                grid-column: 2 !important;
             }
         }
     </style>
@@ -675,13 +690,6 @@
                                         <input id="login-password" type="password" autocomplete="current-password" class="w-full -ml-10 pl-10 pr-20 py-2 rounded-lg border-2 border-gray-200 outline-none focus:border-indigo-500" placeholder="••••••••" required>
                                         <button id="btn-toggle-password" type="button" class="absolute right-2 top-1/2 transform -translate-y-1/2 px-2 py-1 text-gray-500 hover:text-gray-700 text-sm font-semibold">Mostrar</button>
                                     </div>
-                                </div>
-                            </div>
-                            <div class="flex -mx-3">
-                                <div class="w-full px-3 mb-4 sm:mb-5">
-                                    <label class="inline-flex items-center text-sm text-gray-600">
-                                        <input id="login-remember" type="checkbox" class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"> Lembrar-me
-                                    </label>
                                 </div>
                             </div>
                             <div id="login-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-2 sm:p-3 mb-3 sm:mb-4"></div>
@@ -1967,22 +1975,55 @@
     <!-- View: Biblioteca de Documentos (TipTap) -->
     <section id="view-biblioteca-documentos" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
         <div class="max-w-7xl mx-auto">
-            <!-- Header Estilo Notion -->
-            <header class="bg-white border-b px-6 py-4 mb-6" style="border-color: rgba(55, 53, 47, 0.09);">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h1 class="text-2xl font-semibold" style="color: rgb(55, 53, 47);">Biblioteca de Documentos</h1>
-                        <p class="text-sm mt-1" style="color: rgba(55, 53, 47, 0.65);">Gerencie todos os documentos criados no editor</p>
+            <!-- Header Moderno -->
+            <header class="bg-white rounded-lg shadow-sm px-6 py-6 mb-6" style="box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 3px;">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-2">
+                            <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%);">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h1 class="text-3xl font-bold" style="color: rgb(55, 53, 47);">Biblioteca de Documentos</h1>
+                                <p class="text-sm mt-1" style="color: rgba(55, 53, 47, 0.65);">Gerencie e organize todos os seus documentos</p>
+                            </div>
+                        </div>
+                        <!-- Estatísticas Rápidas -->
+                        <div id="biblioteca-stats" class="flex flex-wrap gap-4 mt-4">
+                            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background: rgba(46, 170, 220, 0.1);">
+                                <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">
+                                    <span id="biblioteca-total-docs">0</span> Documentos
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background: rgba(102, 126, 234, 0.1);">
+                                <svg class="w-4 h-4" style="color: rgb(102, 126, 234);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                                </svg>
+                                <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">
+                                    <span id="biblioteca-total-pastas">0</span> Pastas
+                                </span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <input id="biblioteca-busca" type="text" placeholder="Buscar por título..." class="w-64 max-w-full border rounded px-3 py-1.5 text-sm" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: rgba(255, 255, 255, 0.8);" />
-                        <button id="biblioteca-btn-nova-pasta" class="px-3 py-1.5 rounded text-sm flex items-center gap-1.5" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <div class="relative flex-1 sm:flex-initial">
+                            <input id="biblioteca-busca" type="text" placeholder="Buscar documentos..." class="w-full sm:w-64 border rounded-lg px-4 py-2.5 pl-11 text-sm transition-all" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: rgba(255, 255, 255, 0.9);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 3px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" />
+                            <svg class="w-4 h-4 absolute right-6 top-1/2 transform -translate-y-1/2" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </div>
+                        <button id="biblioteca-btn-nova-pasta" class="px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-all hover:scale-105" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                             </svg>
                             Nova Pasta
                         </button>
-                        <button id="biblioteca-btn-novo-documento" class="px-3 py-1.5 rounded text-sm text-white flex items-center gap-1.5" style="background: rgb(46, 170, 220);">
+                        <button id="biblioteca-btn-novo-documento" class="px-4 py-2.5 rounded-lg text-sm font-medium text-white flex items-center justify-center gap-2 transition-all hover:scale-105 shadow-md" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%);" onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='rgba(46, 170, 220, 0.4) 0px 4px 12px'" onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 2px 4px'">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                             </svg>
@@ -1991,18 +2032,28 @@
                     </div>
                 </div>
             </header>
-            <!-- Breadcrumb de navegação -->
-            <div id="biblioteca-breadcrumb" class="mb-4 flex items-center gap-2 text-sm" style="color: rgba(55, 53, 47, 0.65);">
-                <button class="hover:opacity-80 font-medium" data-pasta-id="root">Raiz</button>
+            
+            <!-- Breadcrumb de navegação melhorado -->
+            <div id="biblioteca-breadcrumb" class="mb-4 flex items-center gap-2 text-sm px-4 py-2 rounded-lg" style="background: rgba(255, 255, 255, 0.6); color: rgba(55, 53, 47, 0.65);">
+                <button class="hover:opacity-80 font-medium flex items-center gap-1 transition-colors" style="color: rgb(46, 170, 220);" data-pasta-id="root" onmouseover="this.style.color='rgb(37, 150, 190)'" onmouseout="this.style.color='rgb(46, 170, 220)'">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    Raiz
+                </button>
             </div>
+            
             <!-- Zona de drop para raiz (quando não estiver na raiz) -->
-            <div id="biblioteca-dropzone-raiz" class="mb-4 p-4 border-2 border-dashed rounded-lg text-center text-sm hidden" style="border-color: rgba(46, 170, 220, 0.3); background: rgba(46, 170, 220, 0.05); color: rgb(46, 170, 220);" data-pasta-dropzone="true" data-pasta-id="root">
-                <svg class="w-8 h-8 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div id="biblioteca-dropzone-raiz" class="mb-4 p-6 border-2 border-dashed rounded-xl text-center text-sm hidden transition-all" style="border-color: rgba(46, 170, 220, 0.3); background: rgba(46, 170, 220, 0.05); color: rgb(46, 170, 220);" data-pasta-dropzone="true" data-pasta-id="root">
+                <svg class="w-12 h-12 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                 </svg>
-                <p class="font-medium">Solte aqui para mover para a raiz</p>
+                <p class="font-semibold text-base">Solte aqui para mover para a raiz</p>
+                <p class="text-xs mt-1 opacity-75">Arraste documentos ou pastas para esta área</p>
             </div>
-            <div id="biblioteca-lista" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            
+            <!-- Grid de documentos e pastas -->
+            <div id="biblioteca-lista" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
                 <!-- Cards gerados via JS -->
             </div>
         </div>
@@ -2479,76 +2530,76 @@
             </div>
             
             <!-- Body -->
-            <div class="px-6 py-4 overflow-y-auto flex-1">
-            <!-- Mensagem de erro/sucesso -->
-            <div id="settings-message" class="hidden mb-4 p-3 rounded-lg text-sm"></div>
-            
-            <div class="space-y-6">
-                <!-- Seção: Alterar Email -->
+            <div class="px-6 py-4 overflow-y-auto flex-1" style="min-height: 0;">
+                <!-- Mensagem de erro/sucesso -->
+                <div id="settings-message" class="hidden mb-4 p-3 rounded-lg text-sm"></div>
+                
+                <div class="space-y-6">
+                    <!-- Seção: Alterar Email -->
                     <div class="pb-4" style="border-bottom: 1px solid rgba(55, 53, 47, 0.09);">
                         <h4 class="text-base font-semibold mb-3" style="color: rgb(55, 53, 47);">Alterar Email</h4>
-                    <div class="space-y-3">
-                        <div>
+                        <div class="space-y-3">
+                            <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);" for="settings-email-atual">Email Atual</label>
                                 <input id="settings-email-atual" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: rgba(242, 241, 238, 0.6);" readonly/>
-                        </div>
-                        <div>
+                            </div>
+                            <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);" for="settings-novo-email">Novo Email <span style="color: rgb(235, 87, 87);">*</span></label>
                                 <input id="settings-novo-email" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="novo@email.com"/>
                                 <p id="settings-novo-email-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
-                        </div>
-                        <div>
+                            </div>
+                            <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);" for="settings-confirmar-email">Confirmar Novo Email <span style="color: rgb(235, 87, 87);">*</span></label>
                                 <input id="settings-confirmar-email" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="novo@email.com"/>
                                 <p id="settings-confirmar-email-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
-                        </div>
-                        <div id="settings-section-senha-email">
+                            </div>
+                            <div id="settings-section-senha-email">
                                 <label class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);" for="settings-senha-email">Senha Atual <span style="color: rgb(235, 87, 87);">*</span></label>
-                            <div class="relative">
+                                <div class="relative">
                                     <input id="settings-senha-email" type="password" autocomplete="current-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="Digite sua senha atual"/>
                                     <button type="button" id="btn-toggle-senha-email" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'">Mostrar</button>
-                            </div>
+                                </div>
                                 <p id="settings-senha-email-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Seção: Alterar Senha -->
-                    <div id="settings-section-senha" class="pb-4" style="border-bottom: 1px solid rgba(55, 53, 47, 0.09);">
+                    <!-- Seção: Alterar Senha -->
+                    <div id="settings-section-senha" class="pb-4">
                         <h4 class="text-base font-semibold mb-3" style="color: rgb(55, 53, 47);">Alterar Senha</h4>
                         <div id="settings-google-message" class="hidden mb-3 p-3 rounded-lg text-sm" style="background: rgba(242, 241, 238, 0.6); border: 1px solid rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
-                        <p class="font-medium mb-1">Conta Google</p>
-                        <p>Sua senha é gerenciada pela sua conta Google. Para alterar sua senha, acesse as configurações da sua conta Google.</p>
-                    </div>
-                    <div class="space-y-3">
-                        <div>
+                            <p class="font-medium mb-1">Conta Google</p>
+                            <p>Sua senha é gerenciada pela sua conta Google. Para alterar sua senha, acesse as configurações da sua conta Google.</p>
+                        </div>
+                        <div class="space-y-3">
+                            <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);" for="settings-senha-atual">Senha Atual <span style="color: rgb(235, 87, 87);">*</span></label>
-                            <div class="relative">
+                                <div class="relative">
                                     <input id="settings-senha-atual" type="password" autocomplete="current-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="Digite sua senha atual"/>
                                     <button type="button" id="btn-toggle-senha-atual" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'">Mostrar</button>
-                            </div>
+                                </div>
                                 <p id="settings-senha-atual-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
-                        </div>
-                        <div>
+                            </div>
+                            <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);" for="settings-nova-senha">Nova Senha <span style="color: rgb(235, 87, 87);">*</span></label>
-                            <div class="relative">
+                                <div class="relative">
                                     <input id="settings-nova-senha" type="password" autocomplete="new-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="Mínimo 6 caracteres"/>
                                     <button type="button" id="btn-toggle-nova-senha" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'">Mostrar</button>
-                            </div>
+                                </div>
                                 <p id="settings-nova-senha-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
-                        </div>
-                        <div>
+                            </div>
+                            <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);" for="settings-confirmar-senha">Confirmar Nova Senha <span style="color: rgb(235, 87, 87);">*</span></label>
-                            <div class="relative">
+                                <div class="relative">
                                     <input id="settings-confirmar-senha" type="password" autocomplete="new-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="Confirme sua nova senha"/>
                                     <button type="button" id="btn-toggle-confirmar-senha" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'">Mostrar</button>
-                            </div>
+                                </div>
                                 <p id="settings-confirmar-senha-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
                             </div>
                         </div>
-                        </div>
                     </div>
                 </div>
+            </div>
 
             <!-- Footer -->
             <div class="px-6 py-4 border-t flex justify-end gap-2 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
@@ -2717,87 +2768,147 @@
             onload="console.log('ToastUI Editor carregado (compatibilidade)')"></script>
     
     <!-- TipTap Editor -->
-    <script type="importmap">
-    {
-        "imports": {
-            "@tiptap/core": "https://cdn.jsdelivr.net/npm/@tiptap/core@2.1.13/dist/index.esm.js",
-            "@tiptap/starter-kit": "https://cdn.jsdelivr.net/npm/@tiptap/starter-kit@2.1.13/dist/index.esm.js",
-            "@tiptap/extension-blockquote": "https://cdn.jsdelivr.net/npm/@tiptap/extension-blockquote@2.1.13/dist/index.esm.js",
-            "@tiptap/extension-code-block": "https://cdn.jsdelivr.net/npm/@tiptap/extension-code-block@2.1.13/dist/index.esm.js"
-        }
-    }
-    </script>
     <script type="module">
         (async () => {
-            try {
-                // Tenta primeiro com jsdelivr usando importmap (melhor suporte a CORS)
-                const [EditorModule, StarterKitModule, BlockquoteModule, CodeBlockModule] = await Promise.all([
-                    import('@tiptap/core'),
-                    import('@tiptap/starter-kit'),
-                    import('@tiptap/extension-blockquote'),
-                    import('@tiptap/extension-code-block')
-                ]);
-                
-                // Disponibiliza TipTap globalmente para script.js
-                window.TipTap = { 
-                    Editor: EditorModule.Editor || EditorModule.default || EditorModule, 
-                    StarterKit: StarterKitModule.default || StarterKitModule, 
-                    Blockquote: BlockquoteModule.default || BlockquoteModule, 
-                    CodeBlock: CodeBlockModule.default || CodeBlockModule 
-                };
-                
-                console.log('TipTap Editor carregado com sucesso via importmap');
-            } catch (error) {
-                console.warn('Erro ao carregar via importmap, tentando fallback direto:', error);
-                // Fallback 1: jsdelivr direto com caminho completo
-                try {
-                    const [EditorModule, StarterKitModule, BlockquoteModule, CodeBlockModule] = await Promise.all([
-                        import('https://cdn.jsdelivr.net/npm/@tiptap/core@2.1.13/dist/index.esm.js'),
-                        import('https://cdn.jsdelivr.net/npm/@tiptap/starter-kit@2.1.13/dist/index.esm.js'),
-                        import('https://cdn.jsdelivr.net/npm/@tiptap/extension-blockquote@2.1.13/dist/index.esm.js'),
-                        import('https://cdn.jsdelivr.net/npm/@tiptap/extension-code-block@2.1.13/dist/index.esm.js')
-                    ]);
-                    
-                    window.TipTap = { 
-                        Editor: EditorModule.Editor || EditorModule.default || EditorModule, 
-                        StarterKit: StarterKitModule.default || StarterKitModule, 
-                        Blockquote: BlockquoteModule.default || BlockquoteModule, 
-                        CodeBlock: CodeBlockModule.default || CodeBlockModule 
-                    };
-                    console.log('TipTap Editor carregado via jsdelivr direto com sucesso');
-                } catch (fallback1Error) {
-                    console.warn('Erro no fallback 1, tentando fallback 2:', fallback1Error);
-                    // Fallback 2: jsdelivr com +esm
+            // Função auxiliar para carregar módulo com retry
+            async function loadModuleWithRetry(url, retries = 3) {
+                for (let i = 0; i < retries; i++) {
                     try {
-                        const [EditorModule, StarterKitModule, BlockquoteModule, CodeBlockModule] = await Promise.all([
-                            import('https://cdn.jsdelivr.net/npm/@tiptap/core@2.1.13/+esm'),
-                            import('https://cdn.jsdelivr.net/npm/@tiptap/starter-kit@2.1.13/+esm'),
-                            import('https://cdn.jsdelivr.net/npm/@tiptap/extension-blockquote@2.1.13/+esm'),
-                            import('https://cdn.jsdelivr.net/npm/@tiptap/extension-code-block@2.1.13/+esm')
-                        ]);
-                        
-                        window.TipTap = { 
-                            Editor: EditorModule.Editor || EditorModule.default || EditorModule, 
-                            StarterKit: StarterKitModule.default || StarterKitModule, 
-                            Blockquote: BlockquoteModule.default || BlockquoteModule, 
-                            CodeBlock: CodeBlockModule.default || CodeBlockModule 
-                        };
-                        console.log('TipTap Editor carregado via jsdelivr +esm com sucesso');
-                    } catch (fallback2Error) {
-                        console.error('Falha ao carregar TipTap com todos os fallbacks:', fallback2Error);
-                        if (typeof mostrarModalErro === 'function') {
-                            mostrarModalErro('Não foi possível carregar o editor TipTap. Por favor, verifique sua conexão com a internet ou recarregue a página.', 'Erro ao carregar editor');
-                        } else {
-                            alert('Erro: Não foi possível carregar o editor TipTap. Por favor, verifique sua conexão com a internet ou recarregue a página.');
-                        }
+                        return await import(url);
+                    } catch (error) {
+                        if (i === retries - 1) throw error;
+                        await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
                     }
                 }
             }
+            
+            // Função para carregar módulos individualmente (mais robusto)
+            async function loadTipTapModules(source) {
+                const modules = {};
+                
+                try {
+                    modules.Editor = await loadModuleWithRetry(source.core);
+                } catch (error) {
+                    console.warn(`Falha ao carregar @tiptap/core de ${source.name}:`, error);
+                    throw new Error(`Não foi possível carregar @tiptap/core`);
+                }
+                
+                try {
+                    modules.StarterKit = await loadModuleWithRetry(source.starterKit);
+                } catch (error) {
+                    console.warn(`Falha ao carregar @tiptap/starter-kit de ${source.name}:`, error);
+                    // StarterKit é opcional se tivermos as extensões individuais
+                }
+                
+                try {
+                    modules.Blockquote = await loadModuleWithRetry(source.blockquote);
+                } catch (error) {
+                    console.warn(`Falha ao carregar @tiptap/extension-blockquote de ${source.name}:`, error);
+                    // Blockquote pode ser omitido se StarterKit já incluir
+                }
+                
+                try {
+                    modules.CodeBlock = await loadModuleWithRetry(source.codeBlock);
+                } catch (error) {
+                    console.warn(`Falha ao carregar @tiptap/extension-code-block de ${source.name}:`, error);
+                    // CodeBlock pode ser omitido se StarterKit já incluir
+                }
+                
+                return modules;
+            }
+            
+            // Fontes de carregamento (em ordem de preferência)
+            const sources = [
+                {
+                    name: 'esm.sh',
+                    core: 'https://esm.sh/@tiptap/core@2.1.13',
+                    starterKit: 'https://esm.sh/@tiptap/starter-kit@2.1.13',
+                    blockquote: 'https://esm.sh/@tiptap/extension-blockquote@2.1.13',
+                    codeBlock: 'https://esm.sh/@tiptap/extension-code-block@2.1.13'
+                },
+                {
+                    name: 'jsdelivr +esm',
+                    core: 'https://cdn.jsdelivr.net/npm/@tiptap/core@2.1.13/+esm',
+                    starterKit: 'https://cdn.jsdelivr.net/npm/@tiptap/starter-kit@2.1.13/+esm',
+                    blockquote: 'https://cdn.jsdelivr.net/npm/@tiptap/extension-blockquote@2.1.13/+esm',
+                    codeBlock: 'https://cdn.jsdelivr.net/npm/@tiptap/extension-code-block@2.1.13/+esm'
+                },
+                {
+                    name: 'unpkg',
+                    core: 'https://unpkg.com/@tiptap/core@2.1.13/dist/index.esm.js',
+                    starterKit: 'https://unpkg.com/@tiptap/starter-kit@2.1.13/dist/index.esm.js',
+                    blockquote: 'https://unpkg.com/@tiptap/extension-blockquote@2.1.13/dist/index.esm.js',
+                    codeBlock: 'https://unpkg.com/@tiptap/extension-code-block@2.1.13/dist/index.esm.js'
+                }
+            ];
+            
+            let loadedModules = null;
+            let lastError = null;
+            
+            // Tenta carregar de cada fonte até conseguir
+            for (const source of sources) {
+                try {
+                    console.log(`Tentando carregar TipTap de ${source.name}...`);
+                    loadedModules = await loadTipTapModules(source);
+                    console.log(`✅ TipTap Editor carregado via ${source.name} com sucesso`);
+                    break;
+                } catch (error) {
+                    console.warn(`Falha ao carregar TipTap de ${source.name}:`, error);
+                    lastError = error;
+                    continue;
+                }
+            }
+            
+            if (!loadedModules || !loadedModules.Editor) {
+                console.error('❌ Falha ao carregar TipTap com todos os fallbacks:', lastError);
+                if (typeof mostrarModalErro === 'function') {
+                    mostrarModalErro('Não foi possível carregar o editor TipTap. Por favor, verifique sua conexão com a internet ou recarregue a página.', 'Erro ao carregar editor');
+                } else {
+                    alert('Erro: Não foi possível carregar o editor TipTap. Por favor, verifique sua conexão com a internet ou recarregue a página.');
+                }
+                return;
+            }
+            
+            // Disponibiliza TipTap globalmente para script.js
+            window.TipTap = { 
+                Editor: loadedModules.Editor.Editor || loadedModules.Editor.default || loadedModules.Editor,
+                StarterKit: loadedModules.StarterKit?.default || loadedModules.StarterKit || null,
+                Blockquote: loadedModules.Blockquote?.default || loadedModules.Blockquote || null,
+                CodeBlock: loadedModules.CodeBlock?.default || loadedModules.CodeBlock || null
+            };
+            
+            // Se StarterKit não foi carregado, tenta usar apenas o Editor básico
+            if (!window.TipTap.StarterKit) {
+                console.warn('⚠️ StarterKit não disponível, editor funcionará em modo básico');
+            }
+            
+            // Log de sucesso
+            console.log('🛠️ TipTap disponível:', {
+                Editor: !!window.TipTap.Editor,
+                StarterKit: !!window.TipTap.StarterKit,
+                Blockquote: !!window.TipTap.Blockquote,
+                CodeBlock: !!window.TipTap.CodeBlock
+            });
         })();
     </script>
     
     <script type="module" src="js/main.js?v=2.0.0"></script>
     <script type="module" src="script.js?v=2.0.0"></script>
+    
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then((registration) => {
+                        console.log('[Service Worker] Registrado com sucesso:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.warn('[Service Worker] Erro ao registrar:', error);
+                    });
+            });
+        }
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" 
             onerror="console.warn('Marked não pôde ser carregado. Funcionalidades de exportação podem estar limitadas.')"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" 

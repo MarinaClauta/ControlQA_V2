@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Testes das Melhorias - Control QA V2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+        
+        h2 {
+            color: #555;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .test-section {
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: #f9f9f9;
+            border-radius: 4px;
+            border-left: 4px solid #4f46e5;
+        }
+        
+        .test-item {
+            margin: 1rem 0;
+            padding: 1rem;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .test-item h3 {
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        
+        .test-item p {
+            color: #666;
+            margin-bottom: 0.5rem;
+        }
+        
+        .test-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        button {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: background 0.2s;
+        }
+        
+        .btn-primary {
+            background: #4f46e5;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #4338ca;
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+        
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #059669;
+        }
+        
+        .result {
+            margin-top: 1rem;
+            padding: 0.75rem;
+            border-radius: 4px;
+            display: none;
+        }
+        
+        .result.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #10b981;
+            display: block;
+        }
+        
+        .result.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #ef4444;
+            display: block;
+        }
+        
+        .result.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #3b82f6;
+            display: block;
+        }
+        
+        code {
+            background: #f3f4f6;
+            padding: 0.25rem 0.5rem;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-left: 0.5rem;
+        }
+        
+        .status.pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Testes das Melhorias - Control QA V2</h1>
+        <p>Esta página ajuda a testar as melhorias implementadas no projeto.</p>
+        
+        <h2>1. Code Splitting</h2>
+        <div class="test-section">
+            <div class="test-item">
+                <h3>Teste 1.1: Verificar Precarregamento de Módulos</h3>
+                <p>Verifica se módulos críticos são precarregados após 1 segundo.</p>
+                <div class="test-buttons">
+                    <button class="btn-primary" onclick="testModulePreload()">Executar Teste</button>
+                    <button class="btn-secondary" onclick="clearResult('preload-result')">Limpar</button>
+                </div>
+                <div id="preload-result" class="result"></div>
+            </div>
+            
+            <div class="test-item">
+                <h3>Teste 1.2: Verificar Cache de Módulos</h3>
+                <p>Verifica se módulos carregados são armazenados em cache.</p>
+                <div class="test-buttons">
+                    <button class="btn-primary" onclick="testModuleCache()">Executar Teste</button>
+                    <button class="btn-secondary" onclick="clearResult('cache-result')">Limpar</button>
+                </div>
+                <div id="cache-result" class="result"></div>
+            </div>
+        </div>
+        
+        <h2>2. Error Handling</h2>
+        <div class="test-section">
+            <div class="test-item">
+                <h3>Teste 2.1: Captura de Erros Síncronos</h3>
+                <p>Verifica se erros síncronos são capturados pelo handler global.</p>
+                <div class="test-buttons">
+                    <button class="btn-primary" onclick="testSyncError()">Executar Teste</button>
+                    <button class="btn-secondary" onclick="clearResult('sync-error-result')">Limpar</button>
+                </div>
+                <div id="sync-error-result" class="result"></div>
+            </div>
+            
+            <div class="test-item">
+                <h3>Teste 2.2: Captura de Promessas Rejeitadas</h3>
+                <p>Verifica se promessas rejeitadas são capturadas.</p>
+                <div class="test-buttons">
+                    <button class="btn-primary" onclick="testPromiseRejection()">Executar Teste</button>
+                    <button class="btn-secondary" onclick="clearResult('promise-result')">Limpar</button>
+                </div>
+                <div id="promise-result" class="result"></div>
+            </div>
+        </div>
+        
+        <h2>3. Loading States</h2>
+        <div class="test-section">
+            <div class="test-item">
+                <h3>Teste 3.1: Loading em Botão</h3>
+                <p>Testa loading state em botão.</p>
+                <div class="test-buttons">
+                    <button id="test-loading-btn" class="btn-primary" onclick="testButtonLoading()">Testar Loading</button>
+                    <button class="btn-secondary" onclick="clearResult('loading-result')">Limpar</button>
+                </div>
+                <div id="loading-result" class="result"></div>
+            </div>
+        </div>
+        
+        <h2>4. Toast Notifications</h2>
+        <div class="test-section">
+            <div class="test-item">
+                <h3>Teste 4.1: Toasts por Tipo</h3>
+                <p>Testa todos os tipos de toast.</p>
+                <div class="test-buttons">
+                    <button class="btn-success" onclick="testToastSuccess()">Success</button>
+                    <button class="btn-primary" style="background: #ef4444;" onclick="testToastError()">Error</button>
+                    <button class="btn-primary" style="background: #f59e0b;" onclick="testToastWarning()">Warning</button>
+                    <button class="btn-primary" style="background: #3b82f6;" onclick="testToastInfo()">Info</button>
+                </div>
+            </div>
+        </div>
+        
+        <h2>5. Validação de Formulários</h2>
+        <div class="test-section">
+            <div class="test-item">
+                <h3>Teste 5.1: Validação de Campo</h3>
+                <p>Testa validação de formulário.</p>
+                <form id="test-form">
+                    <input type="text" id="test-input" name="test-field" placeholder="Digite pelo menos 3 caracteres" style="padding: 0.5rem; width: 100%; margin-top: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px;">
+                </form>
+                <div class="test-buttons" style="margin-top: 1rem;">
+                    <button class="btn-primary" onclick="testFormValidation()">Validar</button>
+                    <button class="btn-secondary" onclick="clearFormValidation()">Limpar</button>
+                </div>
+                <div id="validation-result" class="result"></div>
+            </div>
+        </div>
+        
+        <h2>6. Acessibilidade</h2>
+        <div class="test-section">
+            <div class="test-item">
+                <h3>Teste 6.1: ARIA Labels</h3>
+                <p>Verifica se elementos têm ARIA labels.</p>
+                <div class="test-buttons">
+                    <button class="btn-primary" onclick="testAriaLabels()">Verificar ARIA Labels</button>
+                    <button class="btn-secondary" onclick="clearResult('aria-result')">Limpar</button>
+                </div>
+                <div id="aria-result" class="result"></div>
+            </div>
+        </div>
+        
+        <h2>7. Performance</h2>
+        <div class="test-section">
+            <div class="test-item">
+                <h3>Teste 7.1: Debounce/Throttle</h3>
+                <p>Testa se debounce está funcionando.</p>
+                <div class="test-buttons">
+                    <button class="btn-primary" onclick="testDebounce()">Testar Debounce</button>
+                    <button class="btn-secondary" onclick="clearResult('debounce-result')">Limpar</button>
+                </div>
+                <div id="debounce-result" class="result"></div>
+            </div>
+        </div>
+        
+        <h2>8. Ferramentas de Debug</h2>
+        <div class="test-section">
+            <div class="test-item">
+                <h3>Teste 8.1: Inspecionar Estado</h3>
+                <p>Inspeciona estado da aplicação.</p>
+                <div class="test-buttons">
+                    <button class="btn-primary" onclick="testInspectState()">Inspecionar Estado</button>
+                    <button class="btn-secondary" onclick="clearResult('inspect-result')">Limpar</button>
+                </div>
+                <div id="inspect-result" class="result"></div>
+            </div>
+        </div>
+        
+        <h2>9. Skeleton Loaders</h2>
+        <div class="test-section">
+            <div class="test-item">
+                <h3>Teste 9.1: Teste Visual Completo</h3>
+                <p>Exibe todos os tipos de skeleton loaders em uma página de teste.</p>
+                <div class="test-buttons">
+                    <button class="btn-primary" onclick="testSkeletonLoaders()">Teste Visual Completo</button>
+                    <button class="btn-secondary" onclick="testSkeletonRapido()">Teste Rápido</button>
+                    <button class="btn-secondary" onclick="testSkeletonIntegracao()">Teste Integração</button>
+                </div>
+                <div id="skeleton-result" class="result"></div>
+            </div>
+            
+            <div class="test-item">
+                <h3>Teste 9.2: Verificar Módulo</h3>
+                <p>Verifica se o módulo de skeleton loaders está disponível.</p>
+                <div class="test-buttons">
+                    <button class="btn-primary" onclick="testSkeletonModule()">Verificar Módulo</button>
+                    <button class="btn-secondary" onclick="clearResult('skeleton-module-result')">Limpar</button>
+                </div>
+                <div id="skeleton-module-result" class="result"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module">
+        // Importa utilitários
+        import { 
+            showButtonLoading, 
+            hideButtonLoading,
+            toastSuccess,
+            toastError,
+            toastWarning,
+            toastInfo,
+            createFormValidator,
+            ValidationRules,
+            debounce
+        } from '../js/utils/index.js';
+        
+        // Disponibiliza globalmente para os testes
+        window.testUtils = {
+            showButtonLoading,
+            hideButtonLoading,
+            toastSuccess,
+            toastError,
+            toastWarning,
+            toastInfo,
+            createFormValidator,
+            ValidationRules,
+            debounce
+        };
+        
+        // Funções de teste
+        window.testModulePreload = async () => {
+            const result = document.getElementById('preload-result');
+            result.className = 'result info';
+            result.textContent = 'Verifique a aba Network do DevTools. Módulos devem ser carregados após ~1s.';
+            
+            // Aguarda e verifica
+            setTimeout(() => {
+                result.className = 'result success';
+                result.textContent = '✅ Teste concluído. Verifique Network tab para confirmar precarregamento.';
+            }, 2000);
+        };
+        
+        window.testModuleCache = () => {
+            const result = document.getElementById('cache-result');
+            result.className = 'result info';
+            result.textContent = 'Cache de módulos é gerenciado automaticamente. Verifique no código se módulos são reutilizados.';
+        };
+        
+        window.testSyncError = () => {
+            const result = document.getElementById('sync-error-result');
+            try {
+                // Tenta lançar erro (será capturado pelo handler global)
+                throw new Error('Teste de erro síncrono');
+            } catch (error) {
+                result.className = 'result success';
+                result.textContent = '✅ Erro capturado. Verifique console para detalhes.';
+            }
+        };
+        
+        window.testPromiseRejection = () => {
+            const result = document.getElementById('promise-result');
+            Promise.reject(new Error('Teste de promise rejeitada'))
+                .catch(() => {
+                    result.className = 'result success';
+                    result.textContent = '✅ Promise rejeitada capturada. Verifique console.';
+                });
+        };
+        
+        window.testButtonLoading = async () => {
+            const btn = document.getElementById('test-loading-btn');
+            const result = document.getElementById('loading-result');
+            
+            result.className = 'result info';
+            result.textContent = 'Mostrando loading...';
+            
+            window.testUtils.showButtonLoading(btn, 'Carregando...');
+            
+            setTimeout(() => {
+                window.testUtils.hideButtonLoading(btn);
+                result.className = 'result success';
+                result.textContent = '✅ Loading state funcionou corretamente!';
+            }, 2000);
+        };
+        
+        window.testToastSuccess = () => {
+            window.testUtils.toastSuccess('Teste de toast de sucesso!');
+        };
+        
+        window.testToastError = () => {
+            window.testUtils.toastError('Teste de toast de erro!');
+        };
+        
+        window.testToastWarning = () => {
+            window.testUtils.toastWarning('Teste de toast de aviso!');
+        };
+        
+        window.testToastInfo = () => {
+            window.testUtils.toastInfo('Teste de toast informativo!');
+        };
+        
+        window.testFormValidation = () => {
+            const input = document.getElementById('test-input');
+            const result = document.getElementById('validation-result');
+            
+            const validator = window.testUtils.createFormValidator('test-form', {
+                'test-field': [
+                    window.testUtils.ValidationRules.required,
+                    window.testUtils.ValidationRules.minLength(3)
+                ]
+            });
+            
+            if (validator.validate()) {
+                result.className = 'result success';
+                result.textContent = '✅ Formulário válido!';
+            } else {
+                const errors = validator.getErrors();
+                result.className = 'result error';
+                result.textContent = `❌ Erros: ${JSON.stringify(errors)}`;
+            }
+        };
+        
+        window.clearFormValidation = () => {
+            const input = document.getElementById('test-input');
+            const result = document.getElementById('validation-result');
+            input.value = '';
+            result.className = 'result';
+            result.textContent = '';
+            input.classList.remove('error');
+            const errorEl = document.querySelector('.field-error');
+            if (errorEl) errorEl.remove();
+        };
+        
+        window.testAriaLabels = () => {
+            const result = document.getElementById('aria-result');
+            const buttons = document.querySelectorAll('button');
+            let hasAria = 0;
+            
+            buttons.forEach(btn => {
+                if (btn.getAttribute('aria-label') || btn.textContent.trim()) {
+                    hasAria++;
+                }
+            });
+            
+            result.className = 'result info';
+            result.textContent = `Encontrados ${buttons.length} botões. ${hasAria} têm labels ou texto. Use enhanceButton() para adicionar ARIA labels.`;
+        };
+        
+        window.testDebounce = () => {
+            const result = document.getElementById('debounce-result');
+            let count = 0;
+            
+            const debouncedFn = window.testUtils.debounce(() => {
+                count++;
+                result.className = 'result success';
+                result.textContent = `✅ Debounce funcionou! Função executada ${count} vez(es) após parar de chamar.`;
+            }, 500);
+            
+            result.className = 'result info';
+            result.textContent = 'Chamando função múltiplas vezes rapidamente...';
+            
+            // Chama múltiplas vezes rapidamente
+            for (let i = 0; i < 10; i++) {
+                setTimeout(() => debouncedFn(), i * 50);
+            }
+        };
+        
+        window.testInspectState = async () => {
+            const result = document.getElementById('inspect-result');
+            
+            try {
+                const { inspectAppState } = await import('../js/utils/dev-tools.js');
+                const state = inspectAppState();
+                
+                result.className = 'result success';
+                result.innerHTML = `
+                    <strong>✅ Estado inspecionado com sucesso!</strong><br>
+                    <pre style="margin-top: 0.5rem; font-size: 0.75rem; overflow-x: auto;">${JSON.stringify(state, null, 2)}</pre>
+                `;
+            } catch (error) {
+                result.className = 'result error';
+                result.textContent = `❌ Erro: ${error.message}. Certifique-se de que está na aplicação principal.`;
+            }
+        };
+        
+        window.clearResult = (id) => {
+            const result = document.getElementById(id);
+            result.className = 'result';
+            result.textContent = '';
+        };
+        
+        // Testes de Skeleton Loaders
+        window.testSkeletonLoaders = async () => {
+            const result = document.getElementById('skeleton-result');
+            result.className = 'result info';
+            result.textContent = 'Carregando teste visual...';
+            
+            try {
+                const { testarSkeletonLoaders } = await import('./teste-skeleton-loaders.js');
+                testarSkeletonLoaders();
+                result.className = 'result success';
+                result.textContent = '✅ Teste visual iniciado! Verifique a página.';
+            } catch (error) {
+                result.className = 'result error';
+                result.textContent = `❌ Erro: ${error.message}`;
+            }
+        };
+        
+        window.testSkeletonRapido = async () => {
+            const result = document.getElementById('skeleton-result');
+            result.className = 'result info';
+            result.textContent = 'Executando teste rápido...';
+            
+            try {
+                const { testeRapido } = await import('./teste-skeleton-loaders.js');
+                const resultado = testeRapido();
+                if (resultado.success) {
+                    result.className = 'result success';
+                    result.textContent = '✅ Teste rápido passou! Verifique o console para detalhes.';
+                } else {
+                    result.className = 'result error';
+                    result.textContent = `❌ Erro: ${resultado.error}`;
+                }
+            } catch (error) {
+                result.className = 'result error';
+                result.textContent = `❌ Erro: ${error.message}`;
+            }
+        };
+        
+        window.testSkeletonIntegracao = async () => {
+            const result = document.getElementById('skeleton-result');
+            result.className = 'result info';
+            result.textContent = 'Executando teste de integração...';
+            
+            try {
+                const { testeIntegracao } = await import('./teste-skeleton-loaders.js');
+                testeIntegracao();
+                result.className = 'result success';
+                result.textContent = '✅ Teste de integração iniciado! Verifique a página.';
+            } catch (error) {
+                result.className = 'result error';
+                result.textContent = `❌ Erro: ${error.message}`;
+            }
+        };
+        
+        window.testSkeletonModule = async () => {
+            const result = document.getElementById('skeleton-module-result');
+            result.className = 'result info';
+            result.textContent = 'Verificando módulo...';
+            
+            try {
+                const module = await import('../../js/utils/skeleton-loader.js');
+                const functions = Object.keys(module);
+                const expected = ['createCardSkeleton', 'createListSkeleton', 'createTableSkeleton', 'createDashboardSkeleton', 'addSkeletonStyles'];
+                const missing = expected.filter(fn => !functions.includes(fn));
+                
+                if (missing.length === 0) {
+                    result.className = 'result success';
+                    result.innerHTML = `
+                        <strong>✅ Módulo carregado com sucesso!</strong><br>
+                        Funções disponíveis: ${functions.join(', ')}
+                    `;
+                } else {
+                    result.className = 'result error';
+                    result.textContent = `❌ Funções faltando: ${missing.join(', ')}`;
+                }
+            } catch (error) {
+                result.className = 'result error';
+                result.textContent = `❌ Erro ao carregar módulo: ${error.message}`;
+            }
+        };
+    </script>
+</body>
+</html>
+

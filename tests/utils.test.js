@@ -22,10 +22,18 @@ const gerarId = (prefixo = 'ID') => {
 };
 
 const escapeHtml = (text) => {
+  if (text === null || text === undefined) return '';
   if (!text) return '';
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
+  
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  };
+  
+  return String(text).replace(/[&<>"']/g, (m) => map[m]);
 };
 
 const sanitizeFileName = (texto) => {
@@ -34,11 +42,12 @@ const sanitizeFileName = (texto) => {
     .trim()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9\s-]/gi, '')
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .replace(/[^a-z0-9\s-]/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-    .toLowerCase();
+    .replace(/^-+|-+$/g, '');
 };
 
 describe('Funções Utilitárias', () => {

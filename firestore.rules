@@ -42,6 +42,36 @@ service cloud.firestore {
               request.resource.data.sharedWithIds.hasAll(request.resource.data.sharedWith.keys()));
     }
     
+    function isValidSprintData() {
+      // Valida estrutura básica de sprint
+      return request.resource.data.keys().hasAll(['titulo', 'ownerId', 'createdAt']) &&
+             request.resource.data.titulo is string &&
+             request.resource.data.titulo.size() > 0 &&
+             request.resource.data.titulo.size() <= 200 &&
+             request.resource.data.ownerId is string &&
+             // Valida tarefas se existirem
+             (!request.resource.data.hasAny(['tarefas']) || 
+              (request.resource.data.tarefas is list && 
+               request.resource.data.tarefas.size() <= 1000));
+    }
+    
+    function isValidTarefaData(tarefa) {
+      // Valida estrutura de tarefa
+      return tarefa.keys().hasAll(['id', 'titulo']) &&
+             tarefa.titulo is string &&
+             tarefa.titulo.size() > 0 &&
+             tarefa.titulo.size() <= 200 &&
+             // Valida cenários se existirem
+             (!tarefa.hasAny(['cenarios']) || 
+              (tarefa.cenarios is list && tarefa.cenarios.size() <= 500));
+    }
+    
+    function isValidTarefasList() {
+      // Valida todas as tarefas na lista
+      return request.resource.data.tarefas.size() == 0 ||
+             request.resource.data.tarefas.hasAll([tarefa for tarefa in request.resource.data.tarefas if isValidTarefaData(tarefa)]);
+    }
+    
     function isMigrationUpdate() {
       // Verifica se é uma atualização de migração (adicionando ownerId a recurso sem ownerId)
       return resource != null &&
@@ -59,7 +89,10 @@ service cloud.firestore {
       allow get: if request.auth != null && 
                     (resource == null || canRead(resource.data));
       
-      allow create: if canCreate() && isValidSharedWith();
+      allow create: if canCreate() && 
+                       isValidSharedWith() && 
+                       isValidSprintData() &&
+                       isValidTarefasList();
       allow update: if request.auth != null && 
                        resource != null &&
                        (
@@ -71,7 +104,9 @@ service cloud.firestore {
                          canWrite(resource.data) && 
                          // Não permite alterar ownerId (apenas owner pode transferir)
                          (request.resource.data.ownerId == resource.data.ownerId || isOwner(resource.data)) &&
-                         isValidSharedWith()
+                         isValidSharedWith() &&
+                         isValidSprintData() &&
+                         isValidTarefasList()
                        );
       allow delete: if request.auth != null && 
                        resource != null &&

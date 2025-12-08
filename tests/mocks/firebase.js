@@ -66,8 +66,9 @@ export const mockDoc = vi.fn((db, collectionName, docId) => {
 });
 
 export const mockAddDoc = vi.fn(async (collectionRef, data) => {
-  const id = `mock-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-  const docData = { id, ...data };
+  const id = data.id || `mock-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  const { id: _, ...dataWithoutId } = data;
+  const docData = { id, ...dataWithoutId };
   const collection = mockFirestore.getCollection(collectionRef.name || collectionRef.id);
   collection.set(id, docData);
   mockFirestore.documents.set(id, docData);
@@ -80,10 +81,13 @@ export const mockUpdateDoc = vi.fn(async (docRef, data) => {
   if (existing) {
     const updated = { ...existing, ...data };
     const collection = mockFirestore.getCollection(docRef.collection);
-    collection.set(docId, updated);
+    if (collection) {
+      collection.set(docId, updated);
+    }
     mockFirestore.documents.set(docId, updated);
+    return Promise.resolve();
   }
-  return Promise.resolve();
+  return Promise.reject(new Error('Document not found'));
 });
 
 export const mockDeleteDoc = vi.fn(async (docRef) => {

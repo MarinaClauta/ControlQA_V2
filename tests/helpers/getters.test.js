@@ -6,11 +6,15 @@ let mockEstado = [];
 const getSprint = (id) => mockEstado.find(s => s.id === id);
 const getTarefa = (sprintId, tarefaId) => {
     const sprint = getSprint(sprintId);
-    return sprint ? sprint.tarefas.find(t => t.id === tarefaId) : null;
+    if (!sprint) return null;
+    const tarefa = sprint.tarefas.find(t => t.id === tarefaId);
+    return tarefa || null;
 };
 const getCenario = (sprintId, tarefaId, cenarioId) => {
     const tarefa = getTarefa(sprintId, tarefaId);
-    return tarefa ? tarefa.cenarios.find(c => c.id === cenarioId) : null;
+    if (!tarefa) return null;
+    const cenario = tarefa.cenarios.find(c => c.id === cenarioId);
+    return cenario || null;
 };
 
 describe('Funções Getter (getSprint, getTarefa, getCenario)', () => {

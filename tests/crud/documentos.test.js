@@ -54,16 +54,16 @@ describe('CRUD de Documentos', () => {
     it('deve atualizar título e conteúdo do documento', async () => {
       const db = {};
       const DOCUMENTS_COLLECTION = 'documents';
-      const docId = 'doc-1';
       
       // Cria documento inicial
       const collectionRef = mockCollection(db, DOCUMENTS_COLLECTION);
-      await mockAddDoc(collectionRef, {
-        id: docId,
+      const result = await mockAddDoc(collectionRef, {
         titulo: 'Título Original',
         conteudo: 'Conteúdo original',
         tipo: 'independente'
       });
+      
+      const docId = result.id;
 
       // Atualiza documento
       const docRef = mockDoc(db, DOCUMENTS_COLLECTION, docId);
@@ -74,6 +74,7 @@ describe('CRUD de Documentos', () => {
       });
 
       const updated = mockFirestore.getDoc(docId);
+      expect(updated).toBeTruthy();
       expect(updated.titulo).toBe('Título Atualizado');
       expect(updated.conteudo).toBe('Conteúdo atualizado');
     });
