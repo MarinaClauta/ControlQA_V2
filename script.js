@@ -923,6 +923,213 @@ const atualizarStatusViewSeDadosMudaram = () => {
 // Torna a função global para ser acessível no HTML
 window.atualizarStatusCenario = atualizarStatusCenario;
 
+// ============================================
+// FUNÇÕES DE SELEÇÃO MÚLTIPLA E STATUS EM LOTE
+// ============================================
+
+/**
+ * Atualiza o contador de cenários selecionados e mostra/esconde a barra de ações
+ */
+const atualizarContadorSelecao = () => {
+    const checkboxes = document.querySelectorAll('.checkbox-cenario:checked');
+    const contador = document.getElementById('contador-selecionados');
+    const barraAcoes = document.getElementById('barra-acoes-selecao');
+    const btnAplicar = document.getElementById('btn-aplicar-status-lote');
+    const selectStatus = document.getElementById('select-status-lote');
+    
+    const quantidade = checkboxes.length;
+    
+    if (contador) {
+        contador.textContent = `${quantidade} selecionado${quantidade !== 1 ? 's' : ''}`;
+    }
+    
+    if (barraAcoes) {
+        if (quantidade > 0) {
+            barraAcoes.classList.remove('hidden');
+        } else {
+            barraAcoes.classList.add('hidden');
+        }
+    }
+    
+    if (btnAplicar && selectStatus) {
+        btnAplicar.disabled = quantidade === 0 || !selectStatus.value;
+    }
+};
+
+/**
+ * Seleciona todos os cenários visíveis
+ */
+const selecionarTodosCenarios = () => {
+    const checkboxes = document.querySelectorAll('.checkbox-cenario');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = true;
+    });
+    atualizarContadorSelecao();
+};
+
+/**
+ * Desseleciona todos os cenários
+ */
+const desselecionarTodosCenarios = () => {
+    const checkboxes = document.querySelectorAll('.checkbox-cenario');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    atualizarContadorSelecao();
+};
+
+/**
+ * Atualiza o status de múltiplos cenários selecionados
+ */
+const atualizarStatusCenariosLote = async () => {
+    const selectStatus = document.getElementById('select-status-lote');
+    const checkboxes = document.querySelectorAll('.checkbox-cenario:checked');
+    
+    if (!selectStatus || !selectStatus.value) {
+        mostrarModalAviso('Selecione um status para aplicar.', 'Status não selecionado');
+        return;
+    }
+    
+    if (checkboxes.length === 0) {
+        mostrarModalAviso('Selecione pelo menos um cenário para atualizar.', 'Nenhum cenário selecionado');
+        return;
+    }
+    
+    const novoStatus = selectStatus.value;
+    const cenarioIds = Array.from(checkboxes).map(cb => cb.dataset.cenarioId);
+    
+    if (!sprintSelecionadaId || !tarefaSelecionadaId) {
+        mostrarModalErro('Sprint ou tarefa não selecionada.');
+        return;
+    }
+    
+    const sprint = getSprint(sprintSelecionadaId);
+    if (!sprint || !sprint.tarefas) {
+        mostrarModalErro('Sprint não encontrada.');
+        return;
+    }
+    
+    const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+    if (!tarefa || !tarefa.cenarios) {
+        mostrarModalErro('Tarefa ou cenários não encontrados.');
+        return;
+    }
+    
+    // Verifica permissões
+    const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
+    if (apenasVisualizadorTarefa) {
+        mostrarModalAviso('Você não tem permissão para editar cenários desta Tarefa. Você é apenas visualizador.', 'Permissão negada');
+        return;
+    }
+    
+    const podeEditar = ehOwnerRecurso(sprint) || 
+                       (tarefa.ownerId === currentUser?.uid) || 
+                       podeEditarRecurso(sprint);
+    
+    if (!podeEditar) {
+        mostrarModalAviso('Você não tem permissão para editar esta Sprint.', 'Permissão negada');
+        return;
+    }
+    
+    // Confirmação
+    const statusNome = {
+        'pendente': 'Pendente',
+        'em-progresso': 'Em progresso',
+        'aprovado': 'Aprovado',
+        'falhou': 'Falhou'
+    }[novoStatus] || novoStatus;
+    
+    if (!confirm(`Deseja alterar o status de ${cenarioIds.length} cenário(s) para "${statusNome}"?`)) {
+        return;
+    }
+    
+    // Atualiza os cenários
+    const cenariosAtualizados = tarefa.cenarios.map(c => {
+        if (cenarioIds.includes(c.id)) {
+            return { ...c, status: novoStatus };
+        }
+        return c;
+    });
+    
+    // Atualiza a tarefa
+    const tarefasAtualizadas = sprint.tarefas.map(t => {
+        if (t.id === tarefaSelecionadaId) {
+            return { ...t, cenarios: cenariosAtualizados };
+        }
+        return t;
+    });
+    
+    try {
+        await atualizarTarefasDaSprint(sprintSelecionadaId, tarefasAtualizadas);
+        
+        // Desseleciona todos após atualização
+        desselecionarTodosCenarios();
+        
+        // Limpa o select
+        if (selectStatus) {
+            selectStatus.value = '';
+        }
+        
+        mostrarModalSucesso(`${cenarioIds.length} cenário(s) atualizado(s) com sucesso!`, 'Status atualizado');
+    } catch (error) {
+        console.error('Erro ao atualizar status dos cenários:', error);
+        mostrarModalErro('Não foi possível atualizar o status dos cenários. Verifique a console.');
+    }
+};
+
+// Event listeners para a barra de ações
+document.addEventListener('DOMContentLoaded', () => {
+    const btnSelecionarTodos = document.getElementById('btn-selecionar-todos');
+    const btnDesselecionarTodos = document.getElementById('btn-desselecionar-todos');
+    const btnAplicar = document.getElementById('btn-aplicar-status-lote');
+    const btnFechar = document.getElementById('btn-fechar-selecao');
+    const selectStatus = document.getElementById('select-status-lote');
+    
+    if (btnSelecionarTodos) {
+        btnSelecionarTodos.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selecionarTodosCenarios();
+        });
+    }
+    
+    if (btnDesselecionarTodos) {
+        btnDesselecionarTodos.addEventListener('click', (e) => {
+            e.stopPropagation();
+            desselecionarTodosCenarios();
+        });
+    }
+    
+    if (btnAplicar) {
+        btnAplicar.addEventListener('click', (e) => {
+            e.stopPropagation();
+            atualizarStatusCenariosLote();
+        });
+    }
+    
+    if (btnFechar) {
+        btnFechar.addEventListener('click', (e) => {
+            e.stopPropagation();
+            desselecionarTodosCenarios();
+        });
+    }
+    
+    if (selectStatus) {
+        selectStatus.addEventListener('change', () => {
+            const checkboxes = document.querySelectorAll('.checkbox-cenario:checked');
+            const btnAplicar = document.getElementById('btn-aplicar-status-lote');
+            if (btnAplicar) {
+                btnAplicar.disabled = checkboxes.length === 0 || !selectStatus.value;
+            }
+        });
+    }
+});
+
+// Exporta funções para uso global
+window.atualizarContadorSelecao = atualizarContadorSelecao;
+window.selecionarTodosCenarios = selecionarTodosCenarios;
+window.desselecionarTodosCenarios = desselecionarTodosCenarios;
+window.atualizarStatusCenariosLote = atualizarStatusCenariosLote;
+
 /**
  * @function atualizarTarefasDaSprint
  * Função genérica para modificar o array de tarefas de uma Sprint e salvar no Firestore.
@@ -2958,6 +3165,11 @@ const renderizarCenarios = () => {
             if (mensagemVazia) {
                 mensagemVazia.classList.remove('hidden');
             }
+            // Esconde barra de seleção se não há cenários
+            const barraAcoes = document.getElementById('barra-acoes-selecao');
+            if (barraAcoes) {
+                barraAcoes.classList.add('hidden');
+            }
             return;
         }
         
@@ -2965,6 +3177,23 @@ const renderizarCenarios = () => {
         kanbanBoard.classList.remove('hidden');
         if (mensagemVazia) {
             mensagemVazia.classList.add('hidden');
+        }
+        
+        // Esconde barra de seleção ao renderizar (será mostrada quando houver seleção)
+        const barraAcoes = document.getElementById('barra-acoes-selecao');
+        if (barraAcoes) {
+            barraAcoes.classList.add('hidden');
+        }
+        
+        // Limpa seleções ao renderizar (se a função estiver disponível)
+        if (typeof desselecionarTodosCenarios === 'function') {
+            desselecionarTodosCenarios();
+        } else {
+            // Fallback: limpa checkboxes diretamente
+            const checkboxes = document.querySelectorAll('.checkbox-cenario');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = false;
+            });
         }
 
         // Função auxiliar para normalizar status
@@ -3071,9 +3300,20 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
     
     item.innerHTML = `
         <div class="flex items-start justify-between mb-2">
-            <div class="flex-1 min-w-0">
-                <h3 class="text-sm font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
-                <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
+            <div class="flex items-start gap-2 flex-1 min-w-0">
+                ${!apenasVisualizador ? `
+                <input 
+                    type="checkbox" 
+                    class="checkbox-cenario mt-1 flex-shrink-0 cursor-pointer" 
+                    data-cenario-id="${cenario.id}"
+                    onclick="event.stopPropagation(); atualizarContadorSelecao()"
+                    style="width: 16px; height: 16px; accent-color: rgb(46, 170, 220);"
+                />
+                ` : ''}
+                <div class="flex-1 min-w-0">
+                    <h3 class="text-sm font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+                    <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
+                </div>
             </div>
             <div class="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium flex-shrink-0 ml-2" 
                  style="background: ${statusInfo.cor.replace('rgb', 'rgba').replace(')', ', 0.2)')}; color: ${statusInfo.cor};">
@@ -3132,8 +3372,8 @@ const adicionarEventListenersCenarios = () => {
         card.parentNode.replaceChild(newCard, card);
         
         newCard.addEventListener('click', (e) => {
-            // Não abrir se clicar no botão Editar ou no select de status
-            if (e.target.closest('.btn-detalhes-cenario, select, [data-cenario-status-id]')) {
+            // Não abrir se clicar no botão Editar, no select de status ou no checkbox
+            if (e.target.closest('.btn-detalhes-cenario, select, [data-cenario-status-id], .checkbox-cenario')) {
                 return;
             }
             const cenarioId = newCard.dataset.cenarioId;
@@ -3149,6 +3389,14 @@ const adicionarEventListenersCenarios = () => {
                 debugLog('Cenário ID não encontrado no card');
             }
         });
+        
+        // Event listener para checkbox
+        const checkbox = newCard.querySelector('.checkbox-cenario');
+        if (checkbox) {
+            checkbox.addEventListener('change', () => {
+                atualizarContadorSelecao();
+            });
+        }
         
         // Botão Editar (opcional - nem todos os cards têm esse botão)
         const btnDetalhes = newCard.querySelector('.btn-detalhes-cenario');

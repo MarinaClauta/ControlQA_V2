@@ -1182,6 +1182,70 @@
                 </div>
             </header>
 
+            <!-- Barra de Ações para Seleção Múltipla -->
+            <div id="barra-acoes-selecao" class="hidden fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 bg-white rounded-lg shadow-lg border p-4 flex items-center gap-4" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center gap-2">
+                    <span id="contador-selecionados" class="text-sm font-medium" style="color: rgb(55, 53, 47);">0 selecionados</span>
+                </div>
+                <div class="h-6 w-px" style="background: rgba(55, 53, 47, 0.09);"></div>
+                <div class="flex items-center gap-2">
+                    <button 
+                        id="btn-selecionar-todos"
+                        class="px-3 py-1.5 rounded text-xs font-medium transition-colors"
+                        style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                        onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                    >
+                        Selecionar Todos
+                    </button>
+                    <button 
+                        id="btn-desselecionar-todos"
+                        class="px-3 py-1.5 rounded text-xs font-medium transition-colors"
+                        style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                        onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                    >
+                        Limpar Seleção
+                    </button>
+                </div>
+                <div class="h-6 w-px" style="background: rgba(55, 53, 47, 0.09);"></div>
+                <div class="flex items-center gap-2">
+                    <select 
+                        id="select-status-lote"
+                        class="px-3 py-1.5 rounded text-xs font-medium border outline-none cursor-pointer"
+                        style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47); border-color: rgba(55, 53, 47, 0.09);"
+                    >
+                        <option value="">Alterar status para...</option>
+                        <option value="pendente">Pendente</option>
+                        <option value="em-progresso">Em progresso</option>
+                        <option value="aprovado">Aprovado</option>
+                        <option value="falhou">Falhou</option>
+                    </select>
+                    <button 
+                        id="btn-aplicar-status-lote"
+                        class="px-4 py-1.5 rounded text-xs font-medium text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        style="background: rgb(46, 170, 220);"
+                        onmouseover="if(!this.disabled) this.style.backgroundColor='rgb(37, 150, 190)'"
+                        onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                        disabled
+                    >
+                        Aplicar
+                    </button>
+                </div>
+                <button 
+                    id="btn-fechar-selecao"
+                    class="ml-2 p-1.5 rounded transition-colors"
+                    style="color: rgba(55, 53, 47, 0.65);"
+                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                    onmouseout="this.style.backgroundColor='transparent'"
+                    title="Fechar seleção"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
             <!-- Área Kanban - Estilo Trello -->
             <div id="cenarios-kanban-content" class="flex-1 overflow-x-auto kanban-scroll relative" style="background: rgba(242, 241, 238, 1);">
                 <div id="kanban-cenarios-board" class="flex gap-4 p-4 items-start w-full">
