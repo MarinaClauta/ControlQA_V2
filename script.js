@@ -18,6 +18,8 @@ import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField } from './js/util
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from './js/utils/validators.js';
 import { mostrarModalSucesso, mostrarModalErro, mostrarModalAviso, mostrarModalInfo, fecharModalNotificacao } from './js/utils/notifications.js';
 import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP, SUPPORT_EMAIL } from './js/config/constants.js';
+// Importa utilitários de performance
+import { debounce, throttle, rafThrottle } from './js/utils/performance.js';
 
 // Importa módulos refatorados
 import { mostrarView as mostrarViewModule } from './js/modules/ui/index.js';
@@ -26,6 +28,9 @@ import {
     setupForgotPasswordListeners as setupForgotPasswordListenersModule,
     setupResetPasswordListeners as setupResetPasswordListenersModule
 } from './js/modules/auth/index.js';
+// Importa error handler e code splitting
+import { setupGlobalErrorHandler, handleError, withErrorHandling } from './js/modules/error-handler.js';
+import { preloadCriticalModules } from './js/modules/code-splitting.js';
 import { 
     adicionarSprint as adicionarSprintModule, 
     excluirSprint as excluirSprintModule, 
@@ -229,8 +234,28 @@ let unsubscribeBibliotecas = null; // Unsubscribe listener de bibliotecas
 let unsubscribeDocumentosBiblioteca = null; // Unsubscribe listener de documentos de uma biblioteca específica
 
 // Funções helper que usam appState internamente
+/**
+ * Obtém uma sprint pelo ID
+ * @param {string} id - ID da sprint
+ * @returns {Object|null} Sprint encontrada ou null
+ */
 const getSprint = (id) => appState.getSprint(id);
+
+/**
+ * Obtém uma tarefa pelo ID da sprint e ID da tarefa
+ * @param {string} sprintId - ID da sprint
+ * @param {string} tarefaId - ID da tarefa
+ * @returns {Object|null} Tarefa encontrada ou null
+ */
 const getTarefa = (sprintId, tarefaId) => appState.getTarefa(sprintId, tarefaId);
+
+/**
+ * Obtém um cenário pelo ID da sprint, ID da tarefa e ID do cenário
+ * @param {string} sprintId - ID da sprint
+ * @param {string} tarefaId - ID da tarefa
+ * @param {string} cenarioId - ID do cenário
+ * @returns {Object|null} Cenário encontrado ou null
+ */
 const getCenario = (sprintId, tarefaId, cenarioId) => appState.getCenario(sprintId, tarefaId, cenarioId);
 
 // =================================================================
@@ -587,6 +612,13 @@ const subscribeToSprints = () => {
  * Adiciona uma nova Sprint ao Firestore.
  * Usa módulo refatorado com dependency injection
  */
+/**
+ * Adiciona uma nova Sprint ao sistema
+ * @param {string} nome - Nome da sprint a ser criada
+ * @param {boolean} [askUser=true] - Se deve pedir confirmação ao usuário (mantido por compatibilidade)
+ * @returns {Promise<void>}
+ * @throws {Error} Se houver erro ao criar a sprint
+ */
 const adicionarSprint = async (nome, askUser = true) => {
     let nomeSprint = nome;
     if (askUser) {
@@ -672,8 +704,12 @@ const restaurarSprint = async (sprintId) => {
 };
 
 /**
- * @function atualizarStatusTarefa
  * Atualiza o status de uma tarefa específica
+ * @param {string} sprintId - ID da sprint que contém a tarefa
+ * @param {string} tarefaId - ID da tarefa a ser atualizada
+ * @param {string} novoStatus - Novo status ('pendente', 'aprovado', 'falhou')
+ * @returns {Promise<void>}
+ * @throws {Error} Se o status for inválido ou houver erro ao atualizar
  */
 const atualizarStatusTarefa = async (sprintId, tarefaId, novoStatus) => {
     if (!['pendente', 'aprovado', 'falhou'].includes(novoStatus)) {
@@ -734,8 +770,13 @@ const atualizarStatusTarefa = async (sprintId, tarefaId, novoStatus) => {
 window.atualizarStatusTarefa = atualizarStatusTarefa;
 
 /**
- * @function atualizarStatusCenario
  * Atualiza o status de um cenário específico
+ * @param {string} sprintId - ID da sprint que contém a tarefa
+ * @param {string} tarefaId - ID da tarefa que contém o cenário
+ * @param {string} cenarioId - ID do cenário a ser atualizado
+ * @param {string} novoStatus - Novo status ('pendente', 'em-progresso', 'aprovado', 'falhou')
+ * @returns {Promise<void>}
+ * @throws {Error} Se o status for inválido ou houver erro ao atualizar
  */
 const atualizarStatusCenario = async (sprintId, tarefaId, cenarioId, novoStatus) => {
     if (!['pendente', 'em-progresso', 'aprovado', 'falhou'].includes(novoStatus)) {
@@ -831,8 +872,9 @@ const normalizarStatusParaView = (status) => {
 };
 
 /**
- * @function atualizarStatusViewSeAberto
  * Atualiza o campo cenario-status-view se a view de edição estiver aberta para o cenário especificado
+ * @param {string} cenarioId - ID do cenário
+ * @param {string} novoStatus - Novo status a ser exibido
  */
 const atualizarStatusViewSeAberto = (cenarioId, novoStatus) => {
     const cenarioStatusView = document.getElementById('cenario-status-view');
@@ -851,8 +893,8 @@ const atualizarStatusViewSeAberto = (cenarioId, novoStatus) => {
 };
 
 /**
- * @function atualizarStatusViewSeDadosMudaram
  * Atualiza o campo cenario-status-view quando os dados são atualizados via onSnapshot
+ * Verifica se a view de edição está aberta e atualiza o status se necessário
  */
 const atualizarStatusViewSeDadosMudaram = () => {
     const cenarioStatusView = document.getElementById('cenario-status-view');
@@ -1469,8 +1511,8 @@ const renderizarSprints = () => {
     renderizarSprintsDashboard();
 };
 
-// Função para renderizar sprints no dashboard (cards)
-const renderizarSprintsDashboard = async () => {
+// Função original para renderizar sprints no dashboard (cards)
+const _renderizarSprintsDashboardOriginal = async () => {
     const grid = document.getElementById('sprints-grid');
     const mensagem = document.getElementById('mensagem-nenhuma-sprint');
     const dashboardContainer = document.getElementById('dashboard-sprints-container');
@@ -1819,6 +1861,9 @@ const renderizarSprintsDashboard = async () => {
     
     await Promise.all(promises);
 };
+
+// Versão otimizada com throttle (300ms) para evitar renderizações excessivas
+const renderizarSprintsDashboard = throttle(_renderizarSprintsDashboardOriginal, 300);
 
 // Função para renderizar usuários compartilhados no card
 const renderizarUsuariosCompartilhadosCard = async (sprintId, sprint) => {
@@ -3105,7 +3150,7 @@ const adicionarEventListenersCenarios = () => {
             }
         });
         
-        // Botão Editar
+        // Botão Editar (opcional - nem todos os cards têm esse botão)
         const btnDetalhes = newCard.querySelector('.btn-detalhes-cenario');
         if (btnDetalhes) {
             btnDetalhes.addEventListener('click', (e) => {
@@ -3123,9 +3168,9 @@ const adicionarEventListenersCenarios = () => {
                     console.error('Erro ao abrir detalhes do cenário:', error);
                 }
             });
-        } else {
-            console.warn('Botão Editar não encontrado no card');
         }
+        // Nota: Nem todos os cards de cenário têm botão "Editar" (ex: cards no dashboard)
+        // Por isso não avisamos quando o botão não é encontrado
     });
 };
 
@@ -3314,10 +3359,19 @@ const atualizarUIOtimista = (tipo, itemId, acao, opcoes = {}) => {
     }
 };
 
-const renderizarUI = () => {
+// Função original de renderização
+const _renderizarUIOriginal = () => {
     renderizarSprints();
     renderizarTarefas();
     renderizarCenarios();
+};
+
+// Versão otimizada com debounce (300ms) para evitar renderizações excessivas
+const renderizarUI = debounce(_renderizarUIOriginal, 300);
+
+// Versão imediata para casos onde é necessário renderizar imediatamente
+const renderizarUIImediato = () => {
+    _renderizarUIOriginal();
 };
 
 // =================================================================
@@ -4255,7 +4309,8 @@ let dashboardFiltros = {
     ordenarPor: 'nome'
 };
 
-const renderizarDashboard = () => {
+// Função original de renderização do dashboard
+const _renderizarDashboardOriginal = () => {
     const elSprints = document.getElementById('db-total-sprints');
     const elTarefas = document.getElementById('db-total-tarefas');
     const elCenarios = document.getElementById('db-total-cenarios');
@@ -4407,6 +4462,9 @@ const renderizarDashboard = () => {
         list.appendChild(card);
     });
 };
+
+// Versão otimizada com throttle (300ms) para evitar renderizações excessivas
+const renderizarDashboard = throttle(_renderizarDashboardOriginal, 300);
 
 /**
  * Calcula taxa de aprovação de uma sprint
@@ -7518,46 +7576,61 @@ function renderizarBreadcrumb() {
     breadcrumbItems.forEach((item, index) => {
         const btn = document.createElement('button');
         const isLast = index === breadcrumbItems.length - 1;
+        
         if (item.id === 'root') {
-            // Botão Raiz com estilo Notion
-            btn.className = 'inline-flex items-center gap-1.5 px-2 py-1 rounded text-sm font-medium transition';
+            // Botão Raiz com estilo moderno
+            btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all hover:scale-105';
             if (isLast) {
-                btn.style.background = 'rgba(46, 170, 220, 0.1)';
+                btn.style.background = 'rgba(46, 170, 220, 0.15)';
                 btn.style.color = 'rgb(46, 170, 220)';
             } else {
                 btn.style.background = 'rgba(55, 53, 47, 0.08)';
                 btn.style.color = 'rgba(55, 53, 47, 0.65)';
             }
-            btn.setAttribute('onmouseover', isLast ? '' : "this.style.background='rgba(46, 170, 220, 0.1)'; this.style.color='rgb(46, 170, 220)';");
+            btn.setAttribute('onmouseover', isLast ? '' : "this.style.background='rgba(46, 170, 220, 0.15)'; this.style.color='rgb(46, 170, 220)';");
             btn.setAttribute('onmouseout', isLast ? '' : "this.style.background='rgba(55, 53, 47, 0.08)'; this.style.color='rgba(55, 53, 47, 0.65)';");
             btn.innerHTML = `
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
                 </svg>
                 <span>${item.nome}</span>
             `;
         } else {
-            btn.className = 'text-sm font-medium transition';
+            btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all hover:scale-105';
             if (isLast) {
+                btn.style.background = 'rgba(55, 53, 47, 0.08)';
                 btn.style.color = 'rgb(55, 53, 47)';
             } else {
+                btn.style.background = 'transparent';
                 btn.style.color = 'rgba(55, 53, 47, 0.65)';
             }
-            btn.setAttribute('onmouseover', isLast ? '' : "this.style.color='rgb(55, 53, 47)';");
-            btn.setAttribute('onmouseout', isLast ? '' : "this.style.color='rgba(55, 53, 47, 0.65)';");
-            btn.textContent = item.nome;
+            btn.setAttribute('onmouseover', isLast ? '' : "this.style.background='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)';");
+            btn.setAttribute('onmouseout', isLast ? '' : "this.style.background='transparent'; this.style.color='rgba(55, 53, 47, 0.65)';");
+            btn.innerHTML = `
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                </svg>
+                <span>${escapeHtml(item.nome)}</span>
+            `;
         }
+        
         btn.dataset.pastaId = item.id === 'root' ? 'root' : item.id;
-        if (index < breadcrumbItems.length - 1 && item.id !== 'root') {
+        
+        if (index < breadcrumbItems.length - 1) {
             const separator = document.createElement('span');
-            separator.className = 'mx-1';
+            separator.className = 'mx-1 flex items-center';
             separator.style.color = 'rgba(55, 53, 47, 0.3)';
-            separator.textContent = '/';
+            separator.innerHTML = `
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            `;
             breadcrumb.appendChild(btn);
             breadcrumb.appendChild(separator);
         } else {
             breadcrumb.appendChild(btn);
         }
+        
         btn.addEventListener('click', () => {
             pastaAtualId = item.id === 'root' ? null : item.id;
             renderizarBibliotecaDocumentos();
@@ -7595,12 +7668,32 @@ function renderizarBibliotecaDocumentos() {
         return pastaIdPai === pastaIdAtual;
     });
     
+    // Atualiza estatísticas
+    const totalDocs = document.getElementById('biblioteca-total-docs');
+    const totalPastas = document.getElementById('biblioteca-total-pastas');
+    if (totalDocs) {
+        totalDocs.textContent = tiptapDocumentsList.length;
+    }
+    if (totalPastas) {
+        totalPastas.textContent = tiptapFoldersList.length;
+    }
+    
     // Limpa a lista
     lista.innerHTML = '';
     
     // Verifica se há itens para exibir
     if (docs.length === 0 && pastas.length === 0) {
-        lista.innerHTML = '<div class="col-span-full text-center py-8" style="color: rgba(55, 53, 47, 0.4);">Nenhum item encontrado.</div>';
+        lista.innerHTML = `
+            <div class="col-span-full text-center py-16">
+                <div class="w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center" style="background: rgba(55, 53, 47, 0.05);">
+                    <svg class="w-12 h-12" style="color: rgba(55, 53, 47, 0.3);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhum item encontrado</h3>
+                <p class="text-sm" style="color: rgba(55, 53, 47, 0.5);">${termo ? 'Tente buscar com outros termos' : 'Crie um novo documento ou pasta para começar'}</p>
+            </div>
+        `;
         return;
     }
     
@@ -7678,38 +7771,49 @@ function renderizarBibliotecaDocumentos() {
         const criadoStr = criado ? new Date(criado).toLocaleDateString('pt-BR') : '';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-lg border p-4 cursor-pointer transition-all';
+        card.className = 'bg-white rounded-xl border cursor-pointer transition-all hover:scale-105 group mb-2';
         card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
-        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 2px 4px'");
-        card.setAttribute('onmouseout', "this.style.boxShadow='none'");
+        card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
+        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(102, 126, 234, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(102, 126, 234, 0.3)'");
+        card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='rgba(55, 53, 47, 0.09)'");
         card.setAttribute('data-pasta-id', p.id);
         card.setAttribute('data-pasta-dropzone', 'true');
         card.innerHTML = `
-            <div class="flex items-start gap-3 mb-2">
-                <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
-                    <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
-                    </svg>
-                </div>
-                <div class="flex-1 min-w-0">
-                    <h3 class="text-sm font-medium mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(p.nome)}</h3>
-                    <p class="text-xs truncate" style="color: rgba(55, 53, 47, 0.4);">${docsNaPasta} documento${docsNaPasta !== 1 ? 's' : ''}${criadoStr ? ` • ${criadoStr}` : ''}</p>
+            <div class="p-5">
+                <div class="flex items-start gap-4 mb-4">
+                    <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110" style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(46, 170, 220, 0.15) 100%);">
+                        <svg class="w-7 h-7" style="color: rgb(102, 126, 234);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-base font-semibold mb-1.5 line-clamp-2" style="color: rgb(55, 53, 47);">${escapeHtml(p.nome)}</h3>
+                        <div class="flex items-center gap-3 text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                            <span class="flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                ${docsNaPasta} documento${docsNaPasta !== 1 ? 's' : ''}
+                            </span>
+                            ${criadoStr ? `<span>•</span><span>${criadoStr}</span>` : ''}
+                        </div>
                     </div>
                 </div>
-            <div class="mt-2 pt-2 flex items-center gap-1" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
-                <button class="flex-1 px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgb(46, 170, 220); color: white;" data-action="abrir-pasta" data-id="${p.id}">
-                    Abrir
-                </button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                    </svg>
-                </button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir-pasta" data-id="${p.id}" title="Excluir pasta">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                    </svg>
-                </button>
+                <div class="flex items-center gap-2 pt-3" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                    <button class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all hover:scale-105" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(46, 170, 220) 100%); color: white;" data-action="abrir-pasta" data-id="${p.id}">
+                        Abrir
+                    </button>
+                    <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                    </button>
+                    <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir-pasta" data-id="${p.id}" title="Excluir pasta" onmouseover="this.style.background='rgba(235, 87, 87, 0.15)'" onmouseout="this.style.background='rgba(235, 87, 87, 0.1)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
+                </div>
             </div>
         `;
         card.querySelector('[data-action="abrir-pasta"]').addEventListener('click', (e) => {
@@ -7788,33 +7892,67 @@ function renderizarBibliotecaDocumentos() {
     // Renderiza documentos
     docs.forEach(d => {
         const atualizado = d.atualizadoEm?.toDate ? d.atualizadoEm.toDate() : (d.atualizadoEm || null);
-        const atualizadoStr = atualizado ? new Date(atualizado).toLocaleString() : '';
+        const atualizadoStr = atualizado ? new Date(atualizado).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+        const atualizadoTime = atualizado ? new Date(atualizado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+        
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-lg border p-4 cursor-move transition-all';
+        card.className = 'bg-white rounded-xl border cursor-move transition-all hover:scale-105 group mb-2';
         card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
-        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 2px 4px'");
-        card.setAttribute('onmouseout', "this.style.boxShadow='none'");
+        card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
+        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(46, 170, 220, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(46, 170, 220, 0.3)'");
+        card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='rgba(55, 53, 47, 0.09)'");
         card.setAttribute('draggable', 'true');
         card.setAttribute('data-document-id', d.id);
         card.innerHTML = `
-            <div class="flex items-start gap-3 mb-2">
-                <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
-                    <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                    </svg>
+            <div class="p-5">
+                <div class="flex items-start gap-4 mb-4">
+                    <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110" style="background: linear-gradient(135deg, rgba(46, 170, 220, 0.15) 0%, rgba(102, 126, 234, 0.15) 100%);">
+                        <svg class="w-7 h-7" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-base font-semibold mb-2 line-clamp-2" style="color: rgb(55, 53, 47); word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
+                        ${atualizadoStr ? `
+                            <div class="flex items-center gap-2 text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <span>${atualizadoStr} às ${atualizadoTime}</span>
+                            </div>
+                        ` : ''}
+                    </div>
                 </div>
-                <div class="flex-1 min-w-0">
-                    <h3 class="text-sm font-medium mb-1 line-clamp-2" style="color: rgb(55, 53, 47); word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
-                    <p class="text-xs truncate" style="color: rgba(55, 53, 47, 0.4);">${atualizadoStr ? `Atualizado: ${atualizadoStr}` : ''}</p>
+                <div class="flex flex-wrap gap-2 pt-3" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                    <button class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:scale-105 flex-1 min-w-[80px]" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%); color: white;" data-action="editar" data-id="${d.id}">
+                        Editar
+                    </button>
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                        </svg>
+                    </button>
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                        </svg>
+                    </button>
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </button>
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                    </button>
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir" data-id="${d.id}" title="Excluir" onmouseover="this.style.background='rgba(235, 87, 87, 0.15)'" onmouseout="this.style.background='rgba(235, 87, 87, 0.1)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
                 </div>
-            </div>
-            <div class="mt-2 pt-2 flex flex-wrap gap-1" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgb(46, 170, 220); color: white;" data-action="editar" data-id="${d.id}">Editar</button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}">Mover</button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-pdf" data-id="${d.id}">PDF</button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-docx" data-id="${d.id}">DOCX</button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-wiki" data-id="${d.id}">Wiki</button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir" data-id="${d.id}">Excluir</button>
             </div>
         `;
         
@@ -8155,10 +8293,8 @@ onAuthStateChanged(auth, async (user) => {
         // Limpa campos do formulário de login
         const loginEmail = document.getElementById('login-email');
         const loginPassword = document.getElementById('login-password');
-        const loginRemember = document.getElementById('login-remember');
         if (loginEmail) loginEmail.value = '';
         if (loginPassword) loginPassword.value = '';
-        if (loginRemember) loginRemember.checked = false;
         
         // Limpa appState
         if (appState) {
@@ -10020,6 +10156,16 @@ function fecharModalSuporteRegistro() {
 
 document.addEventListener('DOMContentLoaded', () => {
     
+    // Inicializa error handler global
+    setupGlobalErrorHandler();
+    
+    // Precarrega módulos críticos após um pequeno delay
+    setTimeout(() => {
+        preloadCriticalModules().catch(err => {
+            console.warn('Erro ao precarregar módulos críticos:', err);
+        });
+    }, 1000);
+    
     // Garantir que sidebar e header estão ocultos inicialmente (antes da autenticação)
     const sidebar = document.getElementById('sidebar-navigation');
     const sidebarOverlay = document.getElementById('sidebar-overlay');
@@ -10074,13 +10220,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // 1.5. Eventos de Autenticação
     // Formulário de Login
     const formLogin = document.getElementById('form-login');
+    
     if (formLogin) {
         formLogin.addEventListener('submit', async (e) => {
             e.preventDefault();
             
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
-            const rememberMe = document.getElementById('login-remember').checked;
             const errorDiv = document.getElementById('login-error');
             const btnLogin = document.getElementById('btn-login');
             const btnLoginText = document.getElementById('btn-login-text');
@@ -10113,14 +10259,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btnGoogle) btnGoogle.disabled = true;
             
             try {
+                // IMPORTANTE: Configura persistência ANTES do login
+                // Sempre usa sessão (não persiste após fechar navegador)
+                await setPersistence(auth, browserSessionPersistence);
+                
                 // Usa authService se disponível (via window ou variável local), senão usa implementação legada
                 const authSvc = window.authService || authService;
                 if (authSvc && authSvc.login) {
-                    await authSvc.login(email, password, rememberMe);
+                    await authSvc.login(email, password, false);
                 } else {
                     // Fallback para implementação legada
-                    const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
-                    await setPersistence(auth, persistence);
                     await signInWithEmailAndPassword(auth, email, password);
                 }
                 // onAuthStateChanged cuidará do redirecionamento

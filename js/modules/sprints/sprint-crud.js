@@ -140,36 +140,46 @@ export const excluirSprint = async (sprintId, dependencies) => {
         }
 
         try {
-            // Cria log de exclusão
-            if (firestoreService && firestoreService.add) {
-                await firestoreService.add(LOGS_COLLECTION, {
-                    tipo: 'sprint_excluida',
+            // Cria log de exclusão usando createLog (idempotente)
+            if (firestoreService && firestoreService.createLog) {
+                await firestoreService.createLog('sprint_excluida', {
                     sprintId: sprintId,
                     sprintNome: sprint.nome,
                     usuarioId: currentUser ? currentUser.uid : null,
                     usuarioEmail: currentUser ? currentUser.email : null,
-                    timestamp: new Date().toISOString(),
                     dados: {
                         totalTarefas: sprint.tarefas ? sprint.tarefas.length : 0,
                         totalCenarios: sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios ? t.cenarios.length : 0), 0) : 0
                     }
                 });
-            } else {
-                await addDoc(collection(db, LOGS_COLLECTION), {
-                    tipo: 'sprint_excluida',
-                    sprintId: sprintId,
-                    sprintNome: sprint.nome,
-                    usuarioId: currentUser ? currentUser.uid : null,
-                    usuarioEmail: currentUser ? currentUser.email : null,
-                    timestamp: new Date().toISOString(),
-                    dados: {
-                        totalTarefas: sprint.tarefas ? sprint.tarefas.length : 0,
-                        totalCenarios: sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios ? t.cenarios.length : 0), 0) : 0
+            } else if (firestoreService && firestoreService.add) {
+                // Fallback: usar add com tratamento de erro para "already exists"
+                try {
+                    await firestoreService.add(LOGS_COLLECTION, {
+                        tipo: 'sprint_excluida',
+                        sprintId: sprintId,
+                        sprintNome: sprint.nome,
+                        usuarioId: currentUser ? currentUser.uid : null,
+                        usuarioEmail: currentUser ? currentUser.email : null,
+                        timestamp: new Date().toISOString(),
+                        dados: {
+                            totalTarefas: sprint.tarefas ? sprint.tarefas.length : 0,
+                            totalCenarios: sprint.tarefas ? sprint.tarefas.reduce((acc, t) => acc + (t.cenarios ? t.cenarios.length : 0), 0) : 0
+                        }
+                    });
+                } catch (addError) {
+                    // Ignora erro se documento já existe (idempotência)
+                    if (addError.code !== 'already-exists' && !addError.message?.includes('already exists')) {
+                        throw addError;
                     }
-                });
+                }
             }
         } catch (logError) {
-            console.error("Erro ao criar log de exclusão:", logError);
+            // Ignora erros de log para não bloquear a operação principal
+            // Apenas loga se não for erro de "already exists"
+            if (logError.code !== 'already-exists' && !logError.message?.includes('already exists')) {
+                console.error("Erro ao criar log de exclusão:", logError);
+            }
         }
     } catch (e) {
         console.error("Erro ao excluir Sprint:", e);

@@ -79,19 +79,25 @@ export class AuthService {
      * Faz login com email e senha com retry automático
      * @param {string} email - Email do usuário
      * @param {string} password - Senha do usuário
-     * @param {boolean} rememberMe - Se true, usa persistência local
+     * @param {boolean} rememberMe - DEPRECATED: Não é mais usado. Sempre usa sessão.
      * @param {number} maxRetries - Número máximo de tentativas
      * @returns {Promise<User>} Usuário autenticado
      */
     async login(email, password, rememberMe = false, maxRetries = 3) {
         let lastError;
         
+        // IMPORTANTE: Configura persistência ANTES de tentar fazer login
+        // Sempre usa sessão (não persiste após fechar navegador)
+        // Nota: O parâmetro rememberMe é mantido para compatibilidade, mas não é usado
+        try {
+            await setPersistence(auth, browserSessionPersistence);
+        } catch (persistenceError) {
+            console.warn('Erro ao configurar persistência:', persistenceError);
+            // Continua mesmo se houver erro na persistência
+        }
+        
         for (let attempt = 0; attempt < maxRetries; attempt++) {
             try {
-                // Configura persistência
-                const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
-                await setPersistence(auth, persistence);
-                
                 // Tenta fazer login
                 const userCredential = await signInWithEmailAndPassword(auth, email, password);
                 
@@ -142,10 +148,32 @@ export class AuthService {
     async loginWithGoogle() {
         try {
             const provider = new GoogleAuthProvider();
+            // Adiciona escopos adicionais se necessário
+            provider.addScope('email');
+            provider.addScope('profile');
+            
             const userCredential = await signInWithPopup(auth, provider);
+            
+            // Garante que o perfil do usuário existe no Firestore
+            if (userCredential.user) {
+                await this.ensureUserProfile(userCredential.user);
+            }
+            
             return userCredential.user;
         } catch (error) {
             console.error('Erro ao fazer login com Google:', error);
+            console.error('Código do erro:', error.code);
+            console.error('Mensagem completa:', error.message);
+            
+            // Log adicional para erros internos
+            if (error.code === 'auth/internal-error') {
+                console.error('⚠️ Erro interno do Firebase. Verifique:');
+                console.error('1. Se o domínio está autorizado no Firebase Console');
+                console.error('2. Se o Google Sign-In está habilitado no Firebase Authentication');
+                console.error('3. Se o OAuth consent screen está configurado no Google Cloud Console');
+                console.error('URL do projeto:', window.location.origin);
+            }
+            
             throw this.handleAuthError(error);
         }
     }
@@ -191,7 +219,7 @@ export class AuthService {
     }
     
     /**
-     * Garante que o perfil do usuário existe no Realtime Database com retry
+     * Garante que o perfil do usuário existe no Firestore com retry
      * @param {User} user - Usuário do Firebase Auth
      */
     async ensureUserProfile(user) {
@@ -255,7 +283,7 @@ export class AuthService {
     }
     
     /**
-     * Carrega o perfil do usuário atual do Realtime Database com retry
+     * Carrega o perfil do usuário atual do Firestore com retry
      */
     async loadCurrentUserProfile() {
         const user = this.appState.currentUser;
@@ -315,7 +343,7 @@ export class AuthService {
         
         const normalizedEmail = email.trim().toLowerCase();
         
-        // 1. Busca no Realtime Database com email normalizado
+        // 1. Busca no Firestore com email normalizado
         const users = await this.firestoreService.getAll(USERS_COLLECTION, [
             { field: 'email', operator: '==', value: normalizedEmail }
         ]);
@@ -336,7 +364,7 @@ export class AuthService {
         
         if (usersOriginal.length > 0) {
             const userData = usersOriginal[0];
-            // Normaliza o email no Realtime Database
+            // Normaliza o email no Firestore
             const normalizedEmailValue = userData.email.trim().toLowerCase();
             await this.firestoreService.update(USERS_COLLECTION, userData.id, {
                 email: normalizedEmailValue
@@ -349,7 +377,7 @@ export class AuthService {
             };
         }
         
-        // 3. Verifica se o email existe no Firebase Auth (mas não no Realtime Database)
+        // 3. Verifica se o email existe no Firebase Auth (mas não no Firestore)
         try {
             const signInMethods = await fetchSignInMethodsForEmail(auth, normalizedEmail);
             if (signInMethods && signInMethods.length > 0) {

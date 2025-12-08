@@ -61,16 +61,32 @@ Sistema web para controle e gerenciamento de cenários de teste, organizados em 
 
 ```
 .
-├── index.html          # Página principal
-├── script.js           # Lógica da aplicação
-├── firestore.rules     # Regras do Firestore
-├── firebase.json       # Configuração do Firebase Hosting
-├── 2.svg              # Logo do projeto
-├── package.json        # Dependências e scripts
-└── tests/              # Testes automatizados
-    ├── e2e/           # Testes end-to-end (Playwright)
-    ├── crud/          # Testes de CRUD
-    └── mocks/         # Mocks para testes
+├── index.html              # Página principal
+├── script.js               # Lógica da aplicação (legado, em refatoração)
+├── manifest.json           # Manifesto PWA
+├── service-worker.js       # Service Worker para PWA
+├── firestore.rules         # Regras do Firestore
+├── firebase.json           # Configuração do Firebase Hosting
+├── js/
+│   ├── main.js            # Ponto de entrada (inicializa serviços)
+│   ├── app.js             # Configuração da aplicação
+│   ├── config/            # Configurações (Firebase, constants)
+│   ├── modules/           # Módulos da aplicação
+│   │   ├── auth/         # Autenticação
+│   │   ├── sprints/      # Sprints
+│   │   ├── tasks/        # Tarefas
+│   │   ├── scenarios/    # Cenários
+│   │   ├── dashboard/    # Dashboard
+│   │   ├── export/       # Exportação
+│   │   └── ui/           # Componentes UI
+│   ├── services/          # Serviços (Firestore, Auth, etc.)
+│   ├── state/             # Estado global (AppState)
+│   └── utils/             # Utilitários
+├── tests/                  # Testes automatizados
+│   ├── e2e/               # Testes end-to-end (Playwright)
+│   ├── crud/              # Testes de CRUD
+│   └── mocks/             # Mocks para testes
+└── docs/                   # Documentação completa
 ```
 
 ## 🛠️ Como Usar
@@ -129,12 +145,42 @@ Ao criar uma conta, a senha deve atender aos seguintes requisitos:
 
 ## 🚀 Deploy
 
-### Firebase Hosting
+### Deploy Automático (CI/CD)
 
-O projeto está configurado para deploy no Firebase Hosting:
+O projeto possui pipelines de CI/CD configurados com GitHub Actions:
+
+- **CI Pipeline**: Executa testes, linting e build automaticamente
+- **CD Pipeline**: Deploy automático para Firebase Hosting quando há push para `main`
+- **E2E Tests**: Testes E2E automatizados em múltiplos navegadores
+- **Security Scan**: Verificação de segurança semanal
+- **Dependabot**: Atualização automática de dependências
+
+**Configuração Necessária**:
+1. Adicione os secrets no GitHub (Settings > Secrets):
+   - `FIREBASE_SERVICE_ACCOUNT` - Service account do Firebase
+   - `FIREBASE_PROJECT_ID` - ID do projeto Firebase
+
+2. Os workflows serão executados automaticamente em:
+   - Push para `main` ou `develop`
+   - Pull requests
+   - Agendamento (E2E diário, Security semanal)
+
+### Deploy Manual
+
+#### Firebase Hosting
 
 ```bash
-firebase deploy
+# Build
+npm run build
+
+# Deploy
+firebase deploy --only hosting
+```
+
+#### Firestore Rules
+
+```bash
+firebase deploy --only firestore:rules
 ```
 
 ### GitHub
@@ -143,13 +189,57 @@ O projeto está versionado no GitHub:
 - Repositório: https://github.com/MarinaClauta/ControlQA.git
 - Branch principal: `main`
 
+## 📚 Documentação
+
+### Documentação Completa
+
+- **[Documentação de API](./docs/API_DOCUMENTATION.md)** - API completa de serviços, módulos e utilitários
+- **[Guia de Uso Completo](./docs/GUIA_USO_COMPLETO.md)** - Guia detalhado de uso com exemplos
+- **[Documentação Arquitetural](./docs/ARQUITETURA_DOCUMENTACAO.md)** - Arquitetura e decisões de design
+- **[Guia de Acessibilidade](./docs/GUIA_ACESSIBILIDADE.md)** - Guia de acessibilidade
+- **[Guia de Utilitários](./docs/GUIA_UTILITARIOS.md)** - Guia de todos os utilitários
+- **[Melhorias Implementadas](./docs/MELHORIAS_IMPLEMENTADAS.md)** - Lista completa de melhorias
+
+### Documentação por Categoria
+
+- **[Arquitetura Finalizada](./docs/ARQUITETURA_FINALIZADA.md)** - Melhorias de arquitetura
+- **[Performance Finalizada](./docs/PERFORMANCE_FINALIZADA.md)** - Melhorias de performance
+- **[Segurança Finalizada](./docs/SEGURANCA_FINALIZADA.md)** - Melhorias de segurança
+- **[UX/UI Finalizada](./docs/UX_UI_FINALIZADA.md)** - Melhorias de UX/UI
+- **[Verificação de Melhorias](./docs/VERIFICACAO_MELHORIAS_IMPLEMENTADAS.md)** - Status completo
+
+## 🏗️ Arquitetura
+
+O projeto utiliza uma arquitetura modular moderna:
+
+- **Serviços**: Encapsulam lógica de negócio (AuthService, SprintService, FirestoreService)
+- **Módulos**: Organizados por funcionalidade (auth, sprints, tasks, scenarios, etc.)
+- **Estado**: Centralizado em AppState
+- **Utilitários**: Funções reutilizáveis (performance, security, loading, etc.)
+- **Code Splitting**: Módulos carregados sob demanda
+
+Para mais detalhes, consulte a [Documentação Arquitetural](./docs/ARQUITETURA_DOCUMENTACAO.md).
+
 ## 📝 Notas
 
 - Certifique-se de configurar adequadamente as regras do Firestore antes de fazer deploy em produção
 - O sistema usa autenticação do Firebase para gerenciar usuários
 - Os dados são armazenados no Firestore em tempo real
 - O sistema é totalmente responsivo e funciona em dispositivos móveis
+- PWA (Progressive Web App) - Pode ser instalado como app
+- Suporte a touch gestures em dispositivos móveis
 
 ## 🔄 Versão
 
 **v2.0.0** - Sistema completo com todas as funcionalidades de gerenciamento de cenários de teste.
+
+### Melhorias Implementadas
+
+- ✅ Arquitetura modular
+- ✅ Code splitting e lazy loading
+- ✅ Otimizações de performance
+- ✅ Segurança aprimorada
+- ✅ UX/UI melhorada
+- ✅ PWA completo
+- ✅ Touch gestures
+- ✅ Responsividade completa

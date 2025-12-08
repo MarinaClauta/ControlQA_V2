@@ -225,7 +225,7 @@ export class SharingService {
             let sharedWithIds = sprint.sharedWithIds;
             // Garante que sharedWithIds seja um array válido
             if (!Array.isArray(sharedWithIds)) {
-                // Se for objeto (do Realtime Database), converte para array
+                // Se for objeto (legado), converte para array
                 if (sharedWithIds && typeof sharedWithIds === 'object') {
                     sharedWithIds = Object.keys(sharedWithIds).map(key => sharedWithIds[key]);
                 } else {

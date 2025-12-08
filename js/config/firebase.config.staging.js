@@ -21,7 +21,6 @@ export const firebaseConfig = {
     storageBucket: "controlqastaging.firebasestorage.app",
     messagingSenderId: "361492020574",
     appId: "1:361492020574:web:de23e0d762db33aafee3cf",
-    measurementId: "G-T4W8HRXNRH",
-    databaseURL: "https://controlqastaging-default-rtdb.firebaseio.com"
+    measurementId: "G-T4W8HRXNRH"
 };
 

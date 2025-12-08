@@ -596,8 +596,14 @@ export class RealtimeDatabaseService {
                 timestamp: serverTimestamp() || new Date().toISOString()
             });
         } catch (error) {
+            // Ignora erro se documento já existe (idempotência)
+            // Isso pode acontecer se a função for chamada múltiplas vezes
+            if (error.code === 'already-exists' || error.message?.includes('already exists')) {
+                // Silenciosamente ignora - log já foi criado
+                return;
+            }
+            // Loga outros erros, mas não bloqueia a operação principal
             console.error('Erro ao criar log:', error);
-            // Não bloqueia a operação se o log falhar
         }
     }
 }

@@ -23,7 +23,6 @@ export const firebaseConfig = {
     storageBucket: "controlqa-b59fb.firebasestorage.app",
     messagingSenderId: "700814975009",
     appId: "1:700814975009:web:b2e82ef2174308528d8360",
-    measurementId: "G-20Y0HNYVYX",
-    databaseURL: "https://controlqa-b59fb-default-rtdb.firebaseio.com"
+    measurementId: "G-20Y0HNYVYX"
 };
 
