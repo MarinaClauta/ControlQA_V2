@@ -979,7 +979,7 @@ const alternarModoSelecao = () => {
         }
     });
     
-    // Atualiza o texto do botão
+    // Atualiza o texto do botão (no header da tela de tarefa)
     const btnModoSelecao = document.getElementById('btn-ativar-selecao');
     const textoModoSelecao = document.getElementById('texto-modo-selecao');
     
@@ -988,10 +988,16 @@ const alternarModoSelecao = () => {
             textoModoSelecao.textContent = 'Desativar Seleção Múltipla';
             btnModoSelecao.style.background = 'rgba(46, 170, 220, 0.1)';
             btnModoSelecao.style.color = 'rgb(46, 170, 220)';
+            // Atualiza hover para manter a cor azul
+            btnModoSelecao.onmouseover = function() { this.style.backgroundColor = 'rgba(46, 170, 220, 0.15)'; };
+            btnModoSelecao.onmouseout = function() { this.style.backgroundColor = 'rgba(46, 170, 220, 0.1)'; };
         } else {
             textoModoSelecao.textContent = 'Ativar Seleção Múltipla';
             btnModoSelecao.style.background = 'rgba(55, 53, 47, 0.06)';
             btnModoSelecao.style.color = 'rgb(55, 53, 47)';
+            // Restaura hover padrão
+            btnModoSelecao.onmouseover = function() { this.style.backgroundColor = 'rgba(55, 53, 47, 0.1)'; };
+            btnModoSelecao.onmouseout = function() { this.style.backgroundColor = 'rgba(55, 53, 47, 0.06)'; };
         }
     }
     
