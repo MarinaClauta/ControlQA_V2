@@ -13731,14 +13731,15 @@ const duplicarCenario = () => {
         return;
     }
     
-    // Cria um novo cenário com os dados do atual (sem ID e sem datas)
-    const { id, criadoEm, atualizadoEm, ...cenarioSemIdEDatas } = cenario;
+    // Cria um novo cenário com os dados do atual (sem ID, sem datas e sem evidências)
+    const { id, criadoEm, atualizadoEm, evidencias, evidencia, ...cenarioSemIdEDatasEEvidencias } = cenario;
     const novoCenario = {
-        ...cenarioSemIdEDatas,
+        ...cenarioSemIdEDatasEEvidencias,
         id: null, // Será gerado automaticamente
         titulo: `${cenario.titulo} (Cópia)`,
         status: 'Pendente'
         // criadoEm e atualizadoEm serão criados automaticamente ao salvar
+        // evidencias não são copiadas ao duplicar
     };
     
     // Abre a view para criar novo cenário com os dados preenchidos
@@ -13755,10 +13756,9 @@ const duplicarCenario = () => {
         document.getElementById('cenario-status-view').value = 'Pendente';
         atualizarStatusBadge('Pendente');
         
-        // Carrega evidências
-        const evidencias = normalizarEvidencias(novoCenario.evidencias || novoCenario.evidencia);
-        evidenciasTemporarias = [...evidencias];
-        document.getElementById('cenario-evidencia-data-view').value = JSON.stringify(evidenciasTemporarias);
+        // Limpa evidências - não copia evidências ao duplicar
+        evidenciasTemporarias = [];
+        document.getElementById('cenario-evidencia-data-view').value = JSON.stringify([]);
         renderizarListaEvidencias();
         
         // Atualiza contadores
