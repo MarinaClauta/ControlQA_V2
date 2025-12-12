@@ -11963,6 +11963,20 @@ document.addEventListener('DOMContentLoaded', () => {
             fecharMenuMobile();
         });
     }
+    const btnOpenGeradorUsuarios = document.getElementById('btn-open-gerador-usuarios');
+    if (btnOpenGeradorUsuarios) {
+        btnOpenGeradorUsuarios.addEventListener('click', () => {
+            mostrarView('gerador-usuarios');
+            fecharMenuMobile();
+        });
+    }
+    const btnOpenImplementacoes = document.getElementById('btn-open-implementacoes');
+    if (btnOpenImplementacoes) {
+        btnOpenImplementacoes.addEventListener('click', () => {
+            mostrarView('implementacoes');
+            fecharMenuMobile();
+        });
+    }
     
     // 16.1. Navegação Mobile
     // Menu mobile do topo foi removido - usando barra de navegação no rodapé
