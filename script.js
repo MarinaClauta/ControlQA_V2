@@ -927,6 +927,9 @@ window.atualizarStatusCenario = atualizarStatusCenario;
 // FUNÇÕES DE SELEÇÃO MÚLTIPLA E STATUS EM LOTE
 // ============================================
 
+// Variável global para controlar o modo de seleção
+let modoSelecaoAtivo = false;
+
 /**
  * Atualiza o contador de cenários selecionados e mostra/esconde a barra de ações
  */
@@ -953,6 +956,50 @@ const atualizarContadorSelecao = () => {
     
     if (btnAplicar && selectStatus) {
         btnAplicar.disabled = quantidade === 0 || !selectStatus.value;
+    }
+};
+
+/**
+ * Alterna o modo de seleção múltipla
+ */
+const alternarModoSelecao = () => {
+    modoSelecaoAtivo = !modoSelecaoAtivo;
+    
+    // Atualiza todos os checkboxes
+    const checkboxes = document.querySelectorAll('.checkbox-cenario');
+    checkboxes.forEach(checkbox => {
+        const container = checkbox.closest('.mb-2');
+        if (container) {
+            if (modoSelecaoAtivo) {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+                checkbox.checked = false; // Desmarca ao desativar
+            }
+        }
+    });
+    
+    // Atualiza o texto do botão
+    const btnModoSelecao = document.getElementById('btn-ativar-selecao');
+    const textoModoSelecao = document.getElementById('texto-modo-selecao');
+    
+    if (btnModoSelecao && textoModoSelecao) {
+        if (modoSelecaoAtivo) {
+            textoModoSelecao.textContent = 'Desativar Seleção Múltipla';
+            btnModoSelecao.style.background = 'rgba(46, 170, 220, 0.1)';
+            btnModoSelecao.style.color = 'rgb(46, 170, 220)';
+        } else {
+            textoModoSelecao.textContent = 'Ativar Seleção Múltipla';
+            btnModoSelecao.style.background = 'rgba(55, 53, 47, 0.06)';
+            btnModoSelecao.style.color = 'rgb(55, 53, 47)';
+        }
+    }
+    
+    // Limpa seleção e esconde barra de ações
+    atualizarContadorSelecao();
+    const barraAcoes = document.getElementById('barra-acoes-selecao');
+    if (barraAcoes && !modoSelecaoAtivo) {
+        barraAcoes.classList.add('hidden');
     }
 };
 
@@ -1128,6 +1175,7 @@ document.addEventListener('DOMContentLoaded', () => {
 window.atualizarContadorSelecao = atualizarContadorSelecao;
 window.selecionarTodosCenarios = selecionarTodosCenarios;
 window.desselecionarTodosCenarios = desselecionarTodosCenarios;
+window.alternarModoSelecao = alternarModoSelecao;
 window.atualizarStatusCenariosLote = atualizarStatusCenariosLote;
 
 /**
@@ -3318,7 +3366,7 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
     item.innerHTML = `
         <div class="mb-2">
             ${!apenasVisualizador ? `
-            <div class="mb-2">
+            <div class="mb-2 ${modoSelecaoAtivo ? '' : 'hidden'}">
                 <input 
                     type="checkbox" 
                     class="checkbox-cenario cursor-pointer" 

@@ -1875,6 +1875,16 @@
                                 </svg>
                                 Ver Histórico
                             </button>
+                            <button type="button" id="btn-ativar-selecao" class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
+                                    style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                    onclick="alternarModoSelecao()">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <span id="texto-modo-selecao">Ativar Seleção Múltipla</span>
+                            </button>
                         </div>
                     </div>
                 </div>
