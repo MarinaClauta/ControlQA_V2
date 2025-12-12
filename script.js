@@ -2996,15 +2996,19 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
     };
     
     item.innerHTML = `
-        <div class="flex items-start justify-between mb-3">
-            <div class="flex-1 min-w-0">
-                <h3 class="text-base font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
-                <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
+        <div class="mb-3">
+            <!-- Primeira linha: ID e Status -->
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.65); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
+                <div class="status-badge ${statusClass} flex items-center gap-1 flex-shrink-0">
+                    ${statusIcon}
+                    <span>${status}</span>
+                </div>
             </div>
-            <div class="status-badge ${statusClass} flex items-center gap-1 flex-shrink-0 ml-2">
-                ${statusIcon}
-                <span>${status}</span>
-            </div>
+            <!-- Segunda linha: Título -->
+            <h3 class="text-base font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+            <!-- Funcionalidade -->
+            <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
         </div>
         
         <p class="text-sm mb-4 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
@@ -3312,30 +3316,31 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
     };
     
     item.innerHTML = `
-        <div class="flex items-start justify-between mb-2">
-            <div class="flex items-start gap-2 flex-1 min-w-0">
-                ${!apenasVisualizador ? `
+        <div class="mb-2">
+            ${!apenasVisualizador ? `
+            <div class="mb-2">
                 <input 
                     type="checkbox" 
-                    class="checkbox-cenario mt-1 flex-shrink-0 cursor-pointer" 
+                    class="checkbox-cenario cursor-pointer" 
                     data-cenario-id="${cenario.id}"
                     onclick="event.stopPropagation(); atualizarContadorSelecao()"
                     style="width: 16px; height: 16px; accent-color: rgb(46, 170, 220);"
                 />
-                ` : ''}
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2 mb-1">
-                        <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
-                        <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.65); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
-                    </div>
-                    <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
+            </div>
+            ` : ''}
+            <!-- Primeira linha: ID e Status -->
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.65); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
+                <div class="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium flex-shrink-0" 
+                     style="background: ${statusInfo.cor.replace('rgb', 'rgba').replace(')', ', 0.2)')}; color: ${statusInfo.cor};">
+                    ${statusIcon}
+                    <span>${statusInfo.nome}</span>
                 </div>
             </div>
-            <div class="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium flex-shrink-0 ml-2" 
-                 style="background: ${statusInfo.cor.replace('rgb', 'rgba').replace(')', ', 0.2)')}; color: ${statusInfo.cor};">
-                ${statusIcon}
-                <span>${statusInfo.nome}</span>
-            </div>
+            <!-- Segunda linha: Título -->
+            <h3 class="text-sm font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+            <!-- Funcionalidade -->
+            <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
         </div>
         
         <p class="text-xs mb-3 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
