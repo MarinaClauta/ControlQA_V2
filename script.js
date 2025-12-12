@@ -3324,7 +3324,10 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
                 />
                 ` : ''}
                 <div class="flex-1 min-w-0">
-                    <h3 class="text-sm font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+                    <div class="flex items-center gap-2 mb-1">
+                        <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+                        <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.65); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
+                    </div>
                     <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
                 </div>
             </div>
@@ -14652,10 +14655,38 @@ const importarCenariosCSV = async (file) => {
             return;
         }
         
-        // Obtém IDs existentes para evitar duplicatas
-        const sprint = getSprint(sprintSelecionadaId);
-        const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
-        const idsExistentes = (tarefa?.cenarios || []).map(c => c.id).filter(Boolean);
+        // Obtém IDs existentes de TODAS as sprints para garantir unicidade global
+        const idsExistentes = [];
+        
+        // Primeiro tenta usar appState (mais rápido, já está em memória)
+        if (appState && appState.sprints && Array.isArray(appState.sprints)) {
+            appState.sprints.forEach(s => {
+                if (!s || !s.tarefas) return;
+                s.tarefas.forEach(t => {
+                    if (!t || !t.cenarios) return;
+                    t.cenarios.forEach(c => {
+                        if (c && c.id && typeof c.id === 'string') {
+                            idsExistentes.push(c.id);
+                        }
+                    });
+                });
+            });
+        } else if (estado && Array.isArray(estado)) {
+            // Fallback para estado local legado
+            estado.forEach(s => {
+                if (!s || !s.tarefas) return;
+                s.tarefas.forEach(t => {
+                    if (!t || !t.cenarios) return;
+                    t.cenarios.forEach(c => {
+                        if (c && c.id && typeof c.id === 'string') {
+                            idsExistentes.push(c.id);
+                        }
+                    });
+                });
+            });
+        }
+        
+        console.log(`[Importação CSV] IDs existentes coletados: ${idsExistentes.length} cenário(s) encontrado(s) em todas as sprints`);
         
         // Importa os cenários
         let sucesso = 0;
