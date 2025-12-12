@@ -1429,7 +1429,7 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
                     const cenarioExistente = cenario;
                     // Remove evidencia antigo e garante que apenas evidencias seja salvo
                     const { evidencia, ...dadosSemEvidenciaAntiga } = dadosCenario;
-                    return {
+                    const cenarioAtualizado = {
                         ...dadosSemEvidenciaAntiga,
                         evidencias: dadosCenario.evidencias || normalizarEvidencias(evidencia || []),
                         ownerId: cenarioExistente.ownerId || currentUser?.uid || null,
@@ -1438,6 +1438,19 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
                         criadoEm: cenarioExistente.criadoEm || new Date().toISOString(), // Preserva data de criação
                         atualizadoEm: new Date().toISOString() // Atualiza data de atualização
                     };
+                    
+                    // Rastreia mudanças e adiciona ao histórico
+                    const entradaHistorico = rastrearMudancasCenario(cenarioExistente, cenarioAtualizado, currentUser?.uid);
+                    if (entradaHistorico) {
+                        const historico = Array.isArray(cenarioExistente.historico) ? [...cenarioExistente.historico] : [];
+                        historico.push(entradaHistorico);
+                        cenarioAtualizado.historico = historico;
+                    } else {
+                        // Preserva histórico existente mesmo se não houver mudanças detectadas
+                        cenarioAtualizado.historico = cenarioExistente.historico || [];
+                    }
+                    
+                    return cenarioAtualizado;
                 });
             } else {
                 if (!currentUser || !currentUser.uid) {
@@ -14813,6 +14826,51 @@ const getStatusColor = (status) => {
     return { bg: 'rgba(234, 179, 8, 0.2)', text: 'rgb(55, 53, 47)' };
 };
 
+// Função auxiliar para rastrear mudanças em cenários
+const rastrearMudancasCenario = (cenarioAntigo, cenarioNovo, userId) => {
+    const mudancas = [];
+    const campos = ['titulo', 'funcionalidade', 'passos', 'resultadoEsperado', 'gherkin', 'observacao', 'status'];
+    
+    campos.forEach(campo => {
+        const valorAntigo = cenarioAntigo[campo] || '';
+        const valorNovo = cenarioNovo[campo] || '';
+        
+        if (valorAntigo !== valorNovo) {
+            mudancas.push({
+                campo: campo,
+                valorAntigo: valorAntigo,
+                valorNovo: valorNovo,
+                tipo: campo === 'status' ? 'status' : 'edicao'
+            });
+        }
+    });
+    
+    // Verifica mudanças em evidências
+    const evidenciasAntigas = JSON.stringify(normalizarEvidencias(cenarioAntigo.evidencias || cenarioAntigo.evidencia || []));
+    const evidenciasNovas = JSON.stringify(normalizarEvidencias(cenarioNovo.evidencias || cenarioNovo.evidencia || []));
+    
+    if (evidenciasAntigas !== evidenciasNovas) {
+        const countAntigo = (cenarioAntigo.evidencias || cenarioAntigo.evidencia || []).length;
+        const countNovo = (cenarioNovo.evidencias || cenarioNovo.evidencia || []).length;
+        mudancas.push({
+            campo: 'evidencias',
+            valorAntigo: `${countAntigo} evidência(s)`,
+            valorNovo: `${countNovo} evidência(s)`,
+            tipo: 'evidencias'
+        });
+    }
+    
+    if (mudancas.length > 0) {
+        return {
+            data: new Date().toISOString(),
+            usuarioId: userId || null,
+            mudancas: mudancas
+        };
+    }
+    
+    return null;
+};
+
 // Função para ver histórico do cenário
 const verHistoricoCenario = () => {
     const cenarioId = document.getElementById('cenario-id-view')?.value;
@@ -14914,16 +14972,84 @@ const verHistoricoCenario = () => {
                         </div>
                     </div>
                     
-                    <!-- Nota sobre histórico detalhado -->
+                    <!-- Histórico Detalhado -->
                     <div class="pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-                        <div class="flex items-start gap-2 p-3 rounded" style="background: rgba(59, 130, 246, 0.1);">
-                            <svg class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: rgb(59, 130, 246);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">
-                                Histórico detalhado de alterações será implementado em breve.
-                            </p>
-                        </div>
+                        <h4 class="text-sm font-semibold mb-3" style="color: rgb(55, 53, 47);">Histórico de Alterações</h4>
+                        ${cenario.historico && Array.isArray(cenario.historico) && cenario.historico.length > 0 ? `
+                            <div class="space-y-3 max-h-96 overflow-y-auto">
+                                ${cenario.historico.slice().reverse().map((entrada, idx) => {
+                                    const dataFormatada = formatarData(new Date(entrada.data));
+                                    const nomeCampo = {
+                                        'titulo': 'Título',
+                                        'funcionalidade': 'Funcionalidade',
+                                        'passos': 'Passos',
+                                        'resultadoEsperado': 'Resultado Esperado',
+                                        'gherkin': 'Gherkin',
+                                        'observacao': 'Observação',
+                                        'status': 'Status',
+                                        'evidencias': 'Evidências'
+                                    };
+                                    
+                                    return `
+                                        <div class="p-3 rounded-lg border" style="border-color: rgba(55, 53, 47, 0.09); background: rgba(55, 53, 47, 0.02);">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(dataFormatada)}</span>
+                                                ${entrada.usuarioId && currentUser?.uid === entrada.usuarioId ? `
+                                                    <span class="text-xs px-2 py-0.5 rounded" style="background: rgba(59, 130, 246, 0.1); color: rgb(59, 130, 246);">Você</span>
+                                                ` : entrada.usuarioId ? `
+                                                    <span class="text-xs px-2 py-0.5 rounded" style="background: rgba(55, 53, 47, 0.1); color: rgba(55, 53, 47, 0.65);">Outro usuário</span>
+                                                ` : ''}
+                                            </div>
+                                            <div class="space-y-2">
+                                                ${entrada.mudancas.map(mudanca => {
+                                                    const campoNome = nomeCampo[mudanca.campo] || mudanca.campo;
+                                                    const valorAntigo = mudanca.valorAntigo || '(vazio)';
+                                                    const valorNovo = mudanca.valorNovo || '(vazio)';
+                                                    
+                                                    if (mudanca.tipo === 'status') {
+                                                        const statusColorAntigo = getStatusColor(valorAntigo);
+                                                        const statusColorNovo = getStatusColor(valorNovo);
+                                                        return `
+                                                            <div class="flex items-center gap-2 text-xs">
+                                                                <span class="font-medium" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(campoNome)}:</span>
+                                                                <span class="px-1.5 py-0.5 rounded text-xs" style="background: ${statusColorAntigo.bg}; color: ${statusColorAntigo.text};">${escapeHtml(valorAntigo)}</span>
+                                                                <svg class="w-3 h-3" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                                                </svg>
+                                                                <span class="px-1.5 py-0.5 rounded text-xs" style="background: ${statusColorNovo.bg}; color: ${statusColorNovo.text};">${escapeHtml(valorNovo)}</span>
+                                                            </div>
+                                                        `;
+                                                    } else {
+                                                        return `
+                                                            <div class="text-xs">
+                                                                <span class="font-medium" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(campoNome)}:</span>
+                                                                <div class="mt-1 pl-3 border-l-2" style="border-color: rgba(55, 53, 47, 0.1);">
+                                                                    <div class="text-xs mb-1" style="color: rgba(239, 68, 68, 0.8);">
+                                                                        <span class="font-medium">Removido:</span> ${valorAntigo.length > 100 ? escapeHtml(valorAntigo.substring(0, 100)) + '...' : escapeHtml(valorAntigo)}
+                                                                    </div>
+                                                                    <div class="text-xs" style="color: rgba(34, 197, 94, 0.8);">
+                                                                        <span class="font-medium">Adicionado:</span> ${valorNovo.length > 100 ? escapeHtml(valorNovo.substring(0, 100)) + '...' : escapeHtml(valorNovo)}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        `;
+                                                    }
+                                                }).join('')}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        ` : `
+                            <div class="flex items-start gap-2 p-3 rounded" style="background: rgba(55, 53, 47, 0.02);">
+                                <svg class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                                    Nenhuma alteração registrada ainda. O histórico será atualizado quando o cenário for editado.
+                                </p>
+                            </div>
+                        `}
                     </div>
                 </div>
             </div>

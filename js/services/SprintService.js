@@ -384,7 +384,7 @@ export class SprintService {
             const cenarioExistente = c;
             // Remove id do cenarioData para garantir que o ID original seja preservado
             const { id, ...dadosSemId } = cenarioData;
-            return {
+            const cenarioAtualizado = {
                 ...dadosSemId,
                 id: cenarioId, // Preserva o ID original
                 ownerId: cenarioExistente.ownerId || currentUserId || null,
@@ -393,6 +393,19 @@ export class SprintService {
                 criadoEm: cenarioExistente.criadoEm || new Date().toISOString(), // Preserva data de criação
                 atualizadoEm: new Date().toISOString() // Atualiza data de atualização
             };
+            
+            // Rastreia mudanças e adiciona ao histórico
+            const entradaHistorico = this._rastrearMudancasCenario(cenarioExistente, cenarioAtualizado, currentUserId);
+            if (entradaHistorico) {
+                const historico = Array.isArray(cenarioExistente.historico) ? [...cenarioExistente.historico] : [];
+                historico.push(entradaHistorico);
+                cenarioAtualizado.historico = historico;
+            } else {
+                // Preserva histórico existente mesmo se não houver mudanças detectadas
+                cenarioAtualizado.historico = cenarioExistente.historico || [];
+            }
+            
+            return cenarioAtualizado;
         });
         
         // Faz deep copy de todas as tarefas antes de atualizar
@@ -471,6 +484,58 @@ export class SprintService {
         );
         
         await this.atualizarTarefas(sprintId, tarefas);
+    }
+    
+    /**
+     * Rastreia mudanças entre dois cenários e retorna entrada de histórico
+     * @private
+     * @param {Object} cenarioAntigo - Cenário antes da atualização
+     * @param {Object} cenarioNovo - Cenário após a atualização
+     * @param {string|null} userId - ID do usuário que fez a alteração
+     * @returns {Object|null} Entrada de histórico ou null se não houver mudanças
+     */
+    _rastrearMudancasCenario(cenarioAntigo, cenarioNovo, userId) {
+        const mudancas = [];
+        const campos = ['titulo', 'funcionalidade', 'passos', 'resultadoEsperado', 'gherkin', 'observacao', 'status'];
+        
+        campos.forEach(campo => {
+            const valorAntigo = cenarioAntigo[campo] || '';
+            const valorNovo = cenarioNovo[campo] || '';
+            
+            if (valorAntigo !== valorNovo) {
+                mudancas.push({
+                    campo: campo,
+                    valorAntigo: valorAntigo,
+                    valorNovo: valorNovo,
+                    tipo: campo === 'status' ? 'status' : 'edicao'
+                });
+            }
+        });
+        
+        // Verifica mudanças em evidências (compara arrays)
+        const evidenciasAntigas = Array.isArray(cenarioAntigo.evidencias) ? cenarioAntigo.evidencias : 
+                                  (cenarioAntigo.evidencia ? (Array.isArray(cenarioAntigo.evidencia) ? cenarioAntigo.evidencia : []) : []);
+        const evidenciasNovas = Array.isArray(cenarioNovo.evidencias) ? cenarioNovo.evidencias : 
+                                (cenarioNovo.evidencia ? (Array.isArray(cenarioNovo.evidencia) ? cenarioNovo.evidencia : []) : []);
+        
+        if (JSON.stringify(evidenciasAntigas) !== JSON.stringify(evidenciasNovas)) {
+            mudancas.push({
+                campo: 'evidencias',
+                valorAntigo: `${evidenciasAntigas.length} evidência(s)`,
+                valorNovo: `${evidenciasNovas.length} evidência(s)`,
+                tipo: 'evidencias'
+            });
+        }
+        
+        if (mudancas.length > 0) {
+            return {
+                data: new Date().toISOString(),
+                usuarioId: userId || null,
+                mudancas: mudancas
+            };
+        }
+        
+        return null;
     }
 }
 
