@@ -8832,7 +8832,7 @@ const renderizarListaEvidencias = () => {
         if (evidencia.tipo === 'arquivo') {
             const isVideo = evidencia.tipoArquivo === 'video';
             return `
-                <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 flex items-center justify-between" data-evidencia-index="${index}">
+                <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         ${isVideo ? 
                             `<video src="${evidencia.dados}" class="w-16 h-16 object-cover rounded" controls></video>` :
@@ -8843,14 +8843,14 @@ const renderizarListaEvidencias = () => {
                             <p class="text-xs text-gray-500">Arquivo ${isVideo ? 'vídeo' : 'imagem'}</p>
                         </div>
                     </div>
-                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition" data-index="${index}">
+                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${index}">
                         Remover
                     </button>
                 </div>
             `;
         } else {
             return `
-                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between" style="width: 705.01px;" data-evidencia-index="${index}">
+                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         <svg class="w-8 h-8 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
@@ -8860,7 +8860,7 @@ const renderizarListaEvidencias = () => {
                             <a href="${escapeHtml(evidencia.dados)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline truncate block">${escapeHtml(evidencia.dados)}</a>
                         </div>
                     </div>
-                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition" data-index="${index}">
+                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${index}">
                         Remover
                     </button>
                 </div>
