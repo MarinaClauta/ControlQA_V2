@@ -1415,34 +1415,14 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
     
     // Fallback para implementação legada
     try {
-        // Coleta IDs existentes de TODAS as sprints para garantir unicidade global
+        // Coleta IDs existentes apenas da tarefa atual para manter sequência local (CT-000001, CT-000002, ...)
         const idsExistentes = [];
-        
-        // Primeiro tenta usar appState (mais rápido, já está em memória)
-        if (appState && appState.sprints && Array.isArray(appState.sprints)) {
-            appState.sprints.forEach(s => {
-                if (!s || !s.tarefas) return;
-                s.tarefas.forEach(t => {
-                    if (!t || !t.cenarios) return;
-                    t.cenarios.forEach(c => {
-                        if (c && c.id && typeof c.id === 'string') {
-                            idsExistentes.push(c.id);
-                        }
-                    });
-                });
-            });
-        } else if (estado && Array.isArray(estado)) {
-            // Fallback para estado local legado
-            estado.forEach(s => {
-                if (!s || !s.tarefas) return;
-                s.tarefas.forEach(t => {
-                    if (!t || !t.cenarios) return;
-                    t.cenarios.forEach(c => {
-                        if (c && c.id && typeof c.id === 'string') {
-                            idsExistentes.push(c.id);
-                        }
-                    });
-                });
+        const tarefaAtual = getTarefa(sprintId, tarefaId);
+        if (tarefaAtual && Array.isArray(tarefaAtual.cenarios)) {
+            tarefaAtual.cenarios.forEach(c => {
+                if (c && typeof c.id === 'string' && c.id.startsWith('CT-')) {
+                    idsExistentes.push(c.id);
+                }
             });
         }
         
@@ -14728,34 +14708,14 @@ const importarCenariosCSV = async (file) => {
             return;
         }
         
-        // Obtém IDs existentes de TODAS as sprints para garantir unicidade global
+        // Obtém IDs existentes apenas da tarefa atual para manter sequência local de cenários
         const idsExistentes = [];
-        
-        // Primeiro tenta usar appState (mais rápido, já está em memória)
-        if (appState && appState.sprints && Array.isArray(appState.sprints)) {
-            appState.sprints.forEach(s => {
-                if (!s || !s.tarefas) return;
-                s.tarefas.forEach(t => {
-                    if (!t || !t.cenarios) return;
-                    t.cenarios.forEach(c => {
-                        if (c && c.id && typeof c.id === 'string') {
-                            idsExistentes.push(c.id);
-                        }
-                    });
-                });
-            });
-        } else if (estado && Array.isArray(estado)) {
-            // Fallback para estado local legado
-            estado.forEach(s => {
-                if (!s || !s.tarefas) return;
-                s.tarefas.forEach(t => {
-                    if (!t || !t.cenarios) return;
-                    t.cenarios.forEach(c => {
-                        if (c && c.id && typeof c.id === 'string') {
-                            idsExistentes.push(c.id);
-                        }
-                    });
-                });
+        const tarefaAtual = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+        if (tarefaAtual && Array.isArray(tarefaAtual.cenarios)) {
+            tarefaAtual.cenarios.forEach(c => {
+                if (c && typeof c.id === 'string' && c.id.startsWith('CT-')) {
+                    idsExistentes.push(c.id);
+                }
             });
         }
         
