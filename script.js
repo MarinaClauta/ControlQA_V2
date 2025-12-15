@@ -18,6 +18,8 @@ import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField } from './js/util
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from './js/utils/validators.js';
 import { mostrarModalSucesso, mostrarModalErro, mostrarModalAviso, mostrarModalInfo, fecharModalNotificacao } from './js/utils/notifications.js';
 import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP, SUPPORT_EMAIL } from './js/config/constants.js';
+// Importa utilitários de performance
+import { debounce, throttle, rafThrottle } from './js/utils/performance.js';
 
 // Importa módulos refatorados
 import { mostrarView as mostrarViewModule } from './js/modules/ui/index.js';
@@ -26,6 +28,9 @@ import {
     setupForgotPasswordListeners as setupForgotPasswordListenersModule,
     setupResetPasswordListeners as setupResetPasswordListenersModule
 } from './js/modules/auth/index.js';
+// Importa error handler e code splitting
+import { setupGlobalErrorHandler, handleError, withErrorHandling } from './js/modules/error-handler.js';
+import { preloadCriticalModules } from './js/modules/code-splitting.js';
 import { 
     adicionarSprint as adicionarSprintModule, 
     excluirSprint as excluirSprintModule, 
@@ -229,8 +234,28 @@ let unsubscribeBibliotecas = null; // Unsubscribe listener de bibliotecas
 let unsubscribeDocumentosBiblioteca = null; // Unsubscribe listener de documentos de uma biblioteca específica
 
 // Funções helper que usam appState internamente
+/**
+ * Obtém uma sprint pelo ID
+ * @param {string} id - ID da sprint
+ * @returns {Object|null} Sprint encontrada ou null
+ */
 const getSprint = (id) => appState.getSprint(id);
+
+/**
+ * Obtém uma tarefa pelo ID da sprint e ID da tarefa
+ * @param {string} sprintId - ID da sprint
+ * @param {string} tarefaId - ID da tarefa
+ * @returns {Object|null} Tarefa encontrada ou null
+ */
 const getTarefa = (sprintId, tarefaId) => appState.getTarefa(sprintId, tarefaId);
+
+/**
+ * Obtém um cenário pelo ID da sprint, ID da tarefa e ID do cenário
+ * @param {string} sprintId - ID da sprint
+ * @param {string} tarefaId - ID da tarefa
+ * @param {string} cenarioId - ID do cenário
+ * @returns {Object|null} Cenário encontrado ou null
+ */
 const getCenario = (sprintId, tarefaId, cenarioId) => appState.getCenario(sprintId, tarefaId, cenarioId);
 
 // =================================================================
@@ -587,6 +612,13 @@ const subscribeToSprints = () => {
  * Adiciona uma nova Sprint ao Firestore.
  * Usa módulo refatorado com dependency injection
  */
+/**
+ * Adiciona uma nova Sprint ao sistema
+ * @param {string} nome - Nome da sprint a ser criada
+ * @param {boolean} [askUser=true] - Se deve pedir confirmação ao usuário (mantido por compatibilidade)
+ * @returns {Promise<void>}
+ * @throws {Error} Se houver erro ao criar a sprint
+ */
 const adicionarSprint = async (nome, askUser = true) => {
     let nomeSprint = nome;
     if (askUser) {
@@ -672,8 +704,12 @@ const restaurarSprint = async (sprintId) => {
 };
 
 /**
- * @function atualizarStatusTarefa
  * Atualiza o status de uma tarefa específica
+ * @param {string} sprintId - ID da sprint que contém a tarefa
+ * @param {string} tarefaId - ID da tarefa a ser atualizada
+ * @param {string} novoStatus - Novo status ('pendente', 'aprovado', 'falhou')
+ * @returns {Promise<void>}
+ * @throws {Error} Se o status for inválido ou houver erro ao atualizar
  */
 const atualizarStatusTarefa = async (sprintId, tarefaId, novoStatus) => {
     if (!['pendente', 'aprovado', 'falhou'].includes(novoStatus)) {
@@ -734,8 +770,13 @@ const atualizarStatusTarefa = async (sprintId, tarefaId, novoStatus) => {
 window.atualizarStatusTarefa = atualizarStatusTarefa;
 
 /**
- * @function atualizarStatusCenario
  * Atualiza o status de um cenário específico
+ * @param {string} sprintId - ID da sprint que contém a tarefa
+ * @param {string} tarefaId - ID da tarefa que contém o cenário
+ * @param {string} cenarioId - ID do cenário a ser atualizado
+ * @param {string} novoStatus - Novo status ('pendente', 'em-progresso', 'aprovado', 'falhou')
+ * @returns {Promise<void>}
+ * @throws {Error} Se o status for inválido ou houver erro ao atualizar
  */
 const atualizarStatusCenario = async (sprintId, tarefaId, cenarioId, novoStatus) => {
     if (!['pendente', 'em-progresso', 'aprovado', 'falhou'].includes(novoStatus)) {
@@ -831,8 +872,9 @@ const normalizarStatusParaView = (status) => {
 };
 
 /**
- * @function atualizarStatusViewSeAberto
  * Atualiza o campo cenario-status-view se a view de edição estiver aberta para o cenário especificado
+ * @param {string} cenarioId - ID do cenário
+ * @param {string} novoStatus - Novo status a ser exibido
  */
 const atualizarStatusViewSeAberto = (cenarioId, novoStatus) => {
     const cenarioStatusView = document.getElementById('cenario-status-view');
@@ -851,8 +893,8 @@ const atualizarStatusViewSeAberto = (cenarioId, novoStatus) => {
 };
 
 /**
- * @function atualizarStatusViewSeDadosMudaram
  * Atualiza o campo cenario-status-view quando os dados são atualizados via onSnapshot
+ * Verifica se a view de edição está aberta e atualiza o status se necessário
  */
 const atualizarStatusViewSeDadosMudaram = () => {
     const cenarioStatusView = document.getElementById('cenario-status-view');
@@ -880,6 +922,267 @@ const atualizarStatusViewSeDadosMudaram = () => {
 
 // Torna a função global para ser acessível no HTML
 window.atualizarStatusCenario = atualizarStatusCenario;
+
+// ============================================
+// FUNÇÕES DE SELEÇÃO MÚLTIPLA E STATUS EM LOTE
+// ============================================
+
+// Variável global para controlar o modo de seleção
+let modoSelecaoAtivo = false;
+
+/**
+ * Atualiza o contador de cenários selecionados e mostra/esconde a barra de ações
+ */
+const atualizarContadorSelecao = () => {
+    const checkboxes = document.querySelectorAll('.checkbox-cenario:checked');
+    const contador = document.getElementById('contador-selecionados');
+    const barraAcoes = document.getElementById('barra-acoes-selecao');
+    const btnAplicar = document.getElementById('btn-aplicar-status-lote');
+    const selectStatus = document.getElementById('select-status-lote');
+    
+    const quantidade = checkboxes.length;
+    
+    if (contador) {
+        contador.textContent = `${quantidade} selecionado${quantidade !== 1 ? 's' : ''}`;
+    }
+    
+    if (barraAcoes) {
+        if (quantidade > 0) {
+            barraAcoes.classList.remove('hidden');
+        } else {
+            barraAcoes.classList.add('hidden');
+        }
+    }
+    
+    if (btnAplicar && selectStatus) {
+        btnAplicar.disabled = quantidade === 0 || !selectStatus.value;
+    }
+};
+
+/**
+ * Alterna o modo de seleção múltipla
+ */
+const alternarModoSelecao = () => {
+    modoSelecaoAtivo = !modoSelecaoAtivo;
+    
+    // Atualiza todos os checkboxes
+    const checkboxes = document.querySelectorAll('.checkbox-cenario');
+    checkboxes.forEach(checkbox => {
+        const container = checkbox.closest('.mb-2');
+        if (container) {
+            if (modoSelecaoAtivo) {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+                checkbox.checked = false; // Desmarca ao desativar
+            }
+        }
+    });
+    
+    // Atualiza o texto do botão (no header da tela de tarefa)
+    const btnModoSelecao = document.getElementById('btn-ativar-selecao');
+    const textoModoSelecao = document.getElementById('texto-modo-selecao');
+    
+    if (btnModoSelecao && textoModoSelecao) {
+        if (modoSelecaoAtivo) {
+            textoModoSelecao.textContent = 'Desativar Seleção Múltipla';
+            btnModoSelecao.style.background = 'rgba(46, 170, 220, 0.1)';
+            btnModoSelecao.style.color = 'rgb(46, 170, 220)';
+            // Atualiza hover para manter a cor azul
+            btnModoSelecao.onmouseover = function() { this.style.backgroundColor = 'rgba(46, 170, 220, 0.15)'; };
+            btnModoSelecao.onmouseout = function() { this.style.backgroundColor = 'rgba(46, 170, 220, 0.1)'; };
+        } else {
+            textoModoSelecao.textContent = 'Ativar Seleção Múltipla';
+            btnModoSelecao.style.background = 'rgba(55, 53, 47, 0.06)';
+            btnModoSelecao.style.color = 'rgb(55, 53, 47)';
+            // Restaura hover padrão
+            btnModoSelecao.onmouseover = function() { this.style.backgroundColor = 'rgba(55, 53, 47, 0.1)'; };
+            btnModoSelecao.onmouseout = function() { this.style.backgroundColor = 'rgba(55, 53, 47, 0.06)'; };
+        }
+    }
+    
+    // Limpa seleção e esconde barra de ações
+    atualizarContadorSelecao();
+    const barraAcoes = document.getElementById('barra-acoes-selecao');
+    if (barraAcoes && !modoSelecaoAtivo) {
+        barraAcoes.classList.add('hidden');
+    }
+};
+
+/**
+ * Seleciona todos os cenários visíveis
+ */
+const selecionarTodosCenarios = () => {
+    const checkboxes = document.querySelectorAll('.checkbox-cenario');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = true;
+    });
+    atualizarContadorSelecao();
+};
+
+/**
+ * Desseleciona todos os cenários
+ */
+const desselecionarTodosCenarios = () => {
+    const checkboxes = document.querySelectorAll('.checkbox-cenario');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    atualizarContadorSelecao();
+};
+
+/**
+ * Atualiza o status de múltiplos cenários selecionados
+ */
+const atualizarStatusCenariosLote = async () => {
+    const selectStatus = document.getElementById('select-status-lote');
+    const checkboxes = document.querySelectorAll('.checkbox-cenario:checked');
+    
+    if (!selectStatus || !selectStatus.value) {
+        mostrarModalAviso('Selecione um status para aplicar.', 'Status não selecionado');
+        return;
+    }
+    
+    if (checkboxes.length === 0) {
+        mostrarModalAviso('Selecione pelo menos um cenário para atualizar.', 'Nenhum cenário selecionado');
+        return;
+    }
+    
+    const novoStatus = selectStatus.value;
+    const cenarioIds = Array.from(checkboxes).map(cb => cb.dataset.cenarioId);
+    
+    if (!sprintSelecionadaId || !tarefaSelecionadaId) {
+        mostrarModalErro('Sprint ou tarefa não selecionada.');
+        return;
+    }
+    
+    const sprint = getSprint(sprintSelecionadaId);
+    if (!sprint || !sprint.tarefas) {
+        mostrarModalErro('Sprint não encontrada.');
+        return;
+    }
+    
+    const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+    if (!tarefa || !tarefa.cenarios) {
+        mostrarModalErro('Tarefa ou cenários não encontrados.');
+        return;
+    }
+    
+    // Verifica permissões
+    const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
+    if (apenasVisualizadorTarefa) {
+        mostrarModalAviso('Você não tem permissão para editar cenários desta Tarefa. Você é apenas visualizador.', 'Permissão negada');
+        return;
+    }
+    
+    const podeEditar = ehOwnerRecurso(sprint) || 
+                       (tarefa.ownerId === currentUser?.uid) || 
+                       podeEditarRecurso(sprint);
+    
+    if (!podeEditar) {
+        mostrarModalAviso('Você não tem permissão para editar esta Sprint.', 'Permissão negada');
+        return;
+    }
+    
+    // Confirmação
+    const statusNome = {
+        'pendente': 'Pendente',
+        'em-progresso': 'Em progresso',
+        'aprovado': 'Aprovado',
+        'falhou': 'Falhou'
+    }[novoStatus] || novoStatus;
+    
+    if (!confirm(`Deseja alterar o status de ${cenarioIds.length} cenário(s) para "${statusNome}"?`)) {
+        return;
+    }
+    
+    // Atualiza os cenários
+    const cenariosAtualizados = tarefa.cenarios.map(c => {
+        if (cenarioIds.includes(c.id)) {
+            return { ...c, status: novoStatus };
+        }
+        return c;
+    });
+    
+    // Atualiza a tarefa
+    const tarefasAtualizadas = sprint.tarefas.map(t => {
+        if (t.id === tarefaSelecionadaId) {
+            return { ...t, cenarios: cenariosAtualizados };
+        }
+        return t;
+    });
+    
+    try {
+        await atualizarTarefasDaSprint(sprintSelecionadaId, tarefasAtualizadas);
+        
+        // Desseleciona todos após atualização
+        desselecionarTodosCenarios();
+        
+        // Limpa o select
+        if (selectStatus) {
+            selectStatus.value = '';
+        }
+        
+        mostrarModalSucesso(`${cenarioIds.length} cenário(s) atualizado(s) com sucesso!`, 'Status atualizado');
+    } catch (error) {
+        console.error('Erro ao atualizar status dos cenários:', error);
+        mostrarModalErro('Não foi possível atualizar o status dos cenários. Verifique a console.');
+    }
+};
+
+// Event listeners para a barra de ações
+document.addEventListener('DOMContentLoaded', () => {
+    const btnSelecionarTodos = document.getElementById('btn-selecionar-todos');
+    const btnDesselecionarTodos = document.getElementById('btn-desselecionar-todos');
+    const btnAplicar = document.getElementById('btn-aplicar-status-lote');
+    const btnFechar = document.getElementById('btn-fechar-selecao');
+    const selectStatus = document.getElementById('select-status-lote');
+    
+    if (btnSelecionarTodos) {
+        btnSelecionarTodos.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selecionarTodosCenarios();
+        });
+    }
+    
+    if (btnDesselecionarTodos) {
+        btnDesselecionarTodos.addEventListener('click', (e) => {
+            e.stopPropagation();
+            desselecionarTodosCenarios();
+        });
+    }
+    
+    if (btnAplicar) {
+        btnAplicar.addEventListener('click', (e) => {
+            e.stopPropagation();
+            atualizarStatusCenariosLote();
+        });
+    }
+    
+    if (btnFechar) {
+        btnFechar.addEventListener('click', (e) => {
+            e.stopPropagation();
+            desselecionarTodosCenarios();
+        });
+    }
+    
+    if (selectStatus) {
+        selectStatus.addEventListener('change', () => {
+            const checkboxes = document.querySelectorAll('.checkbox-cenario:checked');
+            const btnAplicar = document.getElementById('btn-aplicar-status-lote');
+            if (btnAplicar) {
+                btnAplicar.disabled = checkboxes.length === 0 || !selectStatus.value;
+            }
+        });
+    }
+});
+
+// Exporta funções para uso global
+window.atualizarContadorSelecao = atualizarContadorSelecao;
+window.selecionarTodosCenarios = selecionarTodosCenarios;
+window.desselecionarTodosCenarios = desselecionarTodosCenarios;
+window.alternarModoSelecao = alternarModoSelecao;
+window.atualizarStatusCenariosLote = atualizarStatusCenariosLote;
 
 /**
  * @function atualizarTarefasDaSprint
@@ -1112,34 +1415,14 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
     
     // Fallback para implementação legada
     try {
-        // Coleta IDs existentes de TODAS as sprints para garantir unicidade global
+        // Coleta IDs existentes apenas da tarefa atual para manter sequência local (CT-000001, CT-000002, ...)
         const idsExistentes = [];
-        
-        // Primeiro tenta usar appState (mais rápido, já está em memória)
-        if (appState && appState.sprints && Array.isArray(appState.sprints)) {
-            appState.sprints.forEach(s => {
-                if (!s || !s.tarefas) return;
-                s.tarefas.forEach(t => {
-                    if (!t || !t.cenarios) return;
-                    t.cenarios.forEach(c => {
-                        if (c && c.id && typeof c.id === 'string') {
-                            idsExistentes.push(c.id);
-                        }
-                    });
-                });
-            });
-        } else if (estado && Array.isArray(estado)) {
-            // Fallback para estado local legado
-            estado.forEach(s => {
-                if (!s || !s.tarefas) return;
-                s.tarefas.forEach(t => {
-                    if (!t || !t.cenarios) return;
-                    t.cenarios.forEach(c => {
-                        if (c && c.id && typeof c.id === 'string') {
-                            idsExistentes.push(c.id);
-                        }
-                    });
-                });
+        const tarefaAtual = getTarefa(sprintId, tarefaId);
+        if (tarefaAtual && Array.isArray(tarefaAtual.cenarios)) {
+            tarefaAtual.cenarios.forEach(c => {
+                if (c && typeof c.id === 'string' && c.id.startsWith('CT-')) {
+                    idsExistentes.push(c.id);
+                }
             });
         }
         
@@ -1180,7 +1463,7 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
                     const cenarioExistente = cenario;
                     // Remove evidencia antigo e garante que apenas evidencias seja salvo
                     const { evidencia, ...dadosSemEvidenciaAntiga } = dadosCenario;
-                    return {
+                    const cenarioAtualizado = {
                         ...dadosSemEvidenciaAntiga,
                         evidencias: dadosCenario.evidencias || normalizarEvidencias(evidencia || []),
                         ownerId: cenarioExistente.ownerId || currentUser?.uid || null,
@@ -1189,6 +1472,19 @@ const salvarCenario = async (sprintId, tarefaId, dadosCenario) => {
                         criadoEm: cenarioExistente.criadoEm || new Date().toISOString(), // Preserva data de criação
                         atualizadoEm: new Date().toISOString() // Atualiza data de atualização
                     };
+                    
+                    // Rastreia mudanças e adiciona ao histórico
+                    const entradaHistorico = rastrearMudancasCenario(cenarioExistente, cenarioAtualizado, currentUser?.uid);
+                    if (entradaHistorico) {
+                        const historico = Array.isArray(cenarioExistente.historico) ? [...cenarioExistente.historico] : [];
+                        historico.push(entradaHistorico);
+                        cenarioAtualizado.historico = historico;
+                    } else {
+                        // Preserva histórico existente mesmo se não houver mudanças detectadas
+                        cenarioAtualizado.historico = cenarioExistente.historico || [];
+                    }
+                    
+                    return cenarioAtualizado;
                 });
             } else {
                 if (!currentUser || !currentUser.uid) {
@@ -1469,8 +1765,8 @@ const renderizarSprints = () => {
     renderizarSprintsDashboard();
 };
 
-// Função para renderizar sprints no dashboard (cards)
-const renderizarSprintsDashboard = async () => {
+// Função original para renderizar sprints no dashboard (cards)
+const _renderizarSprintsDashboardOriginal = async () => {
     const grid = document.getElementById('sprints-grid');
     const mensagem = document.getElementById('mensagem-nenhuma-sprint');
     const dashboardContainer = document.getElementById('dashboard-sprints-container');
@@ -1819,6 +2115,9 @@ const renderizarSprintsDashboard = async () => {
     
     await Promise.all(promises);
 };
+
+// Versão otimizada com throttle (300ms) para evitar renderizações excessivas
+const renderizarSprintsDashboard = throttle(_renderizarSprintsDashboardOriginal, 300);
 
 // Função para renderizar usuários compartilhados no card
 const renderizarUsuariosCompartilhadosCard = async (sprintId, sprint) => {
@@ -2731,15 +3030,19 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
     };
     
     item.innerHTML = `
-        <div class="flex items-start justify-between mb-3">
-            <div class="flex-1 min-w-0">
-                <h3 class="text-base font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
-                <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
+        <div class="mb-3">
+            <!-- Primeira linha: ID e Status -->
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.65); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
+                <div class="status-badge ${statusClass} flex items-center gap-1 flex-shrink-0">
+                    ${statusIcon}
+                    <span>${status}</span>
+                </div>
             </div>
-            <div class="status-badge ${statusClass} flex items-center gap-1 flex-shrink-0 ml-2">
-                ${statusIcon}
-                <span>${status}</span>
-            </div>
+            <!-- Segunda linha: Título -->
+            <h3 class="text-base font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+            <!-- Funcionalidade -->
+            <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
         </div>
         
         <p class="text-sm mb-4 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
@@ -2913,6 +3216,11 @@ const renderizarCenarios = () => {
             if (mensagemVazia) {
                 mensagemVazia.classList.remove('hidden');
             }
+            // Esconde barra de seleção se não há cenários
+            const barraAcoes = document.getElementById('barra-acoes-selecao');
+            if (barraAcoes) {
+                barraAcoes.classList.add('hidden');
+            }
             return;
         }
         
@@ -2920,6 +3228,23 @@ const renderizarCenarios = () => {
         kanbanBoard.classList.remove('hidden');
         if (mensagemVazia) {
             mensagemVazia.classList.add('hidden');
+        }
+        
+        // Esconde barra de seleção ao renderizar (será mostrada quando houver seleção)
+        const barraAcoes = document.getElementById('barra-acoes-selecao');
+        if (barraAcoes) {
+            barraAcoes.classList.add('hidden');
+        }
+        
+        // Limpa seleções ao renderizar (se a função estiver disponível)
+        if (typeof desselecionarTodosCenarios === 'function') {
+            desselecionarTodosCenarios();
+        } else {
+            // Fallback: limpa checkboxes diretamente
+            const checkboxes = document.querySelectorAll('.checkbox-cenario');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = false;
+            });
         }
 
         // Função auxiliar para normalizar status
@@ -3025,16 +3350,31 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
     };
     
     item.innerHTML = `
-        <div class="flex items-start justify-between mb-2">
-            <div class="flex-1 min-w-0">
-                <h3 class="text-sm font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
-                <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
+        <div class="mb-2">
+            ${!apenasVisualizador ? `
+            <div class="mb-2 ${modoSelecaoAtivo ? '' : 'hidden'}">
+                <input 
+                    type="checkbox" 
+                    class="checkbox-cenario cursor-pointer" 
+                    data-cenario-id="${cenario.id}"
+                    onclick="event.stopPropagation(); atualizarContadorSelecao()"
+                    style="width: 16px; height: 16px; accent-color: rgb(46, 170, 220);"
+                />
             </div>
-            <div class="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium flex-shrink-0 ml-2" 
-                 style="background: ${statusInfo.cor.replace('rgb', 'rgba').replace(')', ', 0.2)')}; color: ${statusInfo.cor};">
-                ${statusIcon}
-                <span>${statusInfo.nome}</span>
+            ` : ''}
+            <!-- Primeira linha: ID e Status -->
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.65); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
+                <div class="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium flex-shrink-0" 
+                     style="background: ${statusInfo.cor.replace('rgb', 'rgba').replace(')', ', 0.2)')}; color: ${statusInfo.cor};">
+                    ${statusIcon}
+                    <span>${statusInfo.nome}</span>
+                </div>
             </div>
+            <!-- Segunda linha: Título -->
+            <h3 class="text-sm font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+            <!-- Funcionalidade -->
+            <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
         </div>
         
         <p class="text-xs mb-3 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
@@ -3087,8 +3427,8 @@ const adicionarEventListenersCenarios = () => {
         card.parentNode.replaceChild(newCard, card);
         
         newCard.addEventListener('click', (e) => {
-            // Não abrir se clicar no botão Editar ou no select de status
-            if (e.target.closest('.btn-detalhes-cenario, select, [data-cenario-status-id]')) {
+            // Não abrir se clicar no botão Editar, no select de status ou no checkbox
+            if (e.target.closest('.btn-detalhes-cenario, select, [data-cenario-status-id], .checkbox-cenario')) {
                 return;
             }
             const cenarioId = newCard.dataset.cenarioId;
@@ -3105,7 +3445,15 @@ const adicionarEventListenersCenarios = () => {
             }
         });
         
-        // Botão Editar
+        // Event listener para checkbox
+        const checkbox = newCard.querySelector('.checkbox-cenario');
+        if (checkbox) {
+            checkbox.addEventListener('change', () => {
+                atualizarContadorSelecao();
+            });
+        }
+        
+        // Botão Editar (opcional - nem todos os cards têm esse botão)
         const btnDetalhes = newCard.querySelector('.btn-detalhes-cenario');
         if (btnDetalhes) {
             btnDetalhes.addEventListener('click', (e) => {
@@ -3123,9 +3471,9 @@ const adicionarEventListenersCenarios = () => {
                     console.error('Erro ao abrir detalhes do cenário:', error);
                 }
             });
-        } else {
-            console.warn('Botão Editar não encontrado no card');
         }
+        // Nota: Nem todos os cards de cenário têm botão "Editar" (ex: cards no dashboard)
+        // Por isso não avisamos quando o botão não é encontrado
     });
 };
 
@@ -3314,10 +3662,19 @@ const atualizarUIOtimista = (tipo, itemId, acao, opcoes = {}) => {
     }
 };
 
-const renderizarUI = () => {
+// Função original de renderização
+const _renderizarUIOriginal = () => {
     renderizarSprints();
     renderizarTarefas();
     renderizarCenarios();
+};
+
+// Versão otimizada com debounce (300ms) para evitar renderizações excessivas
+const renderizarUI = debounce(_renderizarUIOriginal, 300);
+
+// Versão imediata para casos onde é necessário renderizar imediatamente
+const renderizarUIImediato = () => {
+    _renderizarUIOriginal();
 };
 
 // =================================================================
@@ -4255,7 +4612,8 @@ let dashboardFiltros = {
     ordenarPor: 'nome'
 };
 
-const renderizarDashboard = () => {
+// Função original de renderização do dashboard
+const _renderizarDashboardOriginal = () => {
     const elSprints = document.getElementById('db-total-sprints');
     const elTarefas = document.getElementById('db-total-tarefas');
     const elCenarios = document.getElementById('db-total-cenarios');
@@ -4407,6 +4765,9 @@ const renderizarDashboard = () => {
         list.appendChild(card);
     });
 };
+
+// Versão otimizada com throttle (300ms) para evitar renderizações excessivas
+const renderizarDashboard = throttle(_renderizarDashboardOriginal, 300);
 
 /**
  * Calcula taxa de aprovação de uma sprint
@@ -7518,46 +7879,61 @@ function renderizarBreadcrumb() {
     breadcrumbItems.forEach((item, index) => {
         const btn = document.createElement('button');
         const isLast = index === breadcrumbItems.length - 1;
+        
         if (item.id === 'root') {
-            // Botão Raiz com estilo Notion
-            btn.className = 'inline-flex items-center gap-1.5 px-2 py-1 rounded text-sm font-medium transition';
+            // Botão Raiz com estilo moderno
+            btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all hover:scale-105';
             if (isLast) {
-                btn.style.background = 'rgba(46, 170, 220, 0.1)';
+                btn.style.background = 'rgba(46, 170, 220, 0.15)';
                 btn.style.color = 'rgb(46, 170, 220)';
             } else {
                 btn.style.background = 'rgba(55, 53, 47, 0.08)';
                 btn.style.color = 'rgba(55, 53, 47, 0.65)';
             }
-            btn.setAttribute('onmouseover', isLast ? '' : "this.style.background='rgba(46, 170, 220, 0.1)'; this.style.color='rgb(46, 170, 220)';");
+            btn.setAttribute('onmouseover', isLast ? '' : "this.style.background='rgba(46, 170, 220, 0.15)'; this.style.color='rgb(46, 170, 220)';");
             btn.setAttribute('onmouseout', isLast ? '' : "this.style.background='rgba(55, 53, 47, 0.08)'; this.style.color='rgba(55, 53, 47, 0.65)';");
             btn.innerHTML = `
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
                 </svg>
                 <span>${item.nome}</span>
             `;
         } else {
-            btn.className = 'text-sm font-medium transition';
+            btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all hover:scale-105';
             if (isLast) {
+                btn.style.background = 'rgba(55, 53, 47, 0.08)';
                 btn.style.color = 'rgb(55, 53, 47)';
             } else {
+                btn.style.background = 'transparent';
                 btn.style.color = 'rgba(55, 53, 47, 0.65)';
             }
-            btn.setAttribute('onmouseover', isLast ? '' : "this.style.color='rgb(55, 53, 47)';");
-            btn.setAttribute('onmouseout', isLast ? '' : "this.style.color='rgba(55, 53, 47, 0.65)';");
-            btn.textContent = item.nome;
+            btn.setAttribute('onmouseover', isLast ? '' : "this.style.background='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)';");
+            btn.setAttribute('onmouseout', isLast ? '' : "this.style.background='transparent'; this.style.color='rgba(55, 53, 47, 0.65)';");
+            btn.innerHTML = `
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                </svg>
+                <span>${escapeHtml(item.nome)}</span>
+            `;
         }
+        
         btn.dataset.pastaId = item.id === 'root' ? 'root' : item.id;
-        if (index < breadcrumbItems.length - 1 && item.id !== 'root') {
+        
+        if (index < breadcrumbItems.length - 1) {
             const separator = document.createElement('span');
-            separator.className = 'mx-1';
+            separator.className = 'mx-1 flex items-center';
             separator.style.color = 'rgba(55, 53, 47, 0.3)';
-            separator.textContent = '/';
+            separator.innerHTML = `
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            `;
             breadcrumb.appendChild(btn);
             breadcrumb.appendChild(separator);
         } else {
             breadcrumb.appendChild(btn);
         }
+        
         btn.addEventListener('click', () => {
             pastaAtualId = item.id === 'root' ? null : item.id;
             renderizarBibliotecaDocumentos();
@@ -7595,12 +7971,32 @@ function renderizarBibliotecaDocumentos() {
         return pastaIdPai === pastaIdAtual;
     });
     
+    // Atualiza estatísticas
+    const totalDocs = document.getElementById('biblioteca-total-docs');
+    const totalPastas = document.getElementById('biblioteca-total-pastas');
+    if (totalDocs) {
+        totalDocs.textContent = tiptapDocumentsList.length;
+    }
+    if (totalPastas) {
+        totalPastas.textContent = tiptapFoldersList.length;
+    }
+    
     // Limpa a lista
     lista.innerHTML = '';
     
     // Verifica se há itens para exibir
     if (docs.length === 0 && pastas.length === 0) {
-        lista.innerHTML = '<div class="col-span-full text-center py-8" style="color: rgba(55, 53, 47, 0.4);">Nenhum item encontrado.</div>';
+        lista.innerHTML = `
+            <div class="col-span-full text-center py-16">
+                <div class="w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center" style="background: rgba(55, 53, 47, 0.05);">
+                    <svg class="w-12 h-12" style="color: rgba(55, 53, 47, 0.3);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhum item encontrado</h3>
+                <p class="text-sm" style="color: rgba(55, 53, 47, 0.5);">${termo ? 'Tente buscar com outros termos' : 'Crie um novo documento ou pasta para começar'}</p>
+            </div>
+        `;
         return;
     }
     
@@ -7678,38 +8074,49 @@ function renderizarBibliotecaDocumentos() {
         const criadoStr = criado ? new Date(criado).toLocaleDateString('pt-BR') : '';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-lg border p-4 cursor-pointer transition-all';
+        card.className = 'bg-white rounded-xl border cursor-pointer transition-all hover:scale-105 group mb-2';
         card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
-        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 2px 4px'");
-        card.setAttribute('onmouseout', "this.style.boxShadow='none'");
+        card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
+        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(102, 126, 234, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(102, 126, 234, 0.3)'");
+        card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='rgba(55, 53, 47, 0.09)'");
         card.setAttribute('data-pasta-id', p.id);
         card.setAttribute('data-pasta-dropzone', 'true');
         card.innerHTML = `
-            <div class="flex items-start gap-3 mb-2">
-                <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
-                    <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
-                    </svg>
-                </div>
-                <div class="flex-1 min-w-0">
-                    <h3 class="text-sm font-medium mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(p.nome)}</h3>
-                    <p class="text-xs truncate" style="color: rgba(55, 53, 47, 0.4);">${docsNaPasta} documento${docsNaPasta !== 1 ? 's' : ''}${criadoStr ? ` • ${criadoStr}` : ''}</p>
+            <div class="p-5">
+                <div class="flex items-start gap-4 mb-4">
+                    <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110" style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(46, 170, 220, 0.15) 100%);">
+                        <svg class="w-7 h-7" style="color: rgb(102, 126, 234);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-base font-semibold mb-1.5 line-clamp-2" style="color: rgb(55, 53, 47);">${escapeHtml(p.nome)}</h3>
+                        <div class="flex items-center gap-3 text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                            <span class="flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                ${docsNaPasta} documento${docsNaPasta !== 1 ? 's' : ''}
+                            </span>
+                            ${criadoStr ? `<span>•</span><span>${criadoStr}</span>` : ''}
+                        </div>
                     </div>
                 </div>
-            <div class="mt-2 pt-2 flex items-center gap-1" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
-                <button class="flex-1 px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgb(46, 170, 220); color: white;" data-action="abrir-pasta" data-id="${p.id}">
-                    Abrir
-                </button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                    </svg>
-                </button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir-pasta" data-id="${p.id}" title="Excluir pasta">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                    </svg>
-                </button>
+                <div class="flex items-center gap-2 pt-3" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                    <button class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all hover:scale-105" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(46, 170, 220) 100%); color: white;" data-action="abrir-pasta" data-id="${p.id}">
+                        Abrir
+                    </button>
+                    <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                    </button>
+                    <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir-pasta" data-id="${p.id}" title="Excluir pasta" onmouseover="this.style.background='rgba(235, 87, 87, 0.15)'" onmouseout="this.style.background='rgba(235, 87, 87, 0.1)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
+                </div>
             </div>
         `;
         card.querySelector('[data-action="abrir-pasta"]').addEventListener('click', (e) => {
@@ -7788,33 +8195,67 @@ function renderizarBibliotecaDocumentos() {
     // Renderiza documentos
     docs.forEach(d => {
         const atualizado = d.atualizadoEm?.toDate ? d.atualizadoEm.toDate() : (d.atualizadoEm || null);
-        const atualizadoStr = atualizado ? new Date(atualizado).toLocaleString() : '';
+        const atualizadoStr = atualizado ? new Date(atualizado).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+        const atualizadoTime = atualizado ? new Date(atualizado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+        
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-lg border p-4 cursor-move transition-all';
+        card.className = 'bg-white rounded-xl border cursor-move transition-all hover:scale-105 group mb-2';
         card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
-        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 2px 4px'");
-        card.setAttribute('onmouseout', "this.style.boxShadow='none'");
+        card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
+        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(46, 170, 220, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(46, 170, 220, 0.3)'");
+        card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='rgba(55, 53, 47, 0.09)'");
         card.setAttribute('draggable', 'true');
         card.setAttribute('data-document-id', d.id);
         card.innerHTML = `
-            <div class="flex items-start gap-3 mb-2">
-                <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
-                    <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                    </svg>
+            <div class="p-5">
+                <div class="flex items-start gap-4 mb-4">
+                    <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110" style="background: linear-gradient(135deg, rgba(46, 170, 220, 0.15) 0%, rgba(102, 126, 234, 0.15) 100%);">
+                        <svg class="w-7 h-7" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-base font-semibold mb-2 line-clamp-2" style="color: rgb(55, 53, 47); word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
+                        ${atualizadoStr ? `
+                            <div class="flex items-center gap-2 text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <span>${atualizadoStr} às ${atualizadoTime}</span>
+                            </div>
+                        ` : ''}
+                    </div>
                 </div>
-                <div class="flex-1 min-w-0">
-                    <h3 class="text-sm font-medium mb-1 line-clamp-2" style="color: rgb(55, 53, 47); word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
-                    <p class="text-xs truncate" style="color: rgba(55, 53, 47, 0.4);">${atualizadoStr ? `Atualizado: ${atualizadoStr}` : ''}</p>
+                <div class="flex flex-wrap gap-2 pt-3" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                    <button class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:scale-105 flex-1 min-w-[80px]" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%); color: white;" data-action="editar" data-id="${d.id}">
+                        Editar
+                    </button>
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                        </svg>
+                    </button>
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                        </svg>
+                    </button>
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </button>
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                    </button>
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir" data-id="${d.id}" title="Excluir" onmouseover="this.style.background='rgba(235, 87, 87, 0.15)'" onmouseout="this.style.background='rgba(235, 87, 87, 0.1)'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
                 </div>
-            </div>
-            <div class="mt-2 pt-2 flex flex-wrap gap-1" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgb(46, 170, 220); color: white;" data-action="editar" data-id="${d.id}">Editar</button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}">Mover</button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-pdf" data-id="${d.id}">PDF</button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-docx" data-id="${d.id}">DOCX</button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-wiki" data-id="${d.id}">Wiki</button>
-                <button class="px-2 py-1 rounded text-xs font-medium hover:opacity-80 transition" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir" data-id="${d.id}">Excluir</button>
             </div>
         `;
         
@@ -8155,10 +8596,8 @@ onAuthStateChanged(auth, async (user) => {
         // Limpa campos do formulário de login
         const loginEmail = document.getElementById('login-email');
         const loginPassword = document.getElementById('login-password');
-        const loginRemember = document.getElementById('login-remember');
         if (loginEmail) loginEmail.value = '';
         if (loginPassword) loginPassword.value = '';
-        if (loginRemember) loginRemember.checked = false;
         
         // Limpa appState
         if (appState) {
@@ -8448,7 +8887,7 @@ const renderizarListaEvidencias = () => {
         if (evidencia.tipo === 'arquivo') {
             const isVideo = evidencia.tipoArquivo === 'video';
             return `
-                <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 flex items-center justify-between" data-evidencia-index="${index}">
+                <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         ${isVideo ? 
                             `<video src="${evidencia.dados}" class="w-16 h-16 object-cover rounded" controls></video>` :
@@ -8459,14 +8898,14 @@ const renderizarListaEvidencias = () => {
                             <p class="text-xs text-gray-500">Arquivo ${isVideo ? 'vídeo' : 'imagem'}</p>
                         </div>
                     </div>
-                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition" data-index="${index}">
+                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${index}">
                         Remover
                     </button>
                 </div>
             `;
         } else {
             return `
-                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between" style="width: 705.01px;" data-evidencia-index="${index}">
+                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         <svg class="w-8 h-8 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
@@ -8476,7 +8915,7 @@ const renderizarListaEvidencias = () => {
                             <a href="${escapeHtml(evidencia.dados)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline truncate block">${escapeHtml(evidencia.dados)}</a>
                         </div>
                     </div>
-                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition" data-index="${index}">
+                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${index}">
                         Remover
                     </button>
                 </div>
@@ -9759,128 +10198,16 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
 };
 
 // ===============================
-// Exportação de Cenários para Azure DevOps (CSV)
+// Exportação de Cenários para Azure DevOps (CSV) via módulo
 // ===============================
+import { exportarCenariosParaAzureDevOps as exportarCenariosParaAzureDevopsModule, exportarCenariosParaImportacaoControlQA } from './js/modules/export/index.js';
+
 async function exportarCenariosParaAzureDevOps(sprintId, tarefaId) {
-    const sprint = getSprint(sprintId);
-    if (!sprint) {
-        mostrarModalErro('Sprint não encontrada.');
-        return;
-    }
-    
-    const tarefa = getTarefa(sprintId, tarefaId);
-    if (!tarefa || !tarefa.cenarios || tarefa.cenarios.length === 0) {
-        mostrarModalAviso('Esta tarefa não possui cenários para exportar.', 'Nenhum cenário');
-        return;
-    }
-    
-    // Confirmação
-    const totalCenarios = tarefa.cenarios.length;
-    if (!confirm(`Deseja exportar ${totalCenarios} cenário(s) para Azure DevOps?\n\nSerá gerado um arquivo CSV para importação.`)) {
-        return;
-    }
-    
-    try {
-        // Headers do CSV (formato Azure DevOps Test Case Work Items)
-        const headers = ['Work Item Type', 'Title', 'Test Step', 'Step Action', 'Step Expected'];
-        const rows = [];
-        
-        tarefa.cenarios.forEach(cenario => {
-            // Título do cenário
-            const title = escapeCsvField(cenario.titulo || 'Sem Título');
-            
-            // Linha do Test Case
-            rows.push([
-                'Test Case',
-                title,
-                '', // Test Step
-                '', // Step Action
-                ''  // Step Expected
-            ]);
-            
-            // Processa os passos do cenário
-            if (cenario.passos) {
-                const passosTexto = cenario.passos.trim();
-                const linhas = passosTexto.split('\n').filter(l => l.trim());
-                
-                linhas.forEach((linha, index) => {
-                    // Remove numeração existente se houver
-                    const linhaLimpa = linha.replace(/^\d+[\.\)]\s*/, '').trim();
-                    const stepNumber = index + 1;
-                    
-                    // Se a linha contém "|" ou "->", separa ação e resultado esperado
-                    let stepAction = linhaLimpa;
-                    let stepExpected = '';
-                    
-                    if (linhaLimpa.includes('|')) {
-                        const partes = linhaLimpa.split('|');
-                        stepAction = partes[0].trim();
-                        stepExpected = partes.slice(1).join('|').trim();
-                    } else if (linhaLimpa.includes('->')) {
-                        const partes = linhaLimpa.split('->');
-                        stepAction = partes[0].trim();
-                        stepExpected = partes.slice(1).join('->').trim();
-                    }
-                    
-                    // Se não há resultado esperado na linha, usa o resultado geral do cenário
-                    if (!stepExpected && index === linhas.length - 1) {
-                        stepExpected = cenario.resultadoEsperado || cenario.resultado || '';
-                    }
-                    
-                    rows.push([
-                        '', // Work Item Type (vazio nas linhas de passos)
-                        '', // Title (vazio nas linhas de passos)
-                        stepNumber.toString(), // Test Step
-                        escapeCsvField(stepAction),
-                        escapeCsvField(stepExpected)
-                    ]);
-                });
-            } else {
-                // Se não há passos, adiciona pelo menos um passo vazio
-                rows.push([
-                    '',
-                    '',
-                    '1',
-                    '',
-                    escapeCsvField(cenario.resultadoEsperado || cenario.resultado || '')
-                ]);
-            }
-        });
-        
-        // Cria CSV
-        const csvContent = [
-            headers.join(','),
-            ...rows.map(row => row.join(','))
-        ].join('\n');
-        
-        // Adiciona BOM UTF-8 para compatibilidade com Excel/Azure DevOps
-        const BOM = '\uFEFF';
-        const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        
-        // Nome do arquivo no formato: Bug Busters_Stories_Sprint XX_NumberCard_TitleCard - Test Cases.csv
-        // Remove espaços e caracteres especiais do nome da sprint, mantendo apenas alfanuméricos e underscores
-        const sprintNome = sprint.nome.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '_');
-        // Remove espaços e caracteres especiais do título da tarefa
-        const tarefaNome = tarefa.titulo.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '_');
-        // Extrai número do card (última parte do ID, ex: "001" de "T-20241201-001")
-        const tarefaIdParte = tarefa.id ? tarefa.id.split('-').pop() || '' : '';
-        const filename = `Bug Busters_Stories_${sprintNome}_${tarefaIdParte}_${tarefaNome} - Test Cases.csv`;
-        
-        // Download
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-        
-        mostrarModalSucesso(`CSV exportado com sucesso!\n\n${totalCenarios} cenário(s) exportado(s).\n\nImporte o arquivo no Azure DevOps usando a opção "Import Work Items" (CSV).`, 'Exportação concluída');
-    } catch (error) {
-        console.error('Erro ao exportar para Azure DevOps:', error);
-        mostrarModalErro('Erro ao exportar para Azure DevOps. Verifique o console para mais detalhes.');
-    }
+    await exportarCenariosParaAzureDevopsModule(sprintId, tarefaId, getSprint, getTarefa);
+}
+
+async function exportarCenariosParaImportacaoControlQAWrapper(sprintId, tarefaId) {
+    await exportarCenariosParaImportacaoControlQA(sprintId, tarefaId, getSprint, getTarefa);
 }
 
 async function exportarTodosCenariosSprint(sprintId) {
@@ -10020,6 +10347,16 @@ function fecharModalSuporteRegistro() {
 
 document.addEventListener('DOMContentLoaded', () => {
     
+    // Inicializa error handler global
+    setupGlobalErrorHandler();
+    
+    // Precarrega módulos críticos após um pequeno delay
+    setTimeout(() => {
+        preloadCriticalModules().catch(err => {
+            console.warn('Erro ao precarregar módulos críticos:', err);
+        });
+    }, 1000);
+    
     // Garantir que sidebar e header estão ocultos inicialmente (antes da autenticação)
     const sidebar = document.getElementById('sidebar-navigation');
     const sidebarOverlay = document.getElementById('sidebar-overlay');
@@ -10074,13 +10411,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // 1.5. Eventos de Autenticação
     // Formulário de Login
     const formLogin = document.getElementById('form-login');
+    
     if (formLogin) {
         formLogin.addEventListener('submit', async (e) => {
             e.preventDefault();
             
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
-            const rememberMe = document.getElementById('login-remember').checked;
             const errorDiv = document.getElementById('login-error');
             const btnLogin = document.getElementById('btn-login');
             const btnLoginText = document.getElementById('btn-login-text');
@@ -10113,14 +10450,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btnGoogle) btnGoogle.disabled = true;
             
             try {
+                // IMPORTANTE: Configura persistência ANTES do login
+                // Sempre usa sessão (não persiste após fechar navegador)
+                await setPersistence(auth, browserSessionPersistence);
+                
                 // Usa authService se disponível (via window ou variável local), senão usa implementação legada
                 const authSvc = window.authService || authService;
                 if (authSvc && authSvc.login) {
-                    await authSvc.login(email, password, rememberMe);
+                    await authSvc.login(email, password, false);
                 } else {
                     // Fallback para implementação legada
-                    const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
-                    await setPersistence(auth, persistence);
                     await signInWithEmailAndPassword(auth, email, password);
                 }
                 // onAuthStateChanged cuidará do redirecionamento
@@ -11489,6 +11828,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnOpenBiblioteca) {
         btnOpenBiblioteca.addEventListener('click', () => {
             mostrarView('biblioteca');
+            fecharMenuMobile();
+        });
+    }
+    const btnOpenGeradorUsuarios = document.getElementById('btn-open-gerador-usuarios');
+    if (btnOpenGeradorUsuarios) {
+        btnOpenGeradorUsuarios.addEventListener('click', () => {
+            mostrarView('gerador-usuarios');
+            fecharMenuMobile();
+        });
+    }
+    const btnOpenImplementacoes = document.getElementById('btn-open-implementacoes');
+    if (btnOpenImplementacoes) {
+        btnOpenImplementacoes.addEventListener('click', () => {
+            mostrarView('implementacoes');
             fecharMenuMobile();
         });
     }
@@ -13335,14 +13688,15 @@ const duplicarCenario = () => {
         return;
     }
     
-    // Cria um novo cenário com os dados do atual (sem ID e sem datas)
-    const { id, criadoEm, atualizadoEm, ...cenarioSemIdEDatas } = cenario;
+    // Cria um novo cenário com os dados do atual (sem ID, sem datas e sem evidências)
+    const { id, criadoEm, atualizadoEm, evidencias, evidencia, ...cenarioSemIdEDatasEEvidencias } = cenario;
     const novoCenario = {
-        ...cenarioSemIdEDatas,
+        ...cenarioSemIdEDatasEEvidencias,
         id: null, // Será gerado automaticamente
         titulo: `${cenario.titulo} (Cópia)`,
         status: 'Pendente'
         // criadoEm e atualizadoEm serão criados automaticamente ao salvar
+        // evidencias não são copiadas ao duplicar
     };
     
     // Abre a view para criar novo cenário com os dados preenchidos
@@ -13359,10 +13713,9 @@ const duplicarCenario = () => {
         document.getElementById('cenario-status-view').value = 'Pendente';
         atualizarStatusBadge('Pendente');
         
-        // Carrega evidências
-        const evidencias = normalizarEvidencias(novoCenario.evidencias || novoCenario.evidencia);
-        evidenciasTemporarias = [...evidencias];
-        document.getElementById('cenario-evidencia-data-view').value = JSON.stringify(evidenciasTemporarias);
+        // Limpa evidências - não copia evidências ao duplicar
+        evidenciasTemporarias = [];
+        document.getElementById('cenario-evidencia-data-view').value = JSON.stringify([]);
         renderizarListaEvidencias();
         
         // Atualiza contadores
@@ -14243,10 +14596,18 @@ const importarCenariosCSV = async (file) => {
             return;
         }
         
-        // Obtém IDs existentes para evitar duplicatas
-        const sprint = getSprint(sprintSelecionadaId);
-        const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
-        const idsExistentes = (tarefa?.cenarios || []).map(c => c.id).filter(Boolean);
+        // Obtém IDs existentes apenas da tarefa atual para manter sequência local de cenários
+        const idsExistentes = [];
+        const tarefaAtual = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+        if (tarefaAtual && Array.isArray(tarefaAtual.cenarios)) {
+            tarefaAtual.cenarios.forEach(c => {
+                if (c && typeof c.id === 'string' && c.id.startsWith('CT-')) {
+                    idsExistentes.push(c.id);
+                }
+            });
+        }
+        
+        console.log(`[Importação CSV] IDs existentes coletados: ${idsExistentes.length} cenário(s) encontrado(s) em todas as sprints`);
         
         // Importa os cenários
         let sucesso = 0;
@@ -14417,6 +14778,51 @@ const getStatusColor = (status) => {
     return { bg: 'rgba(234, 179, 8, 0.2)', text: 'rgb(55, 53, 47)' };
 };
 
+// Função auxiliar para rastrear mudanças em cenários
+const rastrearMudancasCenario = (cenarioAntigo, cenarioNovo, userId) => {
+    const mudancas = [];
+    const campos = ['titulo', 'funcionalidade', 'passos', 'resultadoEsperado', 'gherkin', 'observacao', 'status'];
+    
+    campos.forEach(campo => {
+        const valorAntigo = cenarioAntigo[campo] || '';
+        const valorNovo = cenarioNovo[campo] || '';
+        
+        if (valorAntigo !== valorNovo) {
+            mudancas.push({
+                campo: campo,
+                valorAntigo: valorAntigo,
+                valorNovo: valorNovo,
+                tipo: campo === 'status' ? 'status' : 'edicao'
+            });
+        }
+    });
+    
+    // Verifica mudanças em evidências
+    const evidenciasAntigas = JSON.stringify(normalizarEvidencias(cenarioAntigo.evidencias || cenarioAntigo.evidencia || []));
+    const evidenciasNovas = JSON.stringify(normalizarEvidencias(cenarioNovo.evidencias || cenarioNovo.evidencia || []));
+    
+    if (evidenciasAntigas !== evidenciasNovas) {
+        const countAntigo = (cenarioAntigo.evidencias || cenarioAntigo.evidencia || []).length;
+        const countNovo = (cenarioNovo.evidencias || cenarioNovo.evidencia || []).length;
+        mudancas.push({
+            campo: 'evidencias',
+            valorAntigo: `${countAntigo} evidência(s)`,
+            valorNovo: `${countNovo} evidência(s)`,
+            tipo: 'evidencias'
+        });
+    }
+    
+    if (mudancas.length > 0) {
+        return {
+            data: new Date().toISOString(),
+            usuarioId: userId || null,
+            mudancas: mudancas
+        };
+    }
+    
+    return null;
+};
+
 // Função para ver histórico do cenário
 const verHistoricoCenario = () => {
     const cenarioId = document.getElementById('cenario-id-view')?.value;
@@ -14518,16 +14924,84 @@ const verHistoricoCenario = () => {
                         </div>
                     </div>
                     
-                    <!-- Nota sobre histórico detalhado -->
+                    <!-- Histórico Detalhado -->
                     <div class="pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-                        <div class="flex items-start gap-2 p-3 rounded" style="background: rgba(59, 130, 246, 0.1);">
-                            <svg class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: rgb(59, 130, 246);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">
-                                Histórico detalhado de alterações será implementado em breve.
-                            </p>
-                        </div>
+                        <h4 class="text-sm font-semibold mb-3" style="color: rgb(55, 53, 47);">Histórico de Alterações</h4>
+                        ${cenario.historico && Array.isArray(cenario.historico) && cenario.historico.length > 0 ? `
+                            <div class="space-y-3 max-h-96 overflow-y-auto">
+                                ${cenario.historico.slice().reverse().map((entrada, idx) => {
+                                    const dataFormatada = formatarData(new Date(entrada.data));
+                                    const nomeCampo = {
+                                        'titulo': 'Título',
+                                        'funcionalidade': 'Funcionalidade',
+                                        'passos': 'Passos',
+                                        'resultadoEsperado': 'Resultado Esperado',
+                                        'gherkin': 'Gherkin',
+                                        'observacao': 'Observação',
+                                        'status': 'Status',
+                                        'evidencias': 'Evidências'
+                                    };
+                                    
+                                    return `
+                                        <div class="p-3 rounded-lg border" style="border-color: rgba(55, 53, 47, 0.09); background: rgba(55, 53, 47, 0.02);">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(dataFormatada)}</span>
+                                                ${entrada.usuarioId && currentUser?.uid === entrada.usuarioId ? `
+                                                    <span class="text-xs px-2 py-0.5 rounded" style="background: rgba(59, 130, 246, 0.1); color: rgb(59, 130, 246);">Você</span>
+                                                ` : entrada.usuarioId ? `
+                                                    <span class="text-xs px-2 py-0.5 rounded" style="background: rgba(55, 53, 47, 0.1); color: rgba(55, 53, 47, 0.65);">Outro usuário</span>
+                                                ` : ''}
+                                            </div>
+                                            <div class="space-y-2">
+                                                ${entrada.mudancas.map(mudanca => {
+                                                    const campoNome = nomeCampo[mudanca.campo] || mudanca.campo;
+                                                    const valorAntigo = mudanca.valorAntigo || '(vazio)';
+                                                    const valorNovo = mudanca.valorNovo || '(vazio)';
+                                                    
+                                                    if (mudanca.tipo === 'status') {
+                                                        const statusColorAntigo = getStatusColor(valorAntigo);
+                                                        const statusColorNovo = getStatusColor(valorNovo);
+                                                        return `
+                                                            <div class="flex items-center gap-2 text-xs">
+                                                                <span class="font-medium" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(campoNome)}:</span>
+                                                                <span class="px-1.5 py-0.5 rounded text-xs" style="background: ${statusColorAntigo.bg}; color: ${statusColorAntigo.text};">${escapeHtml(valorAntigo)}</span>
+                                                                <svg class="w-3 h-3" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                                                </svg>
+                                                                <span class="px-1.5 py-0.5 rounded text-xs" style="background: ${statusColorNovo.bg}; color: ${statusColorNovo.text};">${escapeHtml(valorNovo)}</span>
+                                                            </div>
+                                                        `;
+                                                    } else {
+                                                        return `
+                                                            <div class="text-xs">
+                                                                <span class="font-medium" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(campoNome)}:</span>
+                                                                <div class="mt-1 pl-3 border-l-2" style="border-color: rgba(55, 53, 47, 0.1);">
+                                                                    <div class="text-xs mb-1" style="color: rgba(239, 68, 68, 0.8);">
+                                                                        <span class="font-medium">Removido:</span> ${valorAntigo.length > 100 ? escapeHtml(valorAntigo.substring(0, 100)) + '...' : escapeHtml(valorAntigo)}
+                                                                    </div>
+                                                                    <div class="text-xs" style="color: rgba(34, 197, 94, 0.8);">
+                                                                        <span class="font-medium">Adicionado:</span> ${valorNovo.length > 100 ? escapeHtml(valorNovo.substring(0, 100)) + '...' : escapeHtml(valorNovo)}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        `;
+                                                    }
+                                                }).join('')}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        ` : `
+                            <div class="flex items-start gap-2 p-3 rounded" style="background: rgba(55, 53, 47, 0.02);">
+                                <svg class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                                    Nenhuma alteração registrada ainda. O histórico será atualizado quando o cenário for editado.
+                                </p>
+                            </div>
+                        `}
                     </div>
                 </div>
             </div>
@@ -14545,6 +15019,13 @@ window.exportarTarefaPDF = exportarTarefaPDF;
 window.importarCenariosCSV = importarCenariosCSV;
 window.verHistoricoCenario = verHistoricoCenario;
 window.toggleSectionCenario = toggleSectionCenario;
+window.exportarCenariosParaImportacaoControlQA = () => {
+    if (!sprintSelecionadaId || !tarefaSelecionadaId) {
+        mostrarModalAviso('Selecione uma Sprint e uma Tarefa antes de exportar cenários.', 'Atenção');
+        return;
+    }
+    exportarCenariosParaImportacaoControlQAWrapper(sprintSelecionadaId, tarefaSelecionadaId);
+};
 window.insertGherkinTemplate = insertGherkinTemplate;
 window.updateCharCountCenario = updateCharCountCenario;
 window.atualizarStatusBadge = atualizarStatusBadge;

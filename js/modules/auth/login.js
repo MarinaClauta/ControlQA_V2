@@ -25,7 +25,6 @@ export const setupLoginListeners = (dependencies) => {
         e.preventDefault();
         const email = document.getElementById('login-email')?.value.trim();
         const password = document.getElementById('login-password')?.value;
-        const rememberMe = document.getElementById('login-remember')?.checked || false;
         const errorDiv = document.getElementById('login-error');
         const successDiv = document.getElementById('login-success');
 
@@ -52,14 +51,14 @@ export const setupLoginListeners = (dependencies) => {
 
         try {
             // Usa authService se disponível
+            // Sempre usa sessão (não persiste após fechar navegador)
             if (authService && authService.login) {
-                await authService.login(email, password, rememberMe);
+                await authService.login(email, password, false);
             } else {
                 // Fallback legado (não deveria acontecer, mas mantido para compatibilidade)
-                const { signInWithEmailAndPassword, setPersistence, browserLocalPersistence, browserSessionPersistence } = await import('../../config/firebase.js');
+                const { signInWithEmailAndPassword, setPersistence, browserSessionPersistence } = await import('../../config/firebase.js');
                 const { auth } = await import('../../config/firebase.js');
-                const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
-                await setPersistence(auth, persistence);
+                await setPersistence(auth, browserSessionPersistence);
                 await signInWithEmailAndPassword(auth, email, password);
             }
 

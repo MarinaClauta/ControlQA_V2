@@ -6,16 +6,27 @@
   "scripts": {
     "build:css": "postcss src/input.css -o dist/output.css",
     "build:css:watch": "postcss src/input.css -o dist/output.css --watch",
+    "build:css:prod": "NODE_ENV=production postcss src/input.css -o dist/output.css --minify",
+    "build": "npm run build:css:prod",
     "start": "npm run build:css && npx http-server -p 5500 -o",
     "dev": "npm run build:css && npx http-server -p 5500 -o -c-1",
+    "debug": "npm run build:css && npx http-server -p 5500 -o -c-1",
+    "debug:enable": "node -e \"console.log('🐛 Para habilitar debug, abra o console do navegador e execute: localStorage.setItem(\\'controlqa_debug\\', \\'true\\'); location.reload();')\"",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
+    "test:coverage:html": "vitest --coverage --reporter=html",
     "test:run": "vitest run",
+    "test:watch": "vitest --watch",
+    "test:utils": "vitest tests/utils",
+    "test:crud": "vitest tests/crud",
+    "test:integration": "vitest tests/integration",
+    "test:performance": "vitest tests/performance",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
-    "test:e2e:debug": "playwright test --debug"
+    "test:e2e:debug": "playwright test --debug",
+    "test:all": "npm run test:run && npm run test:e2e"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",

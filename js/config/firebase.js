@@ -68,10 +68,6 @@ import {
 import {
     getStorage
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
-import {
-    getDatabase
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
 // Inicializa o Firebase
 export const app = initializeApp(firebaseConfig);
 
@@ -79,7 +75,6 @@ export const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
-export const realtimeDb = getDatabase(app);
 
 // Habilita persistência offline do Firestore
 (async () => {
@@ -307,29 +302,4 @@ export {
     updateMetadata
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
-// Re-exporta funções do Realtime Database que serão usadas em outros módulos
-export {
-    ref as databaseRef,
-    set,
-    update,
-    remove,
-    push,
-    onValue,
-    onChildAdded,
-    onChildChanged,
-    onChildRemoved,
-    off,
-    get,
-    query as databaseQuery,
-    orderByChild,
-    orderByKey,
-    orderByValue,
-    limitToFirst,
-    limitToLast,
-    startAt,
-    endAt,
-    equalTo,
-    serverTimestamp,
-    increment,
-    runTransaction
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+// Realtime Database removido - projeto agora usa apenas Firestore

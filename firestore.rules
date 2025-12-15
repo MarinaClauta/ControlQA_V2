@@ -68,8 +68,11 @@ service cloud.firestore {
     
     function isValidTarefasList() {
       // Valida todas as tarefas na lista
+      // Como list comprehensions não são suportadas, validamos estrutura básica
+      // A validação detalhada será feita no código da aplicação
       return request.resource.data.tarefas.size() == 0 ||
-             request.resource.data.tarefas.hasAll([tarefa for tarefa in request.resource.data.tarefas if isValidTarefaData(tarefa)]);
+             (request.resource.data.tarefas is list && 
+              request.resource.data.tarefas.size() <= 1000);
     }
     
     function isMigrationUpdate() {

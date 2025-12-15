@@ -29,7 +29,11 @@ export const validarEmail = (email) => {
  */
 export const validarSenha = (senha) => {
     if (!senha) return false;
-    return senha.length >= 6;
+    const hasMin = senha.length >= 8;
+    const hasLetter = /[A-Za-z]/.test(senha);
+    const hasNumber = /\d/.test(senha);
+    const hasSpecial = /[^A-Za-z0-9]/.test(senha);
+    return hasMin && hasLetter && hasNumber && hasSpecial;
 };
 
 /**

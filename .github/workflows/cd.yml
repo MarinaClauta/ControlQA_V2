@@ -1,0 +1,83 @@
+name: CD - Deploy
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Ambiente para deploy'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+
+jobs:
+  deploy:
+    env:
+      DEPLOY_ENV: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.environment || (github.ref == 'refs/heads/staging' && 'staging') || 'production' }}
+    name: Deploy para ${{ env.DEPLOY_ENV }}
+    runs-on: ubuntu-latest
+    environment: ${{ env.DEPLOY_ENV }}
+    
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+      
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+      
+      - name: Instalar dependências
+        run: npm ci
+      
+      - name: Build CSS para produção
+        run: npm run build:css:prod
+      
+      - name: Executar testes antes de deploy
+        run: npm run test:run
+      
+      - name: Deploy para Firebase Hosting
+        if: success()
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: '${{ secrets.GITHUB_TOKEN }}'
+          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
+          projectId: '${{ secrets.FIREBASE_PROJECT_ID }}'
+          channelId: live
+          target: hosting
+      
+      - name: Deploy manual (fallback)
+        if: failure()
+        run: |
+          echo "⚠️ Deploy automático falhou. Use deploy manual:"
+          echo "firebase deploy --only hosting"
+          echo ""
+          echo "Certifique-se de que os secrets estão configurados:"
+          echo "- FIREBASE_SERVICE_ACCOUNT"
+          echo "- FIREBASE_PROJECT_ID"
+
+  notify:
+    name: Notificação de Deploy
+    runs-on: ubuntu-latest
+    needs: deploy
+    if: always()
+    
+    steps:
+      - name: Notificar sucesso
+        if: needs.deploy.result == 'success'
+        run: |
+          echo "✅ Deploy concluído com sucesso!"
+          echo "URL: https://${{ secrets.FIREBASE_PROJECT_ID }}.web.app"
+      
+      - name: Notificar falha
+        if: needs.deploy.result == 'failure'
+        run: |
+          echo "❌ Deploy falhou. Verifique os logs acima."
+

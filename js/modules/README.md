@@ -15,6 +15,8 @@ js/modules/
 ├── dashboard/      # Dashboard (render, metrics, charts)
 ├── documents/      # Biblioteca de documentos (library, editor, export)
 ├── ui/             # Componentes de UI (modals, notifications, views, sidebar)
+├── export/         # Exportação (cenários, documentos)
+├── sync/           # Sincronização com Firestore (sprints, etc.)
 └── utils/          # Utilitários de renderização e formatação
 ```
 
@@ -24,14 +26,18 @@ js/modules/
 - **views.js**: Gerenciamento de views da aplicação
 - **index.js**: Exportações do módulo
 
+### ✅ Módulos Completos
+- ✅ UI Module (`ui/`)
+- ✅ Auth Module (`auth/`)
+- ✅ Sprints Module (`sprints/`)
+- ✅ Tasks Module (`tasks/`)
+- ✅ Scenarios Module (`scenarios/`)
+- ✅ Dashboard Module (`dashboard/`)
+- ✅ Export Module (`export/`)
+- ✅ Sync Module (`sync/`)
+
 ### 🚧 Em Desenvolvimento
-- Auth Module
-- Sprints Module
-- Tasks Module
-- Scenarios Module
-- Dashboard Module
-- Documents Module
-- Utils Module
+- Documents Module (`documents/`)
 
 ## 🔄 Estratégia de Refatoração
 
