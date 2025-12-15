@@ -1,0 +1,18 @@
+{
+  "name": "Control QA",
+  "short_name": "ControlQA",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "description": "Sistema de Controle de Cenários de Teste",
+  "icons": [
+    {
+      "src": "2.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
+
+
