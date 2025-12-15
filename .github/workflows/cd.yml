@@ -43,16 +43,6 @@ jobs:
       - name: Executar testes antes de deploy
         run: npm run test:run
       
-      - name: Configurar Firebase CLI
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: '${{ secrets.GITHUB_TOKEN }}'
-          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
-          projectId: '${{ secrets.FIREBASE_PROJECT_ID }}'
-          channelId: live
-          target: hosting
-        continue-on-error: true
-      
       - name: Deploy para Firebase Hosting
         if: success()
         uses: FirebaseExtended/action-hosting-deploy@v0
@@ -62,7 +52,6 @@ jobs:
           projectId: '${{ secrets.FIREBASE_PROJECT_ID }}'
           channelId: live
           target: hosting
-        continue-on-error: true
       
       - name: Deploy manual (fallback)
         if: failure()
