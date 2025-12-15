@@ -10198,128 +10198,16 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
 };
 
 // ===============================
-// Exportação de Cenários para Azure DevOps (CSV)
+// Exportação de Cenários para Azure DevOps (CSV) via módulo
 // ===============================
+import { exportarCenariosParaAzureDevOps as exportarCenariosParaAzureDevopsModule, exportarCenariosParaImportacaoControlQA } from './js/modules/export/index.js';
+
 async function exportarCenariosParaAzureDevOps(sprintId, tarefaId) {
-    const sprint = getSprint(sprintId);
-    if (!sprint) {
-        mostrarModalErro('Sprint não encontrada.');
-        return;
-    }
-    
-    const tarefa = getTarefa(sprintId, tarefaId);
-    if (!tarefa || !tarefa.cenarios || tarefa.cenarios.length === 0) {
-        mostrarModalAviso('Esta tarefa não possui cenários para exportar.', 'Nenhum cenário');
-        return;
-    }
-    
-    // Confirmação
-    const totalCenarios = tarefa.cenarios.length;
-    if (!confirm(`Deseja exportar ${totalCenarios} cenário(s) para Azure DevOps?\n\nSerá gerado um arquivo CSV para importação.`)) {
-        return;
-    }
-    
-    try {
-        // Headers do CSV (formato Azure DevOps Test Case Work Items)
-        const headers = ['Work Item Type', 'Title', 'Test Step', 'Step Action', 'Step Expected'];
-        const rows = [];
-        
-        tarefa.cenarios.forEach(cenario => {
-            // Título do cenário
-            const title = escapeCsvField(cenario.titulo || 'Sem Título');
-            
-            // Linha do Test Case
-            rows.push([
-                'Test Case',
-                title,
-                '', // Test Step
-                '', // Step Action
-                ''  // Step Expected
-            ]);
-            
-            // Processa os passos do cenário
-            if (cenario.passos) {
-                const passosTexto = cenario.passos.trim();
-                const linhas = passosTexto.split('\n').filter(l => l.trim());
-                
-                linhas.forEach((linha, index) => {
-                    // Remove numeração existente se houver
-                    const linhaLimpa = linha.replace(/^\d+[\.\)]\s*/, '').trim();
-                    const stepNumber = index + 1;
-                    
-                    // Se a linha contém "|" ou "->", separa ação e resultado esperado
-                    let stepAction = linhaLimpa;
-                    let stepExpected = '';
-                    
-                    if (linhaLimpa.includes('|')) {
-                        const partes = linhaLimpa.split('|');
-                        stepAction = partes[0].trim();
-                        stepExpected = partes.slice(1).join('|').trim();
-                    } else if (linhaLimpa.includes('->')) {
-                        const partes = linhaLimpa.split('->');
-                        stepAction = partes[0].trim();
-                        stepExpected = partes.slice(1).join('->').trim();
-                    }
-                    
-                    // Se não há resultado esperado na linha, usa o resultado geral do cenário
-                    if (!stepExpected && index === linhas.length - 1) {
-                        stepExpected = cenario.resultadoEsperado || cenario.resultado || '';
-                    }
-                    
-                    rows.push([
-                        '', // Work Item Type (vazio nas linhas de passos)
-                        '', // Title (vazio nas linhas de passos)
-                        stepNumber.toString(), // Test Step
-                        escapeCsvField(stepAction),
-                        escapeCsvField(stepExpected)
-                    ]);
-                });
-            } else {
-                // Se não há passos, adiciona pelo menos um passo vazio
-                rows.push([
-                    '',
-                    '',
-                    '1',
-                    '',
-                    escapeCsvField(cenario.resultadoEsperado || cenario.resultado || '')
-                ]);
-            }
-        });
-        
-        // Cria CSV
-        const csvContent = [
-            headers.join(','),
-            ...rows.map(row => row.join(','))
-        ].join('\n');
-        
-        // Adiciona BOM UTF-8 para compatibilidade com Excel/Azure DevOps
-        const BOM = '\uFEFF';
-        const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        
-        // Nome do arquivo no formato: Bug Busters_Stories_Sprint XX_NumberCard_TitleCard - Test Cases.csv
-        // Remove espaços e caracteres especiais do nome da sprint, mantendo apenas alfanuméricos e underscores
-        const sprintNome = sprint.nome.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '_');
-        // Remove espaços e caracteres especiais do título da tarefa
-        const tarefaNome = tarefa.titulo.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '_');
-        // Extrai número do card (última parte do ID, ex: "001" de "T-20241201-001")
-        const tarefaIdParte = tarefa.id ? tarefa.id.split('-').pop() || '' : '';
-        const filename = `Bug Busters_Stories_${sprintNome}_${tarefaIdParte}_${tarefaNome} - Test Cases.csv`;
-        
-        // Download
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-        
-        mostrarModalSucesso(`CSV exportado com sucesso!\n\n${totalCenarios} cenário(s) exportado(s).\n\nImporte o arquivo no Azure DevOps usando a opção "Import Work Items" (CSV).`, 'Exportação concluída');
-    } catch (error) {
-        console.error('Erro ao exportar para Azure DevOps:', error);
-        mostrarModalErro('Erro ao exportar para Azure DevOps. Verifique o console para mais detalhes.');
-    }
+    await exportarCenariosParaAzureDevopsModule(sprintId, tarefaId, getSprint, getTarefa);
+}
+
+async function exportarCenariosParaImportacaoControlQAWrapper(sprintId, tarefaId) {
+    await exportarCenariosParaImportacaoControlQA(sprintId, tarefaId, getSprint, getTarefa);
 }
 
 async function exportarTodosCenariosSprint(sprintId) {
@@ -15131,6 +15019,13 @@ window.exportarTarefaPDF = exportarTarefaPDF;
 window.importarCenariosCSV = importarCenariosCSV;
 window.verHistoricoCenario = verHistoricoCenario;
 window.toggleSectionCenario = toggleSectionCenario;
+window.exportarCenariosParaImportacaoControlQA = () => {
+    if (!sprintSelecionadaId || !tarefaSelecionadaId) {
+        mostrarModalAviso('Selecione uma Sprint e uma Tarefa antes de exportar cenários.', 'Atenção');
+        return;
+    }
+    exportarCenariosParaImportacaoControlQAWrapper(sprintSelecionadaId, tarefaSelecionadaId);
+};
 window.insertGherkinTemplate = insertGherkinTemplate;
 window.updateCharCountCenario = updateCharCountCenario;
 window.atualizarStatusBadge = atualizarStatusBadge;
