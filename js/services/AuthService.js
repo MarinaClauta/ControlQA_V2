@@ -155,8 +155,18 @@ export class AuthService {
             const userCredential = await signInWithPopup(auth, provider);
             
             // Garante que o perfil do usuário existe no Firestore
+            // Se falhar, não impede o login (usuário já está autenticado)
             if (userCredential.user) {
-                await this.ensureUserProfile(userCredential.user);
+                try {
+                    await this.ensureUserProfile(userCredential.user);
+                } catch (profileError) {
+                    // Log do erro mas não falha o login
+                    console.warn('⚠️ Erro ao criar/atualizar perfil do usuário, mas login foi bem-sucedido:', profileError);
+                    console.warn('Código do erro do perfil:', profileError.code);
+                    console.warn('O usuário pode precisar de permissões adicionais no Firestore.');
+                    // Continua mesmo se o perfil não foi criado/atualizado
+                    // O perfil será criado na próxima vez que o usuário fizer login
+                }
             }
             
             return userCredential.user;
@@ -164,14 +174,31 @@ export class AuthService {
             console.error('Erro ao fazer login com Google:', error);
             console.error('Código do erro:', error.code);
             console.error('Mensagem completa:', error.message);
+            console.error('Stack trace:', error.stack);
             
             // Log adicional para erros internos
-            if (error.code === 'auth/internal-error') {
+            if (error.code === 'auth/internal-error' || !error.code) {
                 console.error('⚠️ Erro interno do Firebase. Verifique:');
                 console.error('1. Se o domínio está autorizado no Firebase Console');
                 console.error('2. Se o Google Sign-In está habilitado no Firebase Authentication');
                 console.error('3. Se o OAuth consent screen está configurado no Google Cloud Console');
+                console.error('4. Se as regras do Firestore permitem escrita para usuários autenticados');
                 console.error('URL do projeto:', window.location.origin);
+                console.error('Auth Domain configurado:', auth.app.options.authDomain);
+            }
+            
+            // Trata erros específicos do Google Sign-In
+            if (error.code === 'auth/popup-closed-by-user') {
+                // Usuário fechou o popup - não é um erro crítico
+                const userError = new Error('Login cancelado pelo usuário.');
+                userError.code = 'auth/popup-closed-by-user';
+                throw userError;
+            }
+            
+            if (error.code === 'auth/unauthorized-domain') {
+                const domainError = new Error('Domínio não autorizado para login com Google. Use email/senha para login.');
+                domainError.code = 'auth/unauthorized-domain';
+                throw domainError;
             }
             
             throw this.handleAuthError(error);
@@ -640,7 +667,8 @@ export class AuthService {
      * @returns {Error} Erro com mensagem amigável
      */
     handleAuthError(error) {
-        const errorCode = error.code;
+        // Extrai o código do erro (pode estar em error.code ou error.code)
+        const errorCode = error.code || (error.message && error.message.match(/auth\/[a-z-]+/)?.[0]);
         const errorMessages = {
             'auth/user-not-found': 'Usuário não encontrado. Verifique o email.',
             'auth/wrong-password': 'Senha incorreta.',
@@ -657,15 +685,24 @@ export class AuthService {
             'auth/unauthorized-domain': 'Domínio não autorizado para login com Google. Use email/senha para login.',
             'auth/internal-error': 'Erro interno. Tente novamente.',
             'auth/invalid-api-key': 'Chave de API inválida. Contate o suporte.',
-            'auth/app-not-authorized': 'Aplicativo não autorizado. Contate o suporte.'
+            'auth/app-not-authorized': 'Aplicativo não autorizado. Contate o suporte.',
+            'auth/account-exists-with-different-credential': 'Uma conta já existe com o mesmo email mas com credenciais diferentes.',
+            'auth/credential-already-in-use': 'Esta credencial já está associada a outra conta.'
         };
         
         const message = errorMessages[errorCode] || error.message || 'Erro ao autenticar. Tente novamente.';
         const newError = new Error(message);
+        
         // Preserva o código original do erro para permitir verificação no código que captura o erro
         if (errorCode) {
             newError.code = errorCode;
         }
+        
+        // Preserva outras propriedades importantes do erro original
+        if (error.stack) {
+            newError.stack = error.stack;
+        }
+        
         return newError;
     }
     

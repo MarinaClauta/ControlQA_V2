@@ -14168,11 +14168,16 @@ const exportarCenarioCSV = () => {
     
     try {
         // Headers do CSV (formato Azure DevOps Test Case Work Items)
-        const headers = ['Work Item Type', 'Title', 'Test Step', 'Step Action', 'Step Expected'];
+        const headers = ['Work Item Type', 'Title', 'Test Step', 'Step Action', 'Step Expected', 'Area Path', 'Assigned To', 'State'];
         const rows = [];
         
         // Título do cenário
         const title = escapeCsvField(cenario.titulo || 'Sem Título');
+        
+        // Valores padrão para as novas colunas
+        const areaPath = escapeCsvField(cenario.areaPath || 'BMG Money\\Bug Busters');
+        const assignedTo = escapeCsvField(cenario.assignedTo || '');
+        const state = escapeCsvField(cenario.state || 'Design');
         
         // Linha do Test Case
         rows.push([
@@ -14180,7 +14185,10 @@ const exportarCenarioCSV = () => {
             title,
             '', // Test Step
             '', // Step Action
-            ''  // Step Expected
+            '', // Step Expected
+            areaPath,
+            assignedTo,
+            state
         ]);
         
         // Processa os passos do cenário
@@ -14217,7 +14225,10 @@ const exportarCenarioCSV = () => {
                     '', // Title (vazio nas linhas de passos)
                     stepNumber.toString(), // Test Step
                     escapeCsvField(stepAction),
-                    escapeCsvField(stepExpected)
+                    escapeCsvField(stepExpected),
+                    '', // Area Path (vazio nas linhas de passos)
+                    '', // Assigned To (vazio nas linhas de passos)
+                    ''  // State (vazio nas linhas de passos)
                 ]);
             });
         } else {
@@ -14227,7 +14238,10 @@ const exportarCenarioCSV = () => {
                 '',
                 '1',
                 '',
-                escapeCsvField(cenario.resultadoEsperado || cenario.resultado || '')
+                escapeCsvField(cenario.resultadoEsperado || cenario.resultado || ''),
+                '', // Area Path (vazio nas linhas de passos)
+                '', // Assigned To (vazio nas linhas de passos)
+                ''  // State (vazio nas linhas de passos)
             ]);
         }
         

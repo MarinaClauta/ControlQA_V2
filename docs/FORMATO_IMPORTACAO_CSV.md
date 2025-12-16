@@ -86,15 +86,17 @@ O sistema detecta automaticamente arquivos CSV exportados do Azure DevOps. O for
 - **Test Step**: Número do passo (1, 2, 3, etc.)
 - **Step Action**: Ação a ser executada no passo
 - **Step Expected**: Resultado esperado do passo
-- **State**: Status do Test Case (opcional)
+- **Area Path**: Caminho da área no Azure DevOps (ex: "BMG Money\Bug Busters")
+- **Assigned To**: Usuário atribuído ao Test Case (opcional)
+- **State**: Status do Test Case (ex: "Design", "Ready", etc.)
 
 ### Exemplo de CSV Azure DevOps
 
 ```csv
-ID,Work Item Type,Title,Test Step,Step Action,Step Expected,State
-"52788","Test Case","[Decline] Cannot decline due to expired",,,,"Ready"
-,,,"1","Log in to the Webportal",,
-,,,"2","Navigate to Application Queue",,
+ID,Work Item Type,Title,Test Step,Step Action,Step Expected,Area Path,Assigned To,State
+"52788","Test Case","[Decline] Cannot decline due to expired",,,,"BMG Money\Bug Busters","Marina Oliveira <marina.oliveira@moneyprestador.com.br>","Design"
+,,,"1","Log in to the Webportal",,,
+,,,"2","Navigate to Application Queue",,,
 ,,,"3","Open an application",,"Application opens",,
 ```
 
