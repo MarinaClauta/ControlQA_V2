@@ -33,12 +33,17 @@ export async function exportarCenariosParaAzureDevOps(sprintId, tarefaId, getSpr
     
     try {
         // Headers do CSV (formato Azure DevOps Test Case Work Items)
-        const headers = ['Work Item Type', 'Title', 'Test Step', 'Step Action', 'Step Expected'];
+        const headers = ['Work Item Type', 'Title', 'Test Step', 'Step Action', 'Step Expected', 'Area Path', 'Assigned To', 'State'];
         const rows = [];
         
         tarefa.cenarios.forEach(cenario => {
             // Título do cenário
             const title = escapeCsvField(cenario.titulo || 'Sem Título');
+            
+            // Valores padrão para as novas colunas
+            const areaPath = escapeCsvField(cenario.areaPath || 'BMG Money\\Bug Busters');
+            const assignedTo = escapeCsvField(cenario.assignedTo || '');
+            const state = escapeCsvField(cenario.state || 'Design');
             
             // Linha do Test Case
             rows.push([
@@ -46,7 +51,10 @@ export async function exportarCenariosParaAzureDevOps(sprintId, tarefaId, getSpr
                 title,
                 '', // Test Step
                 '', // Step Action
-                ''  // Step Expected
+                '', // Step Expected
+                areaPath,
+                assignedTo,
+                state
             ]);
             
             // Processa os passos do cenário
@@ -83,7 +91,10 @@ export async function exportarCenariosParaAzureDevOps(sprintId, tarefaId, getSpr
                         '', // Title (vazio nas linhas de passos)
                         stepNumber.toString(), // Test Step
                         escapeCsvField(stepAction),
-                        escapeCsvField(stepExpected)
+                        escapeCsvField(stepExpected),
+                        '', // Area Path (vazio nas linhas de passos)
+                        '', // Assigned To (vazio nas linhas de passos)
+                        ''  // State (vazio nas linhas de passos)
                     ]);
                 });
             } else {
@@ -93,7 +104,10 @@ export async function exportarCenariosParaAzureDevOps(sprintId, tarefaId, getSpr
                     '',
                     '1',
                     '',
-                    escapeCsvField(cenario.resultadoEsperado || cenario.resultado || '')
+                    escapeCsvField(cenario.resultadoEsperado || cenario.resultado || ''),
+                    '', // Area Path (vazio nas linhas de passos)
+                    '', // Assigned To (vazio nas linhas de passos)
+                    ''  // State (vazio nas linhas de passos)
                 ]);
             }
         });
@@ -254,7 +268,7 @@ export async function exportarTodosCenariosSprint(sprintId, getSprint) {
     
     try {
         // Headers do CSV
-        const headers = ['Work Item Type', 'Title', 'Description', 'Steps', 'Expected Result', 'Tags', 'Area Path'];
+        const headers = ['Work Item Type', 'Title', 'Description', 'Steps', 'Expected Result', 'Tags', 'Area Path', 'Assigned To', 'State'];
         const rows = [];
         
         todosCenarios.forEach(cenario => {
@@ -281,7 +295,9 @@ export async function exportarTodosCenariosSprint(sprintId, getSprint) {
             
             const expectedResult = escapeCsvField(cenario.resultadoEsperado || cenario.resultado || '');
             const tags = `Test; ${cenario.status || 'Pendente'}; Sprint: ${escapeCsvField(sprint.nome)}`;
-            const areaPath = '';
+            const areaPath = escapeCsvField(cenario.areaPath || 'BMG Money\\Bug Busters');
+            const assignedTo = escapeCsvField(cenario.assignedTo || '');
+            const state = escapeCsvField(cenario.state || 'Design');
             
             rows.push([
                 'Test Case',
@@ -290,7 +306,9 @@ export async function exportarTodosCenariosSprint(sprintId, getSprint) {
                 steps,
                 expectedResult,
                 tags,
-                areaPath
+                areaPath,
+                assignedTo,
+                state
             ]);
         });
         
