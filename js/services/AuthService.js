@@ -6,6 +6,8 @@ import {
     createUserWithEmailAndPassword,
     GoogleAuthProvider,
     signInWithPopup,
+    signInWithRedirect,
+    getRedirectResult,
     fetchSignInMethodsForEmail,
     linkWithCredential,
     signOut,
@@ -143,14 +145,37 @@ export class AuthService {
     
     /**
      * Faz login com Google
+     * Tenta primeiro com popup, se falhar tenta com redirect
      * @returns {Promise<User>} Usuário autenticado
      */
     async loginWithGoogle() {
+        // Primeiro, verifica se há resultado de redirect pendente
+        try {
+            const redirectResult = await getRedirectResult(auth);
+            if (redirectResult && redirectResult.user) {
+                // Login via redirect foi bem-sucedido
+                try {
+                    await this.ensureUserProfile(redirectResult.user);
+                } catch (profileError) {
+                    console.warn('⚠️ Erro ao criar/atualizar perfil do usuário, mas login foi bem-sucedido:', profileError);
+                }
+                return redirectResult.user;
+            }
+        } catch (redirectError) {
+            console.warn('Nenhum resultado de redirect pendente ou erro ao processar:', redirectError);
+        }
+        
+        // Tenta login com popup primeiro
         try {
             const provider = new GoogleAuthProvider();
             // Adiciona escopos adicionais se necessário
             provider.addScope('email');
             provider.addScope('profile');
+            
+            // Configura custom parameters para melhor compatibilidade
+            provider.setCustomParameters({
+                prompt: 'select_account'
+            });
             
             const userCredential = await signInWithPopup(auth, provider);
             
@@ -170,38 +195,72 @@ export class AuthService {
             }
             
             return userCredential.user;
-        } catch (error) {
-            console.error('Erro ao fazer login com Google:', error);
-            console.error('Código do erro:', error.code);
-            console.error('Mensagem completa:', error.message);
-            console.error('Stack trace:', error.stack);
+        } catch (popupError) {
+            console.error('Erro ao fazer login com Google (popup):', popupError);
+            console.error('Código do erro:', popupError.code);
+            console.error('Mensagem completa:', popupError.message);
+            
+            // Se popup foi bloqueado ou falhou, tenta com redirect
+            if (popupError.code === 'auth/popup-blocked' || 
+                popupError.code === 'auth/popup-closed-by-user' ||
+                popupError.code === 'auth/internal-error' ||
+                popupError.code === 'auth/unauthorized-domain') {
+                
+                console.log('🔄 Tentando login com redirect como fallback...');
+                
+                try {
+                    const provider = new GoogleAuthProvider();
+                    provider.addScope('email');
+                    provider.addScope('profile');
+                    provider.setCustomParameters({
+                        prompt: 'select_account'
+                    });
+                    
+                    // Usa redirect como fallback
+                    await signInWithRedirect(auth, provider);
+                    // O redirect vai redirecionar a página, então não retorna aqui
+                    // O resultado será processado na próxima vez que a página carregar
+                    return null;
+                } catch (redirectError) {
+                    console.error('Erro ao fazer login com Google (redirect):', redirectError);
+                    // Se redirect também falhar, lança o erro original do popup
+                    throw this.handleAuthError(popupError);
+                }
+            }
             
             // Log adicional para erros internos
-            if (error.code === 'auth/internal-error' || !error.code) {
+            if (popupError.code === 'auth/internal-error' || !popupError.code) {
                 console.error('⚠️ Erro interno do Firebase. Verifique:');
                 console.error('1. Se o domínio está autorizado no Firebase Console');
                 console.error('2. Se o Google Sign-In está habilitado no Firebase Authentication');
                 console.error('3. Se o OAuth consent screen está configurado no Google Cloud Console');
                 console.error('4. Se as regras do Firestore permitem escrita para usuários autenticados');
+                console.error('5. Se o Content Security Policy permite apis.google.com e accounts.google.com');
                 console.error('URL do projeto:', window.location.origin);
                 console.error('Auth Domain configurado:', auth.app.options.authDomain);
+                
+                // Cria mensagem de erro mais específica
+                const detailedError = new Error('Erro ao conectar com Google. Verifique se o domínio está autorizado no Firebase Console e se o Google Sign-In está habilitado.');
+                detailedError.code = popupError.code || 'auth/internal-error';
+                detailedError.originalError = popupError;
+                throw detailedError;
             }
             
             // Trata erros específicos do Google Sign-In
-            if (error.code === 'auth/popup-closed-by-user') {
+            if (popupError.code === 'auth/popup-closed-by-user') {
                 // Usuário fechou o popup - não é um erro crítico
                 const userError = new Error('Login cancelado pelo usuário.');
                 userError.code = 'auth/popup-closed-by-user';
                 throw userError;
             }
             
-            if (error.code === 'auth/unauthorized-domain') {
-                const domainError = new Error('Domínio não autorizado para login com Google. Use email/senha para login.');
+            if (popupError.code === 'auth/unauthorized-domain') {
+                const domainError = new Error('Domínio não autorizado para login com Google. Verifique as configurações no Firebase Console ou use email/senha para login.');
                 domainError.code = 'auth/unauthorized-domain';
                 throw domainError;
             }
             
-            throw this.handleAuthError(error);
+            throw this.handleAuthError(popupError);
         }
     }
     
