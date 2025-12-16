@@ -1,0 +1,60 @@
+{
+  "name": "Control QA V2",
+  "short_name": "Control QA",
+  "description": "Sistema de Controle de Cenários de Teste",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "orientation": "any",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "2.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "2.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "2.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": ["productivity", "business"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "description": "Acessar dashboard",
+      "url": "/#dashboard",
+      "icons": [{ "src": "2.svg", "sizes": "96x96" }]
+    },
+    {
+      "name": "Nova Sprint",
+      "short_name": "Nova Sprint",
+      "description": "Criar nova sprint",
+      "url": "/#nova-sprint",
+      "icons": [{ "src": "2.svg", "sizes": "96x96" }]
+    }
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "prefer_related_applications": false
+}
+
