@@ -60,13 +60,54 @@ export const currentEnvironment = ambiente;
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
     getFirestore, 
-    enableIndexedDbPersistence
+    enableIndexedDbPersistence,
+    collection,
+    onSnapshot,
+    query,
+    addDoc,
+    doc,
+    updateDoc,
+    deleteDoc,
+    getDoc,
+    getDocs,
+    setDoc,
+    enableNetwork,
+    where,
+    Timestamp,
+    disableNetwork
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
-    getAuth
+    getAuth,
+    onAuthStateChanged,
+    onIdTokenChanged,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    GoogleAuthProvider,
+    signInWithPopup,
+    fetchSignInMethodsForEmail,
+    linkWithCredential,
+    signOut,
+    setPersistence,
+    browserLocalPersistence,
+    browserSessionPersistence,
+    updateEmail,
+    updatePassword,
+    EmailAuthProvider,
+    reauthenticateWithCredential,
+    sendPasswordResetEmail,
+    confirmPasswordReset,
+    verifyPasswordResetCode
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-    getStorage
+    getStorage,
+    ref,
+    uploadBytes,
+    uploadBytesResumable,
+    getDownloadURL,
+    deleteObject,
+    listAll,
+    getMetadata,
+    updateMetadata
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 // Inicializa o Firebase
 export const app = initializeApp(firebaseConfig);
@@ -265,7 +306,7 @@ export {
     where,
     Timestamp,
     disableNetwork
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+};
 
 // Re-exporta funções do Auth que serão usadas em outros módulos
 export {
@@ -288,7 +329,7 @@ export {
     sendPasswordResetEmail,
     confirmPasswordReset,
     verifyPasswordResetCode
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+};
 
 // Re-exporta funções do Storage que serão usadas em outros módulos
 export {
@@ -300,6 +341,6 @@ export {
     listAll,
     getMetadata,
     updateMetadata
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+};
 
 // Realtime Database removido - projeto agora usa apenas Firestore

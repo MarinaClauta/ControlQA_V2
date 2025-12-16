@@ -11834,14 +11834,41 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnOpenGeradorUsuarios = document.getElementById('btn-open-gerador-usuarios');
     if (btnOpenGeradorUsuarios) {
         btnOpenGeradorUsuarios.addEventListener('click', () => {
-            mostrarView('gerador-usuarios');
+            // Navegação principal via mostrarView
+            try {
+                mostrarView('gerador-usuarios');
+            } catch (error) {
+                console.error('Erro ao abrir view gerador-usuarios via mostrarView:', error);
+            }
+
+            // Fallback defensivo: garante que a section fique visível mesmo se algo falhar na navegação
+            const geradorView = document.getElementById('view-gerador-usuarios');
+            if (geradorView) {
+                geradorView.classList.remove('hidden');
+                geradorView.style.setProperty('display', 'block', 'important');
+            }
+
             fecharMenuMobile();
         });
     }
+
     const btnOpenImplementacoes = document.getElementById('btn-open-implementacoes');
     if (btnOpenImplementacoes) {
         btnOpenImplementacoes.addEventListener('click', () => {
-            mostrarView('implementacoes');
+            // Navegação principal via mostrarView
+            try {
+                mostrarView('implementacoes');
+            } catch (error) {
+                console.error('Erro ao abrir view implementacoes via mostrarView:', error);
+            }
+
+            // Fallback defensivo: garante que a section fique visível mesmo se algo falhar na navegação
+            const implementacoesView = document.getElementById('view-implementacoes');
+            if (implementacoesView) {
+                implementacoesView.classList.remove('hidden');
+                implementacoesView.style.setProperty('display', 'block', 'important');
+            }
+
             fecharMenuMobile();
         });
     }

@@ -1,40 +1,37 @@
-// =================================================================
-// UTILITÁRIOS DE PERFORMANCE - Debounce e Throttle
-// =================================================================
+/**
+ * Utilitários de performance
+ * Funções para otimizar performance de eventos e operações
+ */
 
 /**
- * Debounce: Executa a função apenas após um período de inatividade
+ * Debounce - Executa a função após um delay, cancelando execuções anteriores
  * @param {Function} func - Função a ser executada
  * @param {number} wait - Tempo de espera em milissegundos
  * @param {boolean} immediate - Se true, executa imediatamente na primeira chamada
  * @returns {Function} Função debounced
  */
-export const debounce = (func, wait = 300, immediate = false) => {
+export function debounce(func, wait = 300, immediate = false) {
     let timeout;
-    
     return function executedFunction(...args) {
         const later = () => {
             timeout = null;
-            if (!immediate) func(...args);
+            if (!immediate) func.apply(this, args);
         };
-        
         const callNow = immediate && !timeout;
         clearTimeout(timeout);
         timeout = setTimeout(later, wait);
-        
-        if (callNow) func(...args);
+        if (callNow) func.apply(this, args);
     };
-};
+}
 
 /**
- * Throttle: Executa a função no máximo uma vez por período
+ * Throttle - Limita a execução da função a uma vez por período
  * @param {Function} func - Função a ser executada
- * @param {number} limit - Período em milissegundos
+ * @param {number} limit - Limite de tempo em milissegundos
  * @returns {Function} Função throttled
  */
-export const throttle = (func, limit = 300) => {
+export function throttle(func, limit = 300) {
     let inThrottle;
-    
     return function executedFunction(...args) {
         if (!inThrottle) {
             func.apply(this, args);
@@ -42,71 +39,65 @@ export const throttle = (func, limit = 300) => {
             setTimeout(() => inThrottle = false, limit);
         }
     };
-};
+}
 
 /**
- * Request Animation Frame Throttle: Usa requestAnimationFrame para throttling
- * Ideal para funções de renderização
+ * RAF Throttle - Usa requestAnimationFrame para throttling
+ * Útil para operações relacionadas a animações e renderização
  * @param {Function} func - Função a ser executada
  * @returns {Function} Função throttled com RAF
  */
-export const rafThrottle = (func) => {
+export function rafThrottle(func) {
     let rafId = null;
-    let lastArgs = null;
-    
-    const throttled = function(...args) {
-        lastArgs = args;
-        
+    return function executedFunction(...args) {
         if (rafId === null) {
             rafId = requestAnimationFrame(() => {
-                func.apply(this, lastArgs);
+                func.apply(this, args);
                 rafId = null;
-                lastArgs = null;
             });
         }
     };
-    
-    // Cancela o RAF pendente se necessário
-    throttled.cancel = () => {
-        if (rafId !== null) {
-            cancelAnimationFrame(rafId);
-            rafId = null;
-            lastArgs = null;
-        }
-    };
-    
-    return throttled;
-};
+}
 
 /**
- * Memoização simples: Cache de resultados de funções
+ * Memoize - Cacheia resultados de funções
  * @param {Function} func - Função a ser memoizada
  * @param {Function} keyGenerator - Função para gerar chave de cache (opcional)
  * @returns {Function} Função memoizada
  */
-export const memoize = (func, keyGenerator = null) => {
+export function memoize(func, keyGenerator = null) {
     const cache = new Map();
-    
-    return function memoizedFunction(...args) {
+    return function executedFunction(...args) {
         const key = keyGenerator ? keyGenerator(...args) : JSON.stringify(args);
-        
         if (cache.has(key)) {
             return cache.get(key);
         }
-        
         const result = func.apply(this, args);
         cache.set(key, result);
         return result;
     };
-};
+}
 
 /**
- * Limpa o cache de uma função memoizada
- * @param {Function} memoizedFunc - Função memoizada
+ * Batch - Agrupa múltiplas chamadas em um único batch
+ * @param {Function} processor - Função que processa o batch
+ * @param {number} delay - Delay em milissegundos
+ * @returns {Function} Função que adiciona itens ao batch
  */
-export const clearMemoCache = (memoizedFunc) => {
-    if (memoizedFunc && memoizedFunc.cache) {
-        memoizedFunc.cache.clear();
-    }
-};
+export function batch(processor, delay = 100) {
+    let items = [];
+    let timeout = null;
+    
+    return function addToBatch(item) {
+        items.push(item);
+        
+        if (timeout === null) {
+            timeout = setTimeout(() => {
+                processor(items);
+                items = [];
+                timeout = null;
+            }, delay);
+        }
+    };
+}
 

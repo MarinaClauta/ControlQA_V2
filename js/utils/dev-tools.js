@@ -1,268 +1,182 @@
-// =================================================================
-// FERRAMENTAS DE DESENVOLVIMENTO
-// =================================================================
-
 /**
- * Ferramentas úteis para desenvolvimento e debugging
+ * Ferramentas de desenvolvimento e debug
  */
 
 /**
- * Inspeciona estado da aplicação
- * @returns {Object} Estado da aplicação
+ * Habilita o modo debug
  */
-export const inspectAppState = () => {
-    return {
-        user: window.currentUser || null,
-        appState: window.appState || null,
-        estado: window.estado || [],
-        services: {
-            firestore: !!window.firestoreService,
-            auth: !!window.authService,
-            sprint: !!window.sprintService,
-            sharing: !!window.sharingService
-        },
-        config: {
-            debug: localStorage.getItem('controlqa_debug') === 'true',
-            logLevel: localStorage.getItem('controlqa_log_level') || 'info',
-            analytics: localStorage.getItem('controlqa_analytics') !== 'false',
-            locale: localStorage.getItem('controlqa_locale') || 'pt-BR'
-        },
-        performance: {
-            memory: performance.memory ? {
-                used: formatBytes(performance.memory.usedJSHeapSize),
-                total: formatBytes(performance.memory.totalJSHeapSize),
-                limit: formatBytes(performance.memory.jsHeapSizeLimit)
-            } : null,
-            timing: performance.timing ? {
-                domContentLoaded: performance.timing.domContentLoadedEventEnd - performance.timing.navigationStart,
-                loadComplete: performance.timing.loadEventEnd - performance.timing.navigationStart
-            } : null
-        }
-    };
-};
+export function enableDebugMode() {
+    localStorage.setItem('controlqa_debug', 'true');
+    console.log('🛠️ Modo debug habilitado');
+    console.log('Ferramentas disponíveis:');
+    console.log('  - window.inspectAppState() - Inspeciona o estado da aplicação');
+    console.log('  - window.clearAllCache() - Limpa todo o cache');
+    console.log('  - window.exportAppData() - Exporta dados da aplicação');
+    console.log('  - window.performanceMonitor - Monitor de performance');
+    location.reload();
+}
 
 /**
- * Formata bytes para formato legível
- * @param {number} bytes - Bytes
- * @returns {string} Formato legível
+ * Desabilita o modo debug
  */
-const formatBytes = (bytes) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
-};
+export function disableDebugMode() {
+    localStorage.removeItem('controlqa_debug');
+    console.log('🛠️ Modo debug desabilitado');
+    location.reload();
+}
 
 /**
- * Limpa cache e storage
+ * Inspeciona o estado da aplicação
  */
-export const clearAllCache = () => {
-    // Limpa cache de módulos
-    if (window.moduleCache) {
-        window.moduleCache.clear();
+export function inspectAppState() {
+    if (!window.appState) {
+        console.warn('AppState não está disponível');
+        return;
     }
     
-    // Limpa localStorage (apenas chaves do app)
-    const keys = Object.keys(localStorage);
-    keys.forEach(key => {
-        if (key.startsWith('controlqa_')) {
-            localStorage.removeItem(key);
-        }
-    });
-    
-    // Limpa sessionStorage
-    sessionStorage.clear();
-    
-    console.log('✅ Cache e storage limpos');
-};
+    console.group('📊 Estado da Aplicação');
+    console.log('AppState:', window.appState);
+    console.log('Firestore Service:', window.firestoreService);
+    console.log('Auth Service:', window.authService);
+    console.log('Sprint Service:', window.sprintService);
+    console.log('Sharing Service:', window.sharingService);
+    console.groupEnd();
+}
 
 /**
- * Exporta dados da aplicação para debug
+ * Limpa todo o cache
  */
-export const exportAppData = () => {
-    const data = {
-        timestamp: new Date().toISOString(),
-        state: inspectAppState(),
-        localStorage: {},
-        sessionStorage: {}
-    };
-    
-    // Exporta localStorage
-    Object.keys(localStorage).forEach(key => {
-        if (key.startsWith('controlqa_')) {
-            try {
-                data.localStorage[key] = JSON.parse(localStorage.getItem(key));
-            } catch {
-                data.localStorage[key] = localStorage.getItem(key);
+export async function clearAllCache() {
+    try {
+        // Limpa localStorage
+        const keysToKeep = ['firebase_env', 'controlqa_debug'];
+        const allKeys = Object.keys(localStorage);
+        allKeys.forEach(key => {
+            if (!keysToKeep.includes(key)) {
+                localStorage.removeItem(key);
             }
+        });
+        
+        // Limpa sessionStorage
+        sessionStorage.clear();
+        
+        // Limpa cache do Firestore se disponível
+        if (window.firestoreService && window.firestoreService.clearCache) {
+            await window.firestoreService.clearCache();
         }
-    });
-    
-    // Exporta sessionStorage
-    Object.keys(sessionStorage).forEach(key => {
-        try {
-            data.sessionStorage[key] = JSON.parse(sessionStorage.getItem(key));
-        } catch {
-            data.sessionStorage[key] = sessionStorage.getItem(key);
-        }
-    });
-    
-    // Download
-    const dataStr = JSON.stringify(data, null, 2);
-    const dataBlob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(dataBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `app-data-${new Date().toISOString()}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    
-    console.log('✅ Dados exportados');
-};
+        
+        console.log('✅ Cache limpo com sucesso');
+        return true;
+    } catch (error) {
+        console.error('❌ Erro ao limpar cache:', error);
+        return false;
+    }
+}
 
 /**
- * Monitora performance de funções
+ * Exporta dados da aplicação
  */
-export class PerformanceMonitor {
-    constructor() {
-        this.metrics = [];
-    }
-    
-    /**
-     * Monitora execução de função
-     * @param {string} name - Nome da função
-     * @param {Function} fn - Função a monitorar
-     * @returns {Promise<*>} Resultado da função
-     */
-    async monitor(name, fn) {
-        const start = performance.now();
-        const startMemory = performance.memory?.usedJSHeapSize || 0;
-        
-        try {
-            const result = await fn();
-            const duration = performance.now() - start;
-            const endMemory = performance.memory?.usedJSHeapSize || 0;
-            const memoryDelta = endMemory - startMemory;
-            
-            this.metrics.push({
-                name,
-                duration,
-                memoryDelta: formatBytes(memoryDelta),
-                timestamp: new Date().toISOString(),
-                success: true
-            });
-            
-            return result;
-        } catch (error) {
-            const duration = performance.now() - start;
-            this.metrics.push({
-                name,
-                duration,
-                timestamp: new Date().toISOString(),
-                success: false,
-                error: error.message
-            });
-            throw error;
-        }
-    }
-    
-    /**
-     * Obtém métricas
-     * @returns {Array} Métricas
-     */
-    getMetrics() {
-        return [...this.metrics];
-    }
-    
-    /**
-     * Obtém estatísticas
-     * @returns {Object} Estatísticas
-     */
-    getStats() {
-        if (this.metrics.length === 0) {
-            return null;
-        }
-        
-        const durations = this.metrics.map(m => m.duration);
-        const successful = this.metrics.filter(m => m.success).length;
-        
-        return {
-            total: this.metrics.length,
-            successful,
-            failed: this.metrics.length - successful,
-            avgDuration: durations.reduce((a, b) => a + b, 0) / durations.length,
-            minDuration: Math.min(...durations),
-            maxDuration: Math.max(...durations)
+export async function exportAppData() {
+    try {
+        const data = {
+            timestamp: new Date().toISOString(),
+            appState: window.appState ? { ...window.appState } : null,
+            localStorage: { ...localStorage },
+            sessionStorage: { ...sessionStorage },
+            userAgent: navigator.userAgent,
+            url: window.location.href
         };
+        
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `controlqa-export-${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        console.log('✅ Dados exportados com sucesso');
+        return data;
+    } catch (error) {
+        console.error('❌ Erro ao exportar dados:', error);
+        return null;
     }
+}
+
+/**
+ * Monitor de performance
+ */
+export const performanceMonitor = {
+    /**
+     * Inicia o monitoramento
+     */
+    start() {
+        this.marks = [];
+        this.measures = [];
+        console.log('📊 Monitor de performance iniciado');
+    },
     
     /**
-     * Limpa métricas
+     * Marca um ponto no tempo
+     * @param {string} label - Label da marca
+     */
+    mark(label) {
+        performance.mark(label);
+        this.marks.push({ label, time: performance.now() });
+    },
+    
+    /**
+     * Mede o tempo entre duas marcas
+     * @param {string} name - Nome da medida
+     * @param {string} startMark - Marca de início
+     * @param {string} endMark - Marca de fim
+     */
+    measure(name, startMark, endMark) {
+        try {
+            performance.measure(name, startMark, endMark);
+            const measure = performance.getEntriesByName(name)[0];
+            this.measures.push({
+                name,
+                duration: measure.duration,
+                startMark,
+                endMark
+            });
+            console.log(`⏱️ ${name}: ${measure.duration.toFixed(2)}ms`);
+        } catch (error) {
+            console.warn(`⚠️ Não foi possível medir ${name}:`, error);
+        }
+    },
+    
+    /**
+     * Obtém todas as medidas
+     */
+    getMeasures() {
+        return [...this.measures];
+    },
+    
+    /**
+     * Limpa todas as marcas e medidas
      */
     clear() {
-        this.metrics = [];
-    }
+        this.marks = [];
+        this.measures = [];
+        performance.clearMarks();
+        performance.clearMeasures();
+        console.log('📊 Monitor de performance limpo');
+    },
     
     /**
-     * Exporta métricas
+     * Exibe relatório de performance
      */
-    export() {
-        const data = {
-            metrics: this.metrics,
-            stats: this.getStats(),
-            timestamp: new Date().toISOString()
-        };
-        
-        const dataStr = JSON.stringify(data, null, 2);
-        const dataBlob = new Blob([dataStr], { type: 'application/json' });
-        const url = URL.createObjectURL(dataBlob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `performance-metrics-${new Date().toISOString()}.json`;
-        link.click();
-        URL.revokeObjectURL(url);
+    report() {
+        console.group('📊 Relatório de Performance');
+        console.table(this.measures);
+        console.groupEnd();
     }
-}
-
-// Instância singleton
-export const performanceMonitor = new PerformanceMonitor();
-
-/**
- * Habilita modo debug
- */
-export const enableDebugMode = () => {
-    localStorage.setItem('controlqa_debug', 'true');
-    localStorage.setItem('controlqa_log_level', 'debug');
-    console.log('🐛 Modo debug habilitado');
-    console.log('Use window.inspectAppState() para inspecionar estado');
-    console.log('Use window.clearAllCache() para limpar cache');
-    console.log('Use window.exportAppData() para exportar dados');
 };
 
-/**
- * Desabilita modo debug
- */
-export const disableDebugMode = () => {
-    localStorage.setItem('controlqa_debug', 'false');
-    localStorage.setItem('controlqa_log_level', 'info');
-    console.log('✅ Modo debug desabilitado');
-};
-
-/**
- * Disponibiliza ferramentas globalmente em modo debug
- */
-if (typeof window !== 'undefined') {
-    if (localStorage.getItem('controlqa_debug') === 'true') {
-        window.inspectAppState = inspectAppState;
-        window.clearAllCache = clearAllCache;
-        window.exportAppData = exportAppData;
-        window.performanceMonitor = performanceMonitor;
-        window.enableDebugMode = enableDebugMode;
-        window.disableDebugMode = disableDebugMode;
-        
-        console.log('🛠️ Ferramentas de desenvolvimento disponíveis');
-        console.log('Use window.inspectAppState() para inspecionar estado');
-    }
-}
+// Inicializa o monitor
+performanceMonitor.start();
 
