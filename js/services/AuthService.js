@@ -43,7 +43,31 @@ export class AuthService {
      * Inicializa o serviço de autenticação
      * @param {Function} onUserChange - Callback chamado quando o usuário muda
      */
-    init(onUserChange) {
+    async init(onUserChange) {
+        // Verifica se há resultado de redirect pendente (após login com redirect)
+        try {
+            const redirectResult = await getRedirectResult(auth);
+            if (redirectResult && redirectResult.user) {
+                console.log('✅ Login com Google via redirect concluído com sucesso');
+                this.appState.update({ currentUser: redirectResult.user });
+                this.setupActivityTracker();
+                try {
+                    await this.ensureUserProfile(redirectResult.user);
+                    await this.loadCurrentUserProfile();
+                    if (onUserChange) onUserChange(redirectResult.user);
+                } catch (profileError) {
+                    console.warn('⚠️ Erro ao criar/atualizar perfil após redirect:', profileError);
+                    // Continua mesmo se o perfil falhar
+                    if (onUserChange) onUserChange(redirectResult.user);
+                }
+            }
+        } catch (redirectError) {
+            // Não há redirect pendente ou erro ao processar - isso é normal
+            if (redirectError.code !== 'auth/no-auth-event') {
+                console.warn('Erro ao processar redirect result:', redirectError);
+            }
+        }
+        
         // Monitora mudanças no estado de autenticação
         this.authStateUnsubscribe = onAuthStateChanged(auth, async (user) => {
             this.appState.update({ currentUser: user });
