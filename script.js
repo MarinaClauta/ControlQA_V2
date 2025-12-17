@@ -2473,6 +2473,22 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     `}
                 </div>
                 <div class="flex items-center gap-2">
+                    ${!apenasVisualizador ? `
+                    <button 
+                        data-mover-tarefa-id="${tarefa.id}"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1"
+                        style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                        onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                        title="Mover Tarefa para outra Sprint"
+                        onclick="event.stopPropagation(); abrirModalMudarTarefaSprint('${sprint.id}', '${tarefa.id}')"
+                    >
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                        </svg>
+                        Mover
+                    </button>
+                    ` : ''}
                     ${totalCenarios > 0 ? `
                     <button 
                         data-export-azure-tarefa-id="${tarefa.id}"
@@ -15361,6 +15377,265 @@ const moverCenariosEntreSprints = async (sprintOrigemId, tarefaOrigemId, sprintD
     } catch (error) {
         console.error('Erro ao mover cenários:', error);
         mostrarModalErro(`Erro ao mover cenários: ${error.message}`, 'Erro');
+    }
+};
+
+/**
+ * Abre modal para mudar tarefa de sprint
+ */
+window.abrirModalMudarTarefaSprint = (sprintId, tarefaId) => {
+    if (!sprintId || !tarefaId) {
+        mostrarModalAviso('Sprint ou tarefa não selecionada.', 'Atenção');
+        return;
+    }
+    
+    const tarefa = getTarefa(sprintId, tarefaId);
+    if (!tarefa) {
+        mostrarModalAviso('Tarefa não encontrada.', 'Atenção');
+        return;
+    }
+    
+    const sprint = getSprint(sprintId);
+    if (!sprint) {
+        mostrarModalAviso('Sprint não encontrada.', 'Atenção');
+        return;
+    }
+    
+    // Cria modal dinamicamente
+    const modalId = 'modal-mudar-tarefa-sprint';
+    let modal = document.getElementById(modalId);
+    
+    if (modal) {
+        modal.remove();
+    }
+    
+    modal = document.createElement('div');
+    modal.id = modalId;
+    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+    modal.innerHTML = `
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background: rgb(255, 255, 255);">
+            <div class="p-6 border-b" style="border-bottom: 1px solid rgba(55, 53, 47, 0.16);">
+                <h2 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Mover Tarefa para outra Sprint</h2>
+            </div>
+            <div class="p-6">
+                <p class="mb-4" style="color: rgb(55, 53, 47);">
+                    A tarefa <strong>"${escapeHtml(tarefa.titulo)}"</strong> e todos os seus ${tarefa.cenarios?.length || 0} cenário(s) serão movidos para a Sprint de destino.
+                </p>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Sprint de Destino:</label>
+                    <select id="select-sprint-destino-tarefa" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);">
+                        <option value="">Selecione uma Sprint...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="p-6 border-t flex justify-end gap-3" style="border-top: 1px solid rgba(55, 53, 47, 0.16);">
+                <button 
+                    id="btn-cancelar-mudar-tarefa"
+                    class="px-4 py-2 rounded-lg text-sm font-medium transition-all"
+                    style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                >
+                    Cancelar
+                </button>
+                <button 
+                    id="btn-confirmar-mudar-tarefa"
+                    class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all"
+                    style="background: rgb(46, 170, 220);"
+                    onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                    onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                    disabled
+                >
+                    Mover Tarefa
+                </button>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Preenche select de sprints (exclui a sprint atual)
+    const selectSprint = document.getElementById('select-sprint-destino-tarefa');
+    const sprints = appState?.sprints || estado || [];
+    sprints.forEach(s => {
+        if (s.id !== sprintId && !s.excluida) {
+            const option = document.createElement('option');
+            option.value = s.id;
+            option.textContent = s.nome || 'Sprint sem nome';
+            selectSprint.appendChild(option);
+        }
+    });
+    
+    // Atualiza estado do botão confirmar
+    function atualizarEstadoBotaoConfirmar() {
+        const btnConfirmar = document.getElementById('btn-confirmar-mudar-tarefa');
+        const temSprint = selectSprint.value;
+        btnConfirmar.disabled = !temSprint;
+    }
+    
+    selectSprint.addEventListener('change', atualizarEstadoBotaoConfirmar);
+    
+    // Event listeners
+    document.getElementById('btn-cancelar-mudar-tarefa').addEventListener('click', () => {
+        modal.remove();
+    });
+    
+    document.getElementById('btn-confirmar-mudar-tarefa').addEventListener('click', async () => {
+        const sprintDestinoId = selectSprint.value;
+        
+        if (!sprintDestinoId) {
+            mostrarModalAviso('Selecione uma sprint de destino.', 'Atenção');
+            return;
+        }
+        
+        await moverTarefaEntreSprints(sprintId, tarefaId, sprintDestinoId);
+        modal.remove();
+    });
+    
+    // Fecha ao clicar fora
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.remove();
+        }
+    });
+};
+
+/**
+ * Move tarefa entre sprints (incluindo todos os cenários)
+ */
+const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId) => {
+    try {
+        console.log(`[Mover Tarefa] Movendo tarefa ${tarefaId} de ${sprintOrigemId} para ${sprintDestinoId}`);
+        
+        const sprintOrigem = getSprint(sprintOrigemId);
+        const tarefa = getTarefa(sprintOrigemId, tarefaId);
+        
+        if (!sprintOrigem || !tarefa) {
+            mostrarModalErro('Sprint ou tarefa de origem não encontrada.', 'Erro');
+            return;
+        }
+        
+        const sprintDestino = getSprint(sprintDestinoId);
+        
+        if (!sprintDestino) {
+            mostrarModalErro('Sprint de destino não encontrada.', 'Erro');
+            return;
+        }
+        
+        const totalCenarios = tarefa.cenarios?.length || 0;
+        
+        // Confirmação
+        if (!confirm(`Deseja mover a tarefa "${tarefa.titulo}" e seus ${totalCenarios} cenário(s) de "${sprintOrigem.nome}" para "${sprintDestino.nome}"?`)) {
+            return;
+        }
+        
+        // Cria uma cópia da tarefa sem o ID (será gerado novo)
+        const { id: idTarefaOriginal, ...dadosTarefa } = tarefa;
+        
+        // Adiciona a tarefa na sprint destino
+        await sprintService.adicionarTarefa(sprintDestinoId, tarefa.titulo);
+        
+        // Busca a tarefa criada na sprint destino
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const sprintDestinoAtualizada = getSprint(sprintDestinoId);
+        const tarefaCriada = sprintDestinoAtualizada?.tarefas?.find(t => t.titulo === tarefa.titulo);
+        
+        if (!tarefaCriada) {
+            mostrarModalErro('Erro ao criar tarefa na sprint destino.', 'Erro');
+            return;
+        }
+        
+        // Move todos os cenários da tarefa
+        let sucessoCenarios = 0;
+        let falhasCenarios = 0;
+        const errosCenarios = [];
+        
+        const currentUserId = currentUser?.uid || auth?.currentUser?.uid;
+        
+        if (tarefa.cenarios && tarefa.cenarios.length > 0) {
+            for (const cenario of tarefa.cenarios) {
+                try {
+                    const { id: idCenarioOriginal, ...dadosCenario } = cenario;
+                    
+                    // Adiciona cenário na tarefa destino
+                    await sprintService.salvarCenario(
+                        sprintDestinoId,
+                        tarefaCriada.id,
+                        {
+                            ...dadosCenario,
+                            evidencias: dadosCenario.evidencias || []
+                        },
+                        currentUserId
+                    );
+                    
+                    // Remove cenário da tarefa origem
+                    await sprintService.excluirCenario(sprintOrigemId, tarefaId, idCenarioOriginal);
+                    
+                    sucessoCenarios++;
+                    
+                    // Pequeno delay
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                } catch (error) {
+                    falhasCenarios++;
+                    errosCenarios.push(`Erro ao mover cenário "${cenario.titulo}": ${error.message}`);
+                    console.error(`[Mover Tarefa] Erro ao mover cenário:`, error);
+                }
+            }
+        }
+        
+        // Atualiza a tarefa criada com os dados originais (exceto ID e cenários que já foram movidos)
+        const dadosTarefaAtualizados = {
+            ...dadosTarefa,
+            cenarios: tarefaCriada.cenarios || [] // Usa os cenários já movidos
+        };
+        
+        // Remove campos que não devem ser copiados
+        delete dadosTarefaAtualizados.ownerId;
+        delete dadosTarefaAtualizados.sharedWith;
+        delete dadosTarefaAtualizados.sharedWithIds;
+        
+        // Atualiza a tarefa na sprint destino com os dados completos
+        const tarefasDestino = sprintDestinoAtualizada.tarefas.map(t => 
+            t.id === tarefaCriada.id ? { ...t, ...dadosTarefaAtualizados } : t
+        );
+        await sprintService.atualizarTarefas(sprintDestinoId, tarefasDestino);
+        
+        // Remove a tarefa da sprint origem
+        await sprintService.excluirTarefa(sprintOrigemId, tarefaId);
+        
+        // Mostra resultado
+        let mensagem = `Tarefa movida com sucesso!\n\n✅ Tarefa "${tarefa.titulo}" movida de "${sprintOrigem.nome}" para "${sprintDestino.nome}"`;
+        
+        if (totalCenarios > 0) {
+            mensagem += `\n\n✅ ${sucessoCenarios} cenário(s) movido(s) com sucesso`;
+            
+            if (falhasCenarios > 0) {
+                mensagem += `\n❌ ${falhasCenarios} cenário(s) falharam`;
+                if (errosCenarios.length > 0) {
+                    mensagem += `\n\nErros:\n${errosCenarios.slice(0, 3).join('\n')}`;
+                }
+            }
+        }
+        
+        mostrarModalSucesso(mensagem, 'Movimentação Concluída');
+        
+        // Atualiza a UI
+        setTimeout(() => {
+            if (typeof renderizarTarefas === 'function') {
+                renderizarTarefas();
+            }
+            if (typeof renderizarSprints === 'function') {
+                renderizarSprints();
+            }
+            if (typeof renderizarSprintsDashboard === 'function') {
+                renderizarSprintsDashboard();
+            }
+        }, 500);
+        
+    } catch (error) {
+        console.error('Erro ao mover tarefa:', error);
+        mostrarModalErro(`Erro ao mover tarefa: ${error.message}`, 'Erro');
     }
 };
 
