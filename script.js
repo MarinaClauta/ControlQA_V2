@@ -15596,9 +15596,9 @@ const mostrarModalLoading = (mensagem, progresso = null) => {
                     <h3 class="text-lg font-semibold mb-2 text-center" style="color: rgb(55, 53, 47);">${escapeHtml(mensagem)}</h3>
                     ${progresso !== null ? `
                     <div class="w-full rounded-full h-2.5 mb-2" style="background: rgba(55, 53, 47, 0.1);">
-                        <div class="h-2.5 rounded-full transition-all duration-300" style="background: rgb(46, 170, 220); width: ${Math.min(100, Math.max(0, progresso))}%;"></div>
+                        <div id="modal-loading-progress-bar" class="h-2.5 rounded-full transition-all duration-300" style="background: rgb(46, 170, 220); width: ${Math.min(100, Math.max(0, progresso))}%;"></div>
                     </div>
-                    <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">${progresso.toFixed(0)}%</p>
+                    <p id="modal-loading-progress-text" class="text-sm" style="color: rgba(55, 53, 47, 0.65);">${progresso.toFixed(0)}%</p>
                     ` : ''}
                 </div>
             </div>
@@ -15616,8 +15616,9 @@ const atualizarModalLoading = (progresso, mensagem = null) => {
     const modal = document.getElementById('modal-loading');
     if (!modal) return;
     
-    const progressoBar = modal.querySelector('.h-2.5.rounded-full');
-    const progressoTexto = modal.querySelector('p.text-sm');
+    // Usa IDs específicos para evitar problemas com seletores CSS complexos
+    const progressoBar = document.getElementById('modal-loading-progress-bar');
+    const progressoTexto = document.getElementById('modal-loading-progress-text');
     const mensagemEl = modal.querySelector('h3');
     
     if (progressoBar) {
