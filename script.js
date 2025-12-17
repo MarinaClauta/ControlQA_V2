@@ -15653,23 +15653,21 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
         console.log(`[Mover Tarefa] Movendo tarefa ${tarefaId} de ${sprintOrigemId} para ${sprintDestinoId}`);
         
         // Busca dados atualizados diretamente do banco antes de mover
+        // NOTA: Validações iniciais acontecem ANTES de criar o modal de loading
         const sprintOrigem = await sprintService.firestore.get(SPRINT_COLLECTION, sprintOrigemId);
         if (!sprintOrigem) {
-            fecharModalLoading();
             mostrarModalErro('Sprint de origem não encontrada.', 'Erro');
             return;
         }
         
         const tarefa = sprintOrigem.tarefas?.find(t => t.id === tarefaId);
         if (!tarefa) {
-            fecharModalLoading();
             mostrarModalErro('Tarefa não encontrada.', 'Erro');
             return;
         }
         
         const sprintDestino = await sprintService.firestore.get(SPRINT_COLLECTION, sprintDestinoId);
         if (!sprintDestino) {
-            fecharModalLoading();
             mostrarModalErro('Sprint de destino não encontrada.', 'Erro');
             return;
         }
@@ -15683,7 +15681,7 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
             return;
         }
         
-        // Mostra modal de loading
+        // Mostra modal de loading APÓS todas as validações e confirmação
         modalLoading = mostrarModalLoading('Movendo tarefa...', 0);
         
         // Cria uma cópia da tarefa sem o ID (será gerado novo)
