@@ -14960,55 +14960,106 @@ const importarDadosCompletoJSON = async (file) => {
             try {
                 console.log(`[Importação JSON] Processando sprint ${i + 1}/${sprintsParaImportar.length}: "${sprintData.nome || 'Sem nome'}"`);
                 
-                // Cria nova sprint
                 const nomeSprint = sprintData.nome || `Sprint Importada ${i + 1}`;
-                const novaSprintId = await sprintService.adicionarSprint(nomeSprint, currentUserId);
-                console.log(`[Importação JSON] Sprint criada: ${novaSprintId}`);
-                sucessoSprints++;
                 
-                // Busca a sprint criada para atualizar
-                let sprintCriada = getSprint(novaSprintId);
-                if (!sprintCriada) {
-                    // Aguarda um pouco para sincronização
-                    await new Promise(resolve => setTimeout(resolve, 500));
-                    sprintCriada = getSprint(novaSprintId);
-                }
+                // Verifica se a sprint já existe pelo nome
+                const sprintsExistentes = appState?.sprints || estado || [];
+                let sprintExistente = sprintsExistentes.find(s => 
+                    s.nome && s.nome.trim().toLowerCase() === nomeSprint.trim().toLowerCase() && !s.excluida
+                );
                 
-                if (!sprintCriada) {
-                    throw new Error('Sprint criada não encontrada após criação');
+                let sprintId;
+                let sprintCriada;
+                
+                if (sprintExistente) {
+                    // Usa sprint existente
+                    console.log(`[Importação JSON] Sprint "${nomeSprint}" já existe, usando sprint existente: ${sprintExistente.id}`);
+                    sprintId = sprintExistente.id;
+                    sprintCriada = sprintExistente;
+                } else {
+                    // Cria nova sprint
+                    sprintId = await sprintService.adicionarSprint(nomeSprint, currentUserId);
+                    console.log(`[Importação JSON] Sprint criada: ${sprintId}`);
+                    sucessoSprints++;
+                    
+                    // Busca a sprint criada para atualizar
+                    sprintCriada = getSprint(sprintId);
+                    if (!sprintCriada) {
+                        // Aguarda um pouco para sincronização
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                        sprintCriada = getSprint(sprintId);
+                    }
+                    
+                    if (!sprintCriada) {
+                        throw new Error('Sprint criada não encontrada após criação');
+                    }
                 }
                 
                 // Importa tarefas e cenários
                 if (sprintData.tarefas && Array.isArray(sprintData.tarefas)) {
                     const tarefasParaImportar = sprintData.tarefas;
                     
+                    // Busca sprint atualizada para ter lista de tarefas atual
+                    await new Promise(resolve => setTimeout(resolve, 300));
+                    sprintCriada = getSprint(sprintId);
+                    const tarefasExistentes = sprintCriada?.tarefas || [];
+                    
                     for (let j = 0; j < tarefasParaImportar.length; j++) {
                         const tarefaData = tarefasParaImportar[j];
                         try {
-                            console.log(`[Importação JSON] Processando tarefa ${j + 1}/${tarefasParaImportar.length}: "${tarefaData.titulo || 'Sem título'}"`);
-                            
-                            // Adiciona tarefa
                             const tituloTarefa = tarefaData.titulo || `Tarefa ${j + 1}`;
-                            await sprintService.adicionarTarefa(novaSprintId, tituloTarefa);
-                            sucessoTarefas++;
+                            console.log(`[Importação JSON] Processando tarefa ${j + 1}/${tarefasParaImportar.length}: "${tituloTarefa}"`);
                             
-                            // Busca a tarefa criada
-                            await new Promise(resolve => setTimeout(resolve, 300));
-                            sprintCriada = getSprint(novaSprintId);
-                            const tarefaCriada = sprintCriada?.tarefas?.find(t => t.titulo === tituloTarefa);
+                            // Verifica se a tarefa já existe
+                            let tarefaExistente = tarefasExistentes.find(t => 
+                                t.titulo && t.titulo.trim().toLowerCase() === tituloTarefa.trim().toLowerCase()
+                            );
                             
-                            if (!tarefaCriada) {
-                                console.warn(`[Importação JSON] Tarefa criada não encontrada: ${tituloTarefa}`);
-                                continue;
+                            let tarefaId;
+                            
+                            if (tarefaExistente) {
+                                // Usa tarefa existente
+                                console.log(`[Importação JSON] Tarefa "${tituloTarefa}" já existe, usando tarefa existente: ${tarefaExistente.id}`);
+                                tarefaId = tarefaExistente.id;
+                            } else {
+                                // Adiciona nova tarefa
+                                await sprintService.adicionarTarefa(sprintId, tituloTarefa);
+                                sucessoTarefas++;
+                                
+                                // Busca a tarefa criada
+                                await new Promise(resolve => setTimeout(resolve, 300));
+                                sprintCriada = getSprint(sprintId);
+                                const tarefaCriada = sprintCriada?.tarefas?.find(t => t.titulo === tituloTarefa);
+                                
+                                if (!tarefaCriada) {
+                                    console.warn(`[Importação JSON] Tarefa criada não encontrada: ${tituloTarefa}`);
+                                    continue;
+                                }
+                                
+                                tarefaId = tarefaCriada.id;
                             }
                             
-                            // Importa cenários
+                            // Busca tarefa atualizada para ter lista de cenários atual
+                            await new Promise(resolve => setTimeout(resolve, 200));
+                            sprintCriada = getSprint(sprintId);
+                            const tarefaAtual = sprintCriada?.tarefas?.find(t => t.id === tarefaId);
+                            const cenariosExistentes = tarefaAtual?.cenarios || [];
+                            
+                            // Importa cenários que não existem
                             if (tarefaData.cenarios && Array.isArray(tarefaData.cenarios)) {
-                                const idsExistentes = await sprintService.coletarTodosIdsCenarios();
-                                
                                 for (let k = 0; k < tarefaData.cenarios.length; k++) {
                                     const cenarioData = tarefaData.cenarios[k];
                                     try {
+                                        // Verifica se o cenário já existe pelo título
+                                        const cenarioExistente = cenariosExistentes.find(c => 
+                                            c.titulo && c.titulo.trim().toLowerCase() === (cenarioData.titulo || '').trim().toLowerCase()
+                                        );
+                                        
+                                        if (cenarioExistente) {
+                                            console.log(`[Importação JSON] Cenário "${cenarioData.titulo}" já existe, pulando...`);
+                                            continue;
+                                        }
+                                        
                                         // Remove ID antigo e preserva outros dados
                                         const { id, ...dadosCenario } = cenarioData;
                                         
@@ -15020,8 +15071,8 @@ const importarDadosCompletoJSON = async (file) => {
                                         
                                         // Salva cenário (ID será gerado automaticamente)
                                         await sprintService.salvarCenario(
-                                            novaSprintId,
-                                            tarefaCriada.id,
+                                            sprintId,
+                                            tarefaId,
                                             {
                                                 ...dadosCenario,
                                                 evidencias: dadosCenario.evidencias || []
@@ -15579,22 +15630,31 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
     try {
         console.log(`[Mover Tarefa] Movendo tarefa ${tarefaId} de ${sprintOrigemId} para ${sprintDestinoId}`);
         
-        const sprintOrigem = getSprint(sprintOrigemId);
-        const tarefa = getTarefa(sprintOrigemId, tarefaId);
-        
-        if (!sprintOrigem || !tarefa) {
-            mostrarModalErro('Sprint ou tarefa de origem não encontrada.', 'Erro');
+        // Busca dados atualizados diretamente do banco antes de mover
+        const sprintOrigem = await sprintService.firestore.get(SPRINT_COLLECTION, sprintOrigemId);
+        if (!sprintOrigem) {
+            fecharModalLoading();
+            mostrarModalErro('Sprint de origem não encontrada.', 'Erro');
             return;
         }
         
-        const sprintDestino = getSprint(sprintDestinoId);
+        const tarefa = sprintOrigem.tarefas?.find(t => t.id === tarefaId);
+        if (!tarefa) {
+            fecharModalLoading();
+            mostrarModalErro('Tarefa não encontrada.', 'Erro');
+            return;
+        }
         
+        const sprintDestino = await sprintService.firestore.get(SPRINT_COLLECTION, sprintDestinoId);
         if (!sprintDestino) {
+            fecharModalLoading();
             mostrarModalErro('Sprint de destino não encontrada.', 'Erro');
             return;
         }
         
+        // Garante que temos os cenários atualizados
         const totalCenarios = tarefa.cenarios?.length || 0;
+        console.log(`[Mover Tarefa] Tarefa encontrada com ${totalCenarios} cenário(s)`);
         
         // Confirmação
         if (!confirm(`Deseja mover a tarefa "${tarefa.titulo}" e seus ${totalCenarios} cenário(s) de "${sprintOrigem.nome}" para "${sprintDestino.nome}"?`)) {
@@ -15611,16 +15671,28 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
         atualizarModalLoading(10, 'Criando tarefa na sprint destino...');
         await sprintService.adicionarTarefa(sprintDestinoId, tarefa.titulo);
         
-        // Busca a tarefa criada na sprint destino
+        // Busca a tarefa criada na sprint destino (busca direto do banco)
         await new Promise(resolve => setTimeout(resolve, 500));
-        const sprintDestinoAtualizada = getSprint(sprintDestinoId);
-        const tarefaCriada = sprintDestinoAtualizada?.tarefas?.find(t => t.titulo === tarefa.titulo);
+        let sprintDestinoAtualizada = await sprintService.firestore.get(SPRINT_COLLECTION, sprintDestinoId);
+        let tarefaCriada = sprintDestinoAtualizada?.tarefas?.find(t => t.titulo === tarefa.titulo);
+        
+        // Se não encontrou, tenta mais algumas vezes
+        if (!tarefaCriada) {
+            for (let tentativa = 0; tentativa < 3; tentativa++) {
+                await new Promise(resolve => setTimeout(resolve, 500));
+                sprintDestinoAtualizada = await sprintService.firestore.get(SPRINT_COLLECTION, sprintDestinoId);
+                tarefaCriada = sprintDestinoAtualizada?.tarefas?.find(t => t.titulo === tarefa.titulo);
+                if (tarefaCriada) break;
+            }
+        }
         
         if (!tarefaCriada) {
             fecharModalLoading();
             mostrarModalErro('Erro ao criar tarefa na sprint destino.', 'Erro');
             return;
         }
+        
+        console.log(`[Mover Tarefa] Tarefa criada na sprint destino: ${tarefaCriada.id}`);
         
         // Passo 2: Move todos os cenários da tarefa
         let sucessoCenarios = 0;
@@ -15629,13 +15701,17 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
         
         const currentUserId = currentUser?.uid || auth?.currentUser?.uid;
         
-        if (tarefa.cenarios && tarefa.cenarios.length > 0) {
-            const total = tarefa.cenarios.length;
+        // Garante que temos a lista completa de cenários
+        const cenariosParaMover = tarefa.cenarios && Array.isArray(tarefa.cenarios) ? [...tarefa.cenarios] : [];
+        console.log(`[Mover Tarefa] Preparando para mover ${cenariosParaMover.length} cenário(s)`);
+        
+        if (cenariosParaMover.length > 0) {
+            const total = cenariosParaMover.length;
             const progressoInicial = 20;
             const progressoPorCenario = 60 / total; // 60% do progresso total para cenários
             
-            for (let i = 0; i < tarefa.cenarios.length; i++) {
-                const cenario = tarefa.cenarios[i];
+            for (let i = 0; i < cenariosParaMover.length; i++) {
+                const cenario = cenariosParaMover[i];
                 const progressoAtual = progressoInicial + (i * progressoPorCenario);
                 
                 atualizarModalLoading(
@@ -15644,9 +15720,18 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
                 );
                 
                 try {
-                    const { id: idCenarioOriginal, ...dadosCenario } = cenario;
+                    if (!cenario.id) {
+                        console.warn(`[Mover Tarefa] Cenário sem ID, pulando:`, cenario);
+                        falhasCenarios++;
+                        continue;
+                    }
                     
-                    // Adiciona cenário na tarefa destino
+                    const idCenarioOriginal = cenario.id;
+                    const { id, ...dadosCenario } = cenario;
+                    
+                    console.log(`[Mover Tarefa] Movendo cenário ${i + 1}/${total}: "${cenario.titulo}" (ID: ${idCenarioOriginal})`);
+                    
+                    // Adiciona cenário na tarefa destino PRIMEIRO
                     await sprintService.salvarCenario(
                         sprintDestinoId,
                         tarefaCriada.id,
@@ -15657,16 +15742,23 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
                         currentUserId
                     );
                     
-                    // Remove cenário da tarefa origem
+                    console.log(`[Mover Tarefa] Cenário adicionado na sprint destino`);
+                    
+                    // Aguarda um pouco para garantir que foi salvo
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                    
+                    // Remove cenário da tarefa origem DEPOIS
                     await sprintService.excluirCenario(sprintOrigemId, tarefaId, idCenarioOriginal);
+                    
+                    console.log(`[Mover Tarefa] Cenário removido da sprint origem`);
                     
                     sucessoCenarios++;
                     
-                    // Pequeno delay
-                    await new Promise(resolve => setTimeout(resolve, 100));
+                    // Pequeno delay entre movimentações
+                    await new Promise(resolve => setTimeout(resolve, 150));
                 } catch (error) {
                     falhasCenarios++;
-                    errosCenarios.push(`Erro ao mover cenário "${cenario.titulo}": ${error.message}`);
+                    errosCenarios.push(`Erro ao mover cenário "${cenario.titulo || i + 1}": ${error.message}`);
                     console.error(`[Mover Tarefa] Erro ao mover cenário:`, error);
                 }
             }
@@ -15675,9 +15767,14 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
         // Passo 3: Atualiza a tarefa criada com os dados originais
         atualizarModalLoading(85, 'Finalizando movimentação...');
         
+        // Busca sprint destino atualizada para ter os cenários recém-movidos
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const sprintDestinoAtualizadaFinal = await sprintService.firestore.get(SPRINT_COLLECTION, sprintDestinoId);
+        const tarefaCriadaAtualizada = sprintDestinoAtualizadaFinal?.tarefas?.find(t => t.id === tarefaCriada.id);
+        
         const dadosTarefaAtualizados = {
             ...dadosTarefa,
-            cenarios: tarefaCriada.cenarios || [] // Usa os cenários já movidos
+            cenarios: tarefaCriadaAtualizada?.cenarios || [] // Usa os cenários já movidos
         };
         
         // Remove campos que não devem ser copiados
@@ -15686,7 +15783,7 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
         delete dadosTarefaAtualizados.sharedWithIds;
         
         // Atualiza a tarefa na sprint destino com os dados completos
-        const tarefasDestino = sprintDestinoAtualizada.tarefas.map(t => 
+        const tarefasDestino = sprintDestinoAtualizadaFinal.tarefas.map(t => 
             t.id === tarefaCriada.id ? { ...t, ...dadosTarefaAtualizados } : t
         );
         await sprintService.atualizarTarefas(sprintDestinoId, tarefasDestino);
