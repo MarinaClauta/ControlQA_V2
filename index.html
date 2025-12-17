@@ -845,18 +845,39 @@
                         <h1 class="text-2xl font-semibold mb-1" style="color: rgb(55, 53, 47);">App</h1>
                         <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Gerencie suas sprints e tarefas</p>
                     </div>
-                    <button 
-                        id="btn-criar-nova-sprint-dashboard"
-                        class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all flex items-center gap-2"
-                        style="background: rgb(46, 170, 220);"
-                        onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
-                        onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                        </svg>
-                        Criar Nova Sprint
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <input 
+                            type="file" 
+                            id="input-importar-json-app" 
+                            accept=".json" 
+                            class="hidden"
+                        />
+                        <button 
+                            id="btn-importar-json-app"
+                            class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
+                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            title="Importar dados-completo.json"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            Importar JSON
+                        </button>
+                        <button 
+                            id="btn-criar-nova-sprint-dashboard"
+                            class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all flex items-center gap-2"
+                            style="background: rgb(46, 170, 220);"
+                            onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                            onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            Criar Nova Sprint
+                        </button>
+                    </div>
                 </div>
                 
                 <!-- Toggle Ativas/Lixeira -->

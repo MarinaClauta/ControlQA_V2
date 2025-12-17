@@ -11056,7 +11056,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     
-    // Event listener para importar JSON completo
+    // Event listener para importar JSON completo (tela de cenários)
     const btnImportarJSON = document.getElementById('btn-importar-json');
     const inputImportarJSON = document.getElementById('input-importar-json');
     if (btnImportarJSON && inputImportarJSON) {
@@ -11065,6 +11065,24 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         
         inputImportarJSON.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                await importarDadosCompletoJSON(file);
+                // Limpa o input para permitir importar o mesmo arquivo novamente
+                e.target.value = '';
+            }
+        });
+    }
+    
+    // Event listener para importar JSON completo (tela principal do APP)
+    const btnImportarJSONApp = document.getElementById('btn-importar-json-app');
+    const inputImportarJSONApp = document.getElementById('input-importar-json-app');
+    if (btnImportarJSONApp && inputImportarJSONApp) {
+        btnImportarJSONApp.addEventListener('click', () => {
+            inputImportarJSONApp.click();
+        });
+        
+        inputImportarJSONApp.addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (file) {
                 await importarDadosCompletoJSON(file);
