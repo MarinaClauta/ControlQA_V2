@@ -31,6 +31,11 @@ import {
 // Importa error handler e code splitting
 import { setupGlobalErrorHandler, handleError, withErrorHandling } from './js/modules/error-handler.js';
 import { preloadCriticalModules } from './js/modules/code-splitting.js';
+// Importa outras novas implementações
+import { initErrorReporting } from './js/utils/error-reporting.js';
+import { initHealthChecks } from './js/utils/health-check.js';
+import { initPerformanceMetrics } from './js/utils/performance-metrics.js';
+import { initUserBehaviorTracking } from './js/utils/user-behavior.js';
 import { 
     adicionarSprint as adicionarSprintModule, 
     excluirSprint as excluirSprintModule, 
