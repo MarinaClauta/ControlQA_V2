@@ -2453,12 +2453,12 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     ${totalCenarios} cenário${totalCenarios !== 1 ? 's' : ''}
                 </span>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-                <div class="flex items-center gap-2">
+            <div class="pt-2 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center gap-2 mb-2">
                     ${!apenasVisualizador ? `
                     <select 
                         data-tarefa-status-id="${tarefa.id}"
-                        class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer flex-shrink-0"
                         style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);"
                         onchange="atualizarStatusTarefa('${sprint.id}', '${tarefa.id}', this.value)"
                     >
@@ -2467,16 +2467,16 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                         <option value="falhou" ${statusTarefa === 'falhou' ? 'selected' : ''}>Falhou</option>
                     </select>
                     ` : `
-                    <span class="px-2 py-1 rounded text-xs font-medium" style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
+                    <span class="px-2 py-1 rounded text-xs font-medium flex-shrink-0" style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
                         ${statusTarefa === 'pendente' ? 'Pendente' : statusTarefa === 'aprovado' ? 'Aprovado' : 'Falhou'}
                     </span>
                     `}
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
                     ${!apenasVisualizador ? `
                     <button 
                         data-mover-tarefa-id="${tarefa.id}"
-                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0"
                         style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
                         onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
                         onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
@@ -2492,7 +2492,7 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     ${totalCenarios > 0 ? `
                     <button 
                         data-export-azure-tarefa-id="${tarefa.id}"
-                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 ${disabledClass}"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0 ${disabledClass}"
                         style="background: rgba(46, 170, 220, 0.1); color: rgb(46, 170, 220);"
                         onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(46, 170, 220, 0.15)'"
                         onmouseout="this.style.backgroundColor='rgba(46, 170, 220, 0.1)'"
@@ -2506,7 +2506,7 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     </button>
                     <button 
                         data-export-tarefa-id="${tarefa.id}"
-                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 ${disabledClass}"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0 ${disabledClass}"
                         style="background: rgba(46, 170, 220, 0.1); color: rgb(46, 170, 220);"
                         onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(46, 170, 220, 0.15)'"
                         onmouseout="this.style.backgroundColor='rgba(46, 170, 220, 0.1)'"
@@ -2539,8 +2539,8 @@ const adicionarEventListenersTarefas = () => {
         card.parentNode.replaceChild(newCard, card);
         
         newCard.addEventListener('click', (e) => {
-            // Não abrir se clicar em botões de export ou no select de status
-            if (e.target.closest('[data-export-tarefa-id], [data-export-azure-tarefa-id], [data-tarefa-status-id], select')) {
+            // Não abrir se clicar em botões de export, mover ou no select de status
+            if (e.target.closest('[data-export-tarefa-id], [data-export-azure-tarefa-id], [data-mover-tarefa-id], [data-tarefa-status-id], select')) {
                 return;
             }
             const tarefaId = newCard.dataset.tarefaId;
@@ -15502,9 +15502,80 @@ window.abrirModalMudarTarefaSprint = (sprintId, tarefaId) => {
 };
 
 /**
+ * Mostra modal de carregamento com progresso
+ */
+const mostrarModalLoading = (mensagem, progresso = null) => {
+    const modalId = 'modal-loading';
+    let modal = document.getElementById(modalId);
+    
+    if (modal) {
+        modal.remove();
+    }
+    
+    modal = document.createElement('div');
+    modal.id = modalId;
+    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+    modal.innerHTML = `
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4" style="background: rgb(255, 255, 255);">
+            <div class="p-6">
+                <div class="flex flex-col items-center">
+                    <div class="w-16 h-16 rounded-full mb-4 animate-spin" style="border: 4px solid rgba(46, 170, 220, 0.2); border-top-color: rgb(46, 170, 220);"></div>
+                    <h3 class="text-lg font-semibold mb-2 text-center" style="color: rgb(55, 53, 47);">${escapeHtml(mensagem)}</h3>
+                    ${progresso !== null ? `
+                    <div class="w-full rounded-full h-2.5 mb-2" style="background: rgba(55, 53, 47, 0.1);">
+                        <div class="h-2.5 rounded-full transition-all duration-300" style="background: rgb(46, 170, 220); width: ${Math.min(100, Math.max(0, progresso))}%;"></div>
+                    </div>
+                    <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">${progresso.toFixed(0)}%</p>
+                    ` : ''}
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    return modal;
+};
+
+/**
+ * Atualiza progresso do modal de loading
+ */
+const atualizarModalLoading = (progresso, mensagem = null) => {
+    const modal = document.getElementById('modal-loading');
+    if (!modal) return;
+    
+    const progressoBar = modal.querySelector('.h-2.5.rounded-full');
+    const progressoTexto = modal.querySelector('p.text-sm');
+    const mensagemEl = modal.querySelector('h3');
+    
+    if (progressoBar) {
+        progressoBar.style.width = `${Math.min(100, Math.max(0, progresso))}%`;
+    }
+    
+    if (progressoTexto) {
+        progressoTexto.textContent = `${progresso.toFixed(0)}%`;
+    }
+    
+    if (mensagem && mensagemEl) {
+        mensagemEl.textContent = mensagem;
+    }
+};
+
+/**
+ * Fecha modal de loading
+ */
+const fecharModalLoading = () => {
+    const modal = document.getElementById('modal-loading');
+    if (modal) {
+        modal.remove();
+    }
+};
+
+/**
  * Move tarefa entre sprints (incluindo todos os cenários)
  */
 const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId) => {
+    let modalLoading = null;
+    
     try {
         console.log(`[Mover Tarefa] Movendo tarefa ${tarefaId} de ${sprintOrigemId} para ${sprintDestinoId}`);
         
@@ -15530,10 +15601,14 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
             return;
         }
         
+        // Mostra modal de loading
+        modalLoading = mostrarModalLoading('Movendo tarefa...', 0);
+        
         // Cria uma cópia da tarefa sem o ID (será gerado novo)
         const { id: idTarefaOriginal, ...dadosTarefa } = tarefa;
         
-        // Adiciona a tarefa na sprint destino
+        // Passo 1: Adiciona a tarefa na sprint destino
+        atualizarModalLoading(10, 'Criando tarefa na sprint destino...');
         await sprintService.adicionarTarefa(sprintDestinoId, tarefa.titulo);
         
         // Busca a tarefa criada na sprint destino
@@ -15542,11 +15617,12 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
         const tarefaCriada = sprintDestinoAtualizada?.tarefas?.find(t => t.titulo === tarefa.titulo);
         
         if (!tarefaCriada) {
+            fecharModalLoading();
             mostrarModalErro('Erro ao criar tarefa na sprint destino.', 'Erro');
             return;
         }
         
-        // Move todos os cenários da tarefa
+        // Passo 2: Move todos os cenários da tarefa
         let sucessoCenarios = 0;
         let falhasCenarios = 0;
         const errosCenarios = [];
@@ -15554,7 +15630,19 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
         const currentUserId = currentUser?.uid || auth?.currentUser?.uid;
         
         if (tarefa.cenarios && tarefa.cenarios.length > 0) {
-            for (const cenario of tarefa.cenarios) {
+            const total = tarefa.cenarios.length;
+            const progressoInicial = 20;
+            const progressoPorCenario = 60 / total; // 60% do progresso total para cenários
+            
+            for (let i = 0; i < tarefa.cenarios.length; i++) {
+                const cenario = tarefa.cenarios[i];
+                const progressoAtual = progressoInicial + (i * progressoPorCenario);
+                
+                atualizarModalLoading(
+                    progressoAtual,
+                    `Movendo cenários... (${i + 1}/${total})`
+                );
+                
                 try {
                     const { id: idCenarioOriginal, ...dadosCenario } = cenario;
                     
@@ -15584,7 +15672,9 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
             }
         }
         
-        // Atualiza a tarefa criada com os dados originais (exceto ID e cenários que já foram movidos)
+        // Passo 3: Atualiza a tarefa criada com os dados originais
+        atualizarModalLoading(85, 'Finalizando movimentação...');
+        
         const dadosTarefaAtualizados = {
             ...dadosTarefa,
             cenarios: tarefaCriada.cenarios || [] // Usa os cenários já movidos
@@ -15601,8 +15691,14 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
         );
         await sprintService.atualizarTarefas(sprintDestinoId, tarefasDestino);
         
-        // Remove a tarefa da sprint origem
+        // Passo 4: Remove a tarefa da sprint origem
+        atualizarModalLoading(95, 'Removendo tarefa da sprint origem...');
         await sprintService.excluirTarefa(sprintOrigemId, tarefaId);
+        
+        // Fecha modal de loading
+        atualizarModalLoading(100, 'Concluído!');
+        await new Promise(resolve => setTimeout(resolve, 500));
+        fecharModalLoading();
         
         // Mostra resultado
         let mensagem = `Tarefa movida com sucesso!\n\n✅ Tarefa "${tarefa.titulo}" movida de "${sprintOrigem.nome}" para "${sprintDestino.nome}"`;
@@ -15635,6 +15731,7 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
         
     } catch (error) {
         console.error('Erro ao mover tarefa:', error);
+        fecharModalLoading();
         mostrarModalErro(`Erro ao mover tarefa: ${error.message}`, 'Erro');
     }
 };
