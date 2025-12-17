@@ -3266,25 +3266,25 @@ const renderizarCenarios = () => {
             });
             
             return `
-                <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: rgba(242, 241, 238, 0.6); border-radius: 8px; width: 280px; max-height: calc(100vh - 220px);">
-                    <div class="px-3 py-2 flex items-center justify-between flex-shrink-0">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <div class="w-3 h-3 rounded flex-shrink-0" style="background: ${status.cor};"></div>
+                <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: rgba(242, 241, 238, 0.6); border-radius: 8px; width: 300px; min-width: 300px; max-height: calc(100vh - 200px); margin-right: 12px;">
+                    <div class="px-4 py-3 flex items-center justify-between flex-shrink-0 border-b" style="border-color: rgba(55, 53, 47, 0.09);">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <div class="w-3 h-3 rounded-full flex-shrink-0" style="background: ${status.cor};"></div>
                             <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${status.nome}</h3>
-                            <span class="px-1.5 py-0.5 text-xs rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">
+                            <span class="px-2 py-0.5 text-xs font-medium rounded-full flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.8);">
                                 ${cenariosStatus.length}
                             </span>
                         </div>
                     </div>
-                    <div class="flex-1 overflow-y-auto px-2 pb-2 space-y-2 kanban-scroll" style="scrollbar-width: thin; min-height: 200px;">
+                    <div class="flex-1 overflow-y-auto px-3 py-3 space-y-3 kanban-scroll" style="scrollbar-width: thin; min-height: 200px;">
                         ${cenariosStatus.map(cenario => {
                             // Usa permissões da tarefa (mais restritivas)
                             const card = criarCardCenarioKanban(cenario, apenasVisualizadorFinal, sprint.id, tarefa.id);
                             return card.outerHTML;
                         }).join('')}
                         ${cenariosStatus.length === 0 ? `
-                            <div class="text-center py-8 px-4">
-                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Nenhum cenário ${status.id}</p>
+                            <div class="text-center py-12 px-4">
+                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Nenhum cenário ${status.id === 'pendente' ? 'pendente' : status.id === 'em-progresso' ? 'em progresso' : status.id === 'aprovado' ? 'aprovado' : 'falhou'}</p>
                             </div>
                         ` : ''}
                     </div>
@@ -3332,21 +3332,25 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
     const descricao = cenario.descricao || cenario.passos || cenario.resultadoEsperado || 'Sem descrição';
     
     const item = document.createElement('div');
-    item.className = 'cenario-card p-3 cursor-pointer fade-in';
+    item.className = 'cenario-card cursor-pointer fade-in';
     item.style.background = '#ffffff';
     item.style.borderRadius = '8px';
     item.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
-    item.style.transition = 'box-shadow 100ms ease-in 0s';
+    item.style.transition = 'box-shadow 100ms ease-in 0s, transform 100ms ease-in 0s';
     item.style.wordWrap = 'break-word';
     item.style.overflowWrap = 'break-word';
+    item.style.padding = '12px';
+    item.style.marginBottom = '0';
     item.setAttribute('data-cenario-id', cenario.id);
     
     // Hover effects
     item.onmouseover = function() {
-        this.style.boxShadow = 'rgba(15, 15, 15, 0.2) 0px 2px 4px';
+        this.style.boxShadow = 'rgba(15, 15, 15, 0.2) 0px 2px 8px';
+        this.style.transform = 'translateY(-2px)';
     };
     item.onmouseout = function() {
         this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+        this.style.transform = 'translateY(0)';
     };
     
     item.innerHTML = `
@@ -3381,37 +3385,31 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
             ${escapeHtml(descricao)}
         </p>
         
-        <div class="flex items-center justify-between pt-2 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-            <div class="flex items-center gap-2">
-                ${!apenasVisualizador ? `
-                <select 
-                    data-cenario-status-id="${cenario.id}"
-                    class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer"
-                    style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);"
-                    onchange="atualizarStatusCenario('${sprintId}', '${tarefaId}', '${cenario.id}', this.value)"
-                    onclick="event.stopPropagation()"
-                >
-                    <option value="pendente" ${statusNormalizado === 'pendente' ? 'selected' : ''}>Pendente</option>
-                    <option value="em-progresso" ${statusNormalizado === 'em-progresso' ? 'selected' : ''}>Em progresso</option>
-                    <option value="aprovado" ${statusNormalizado === 'aprovado' ? 'selected' : ''}>Aprovado</option>
-                    <option value="falhou" ${statusNormalizado === 'falhou' ? 'selected' : ''}>Falhou</option>
-                </select>
-                ` : `
-                <span class="px-2 py-1 rounded text-xs font-medium" style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
-                    ${statusInfo.nome}
-                </span>
-                `}
-
-            <br>
-            </div>
-                    <div class="flex items-center justify-between pt-2" style="border-color: rgba(55, 53, 47, 0.09);">
+        <div class="flex items-center justify-between pt-3 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
             <div class="flex items-center gap-1 text-xs" style="color: rgba(55, 53, 47, 0.65);">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
                 <span>${evidenciasCount} evidência${evidenciasCount !== 1 ? 's' : ''}</span>
             </div>
-        </div>
+            ${!apenasVisualizador ? `
+            <select 
+                data-cenario-status-id="${cenario.id}"
+                class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer"
+                style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);"
+                onchange="atualizarStatusCenario('${sprintId}', '${tarefaId}', '${cenario.id}', this.value)"
+                onclick="event.stopPropagation()"
+            >
+                <option value="pendente" ${statusNormalizado === 'pendente' ? 'selected' : ''}>Pendente</option>
+                <option value="em-progresso" ${statusNormalizado === 'em-progresso' ? 'selected' : ''}>Em progresso</option>
+                <option value="aprovado" ${statusNormalizado === 'aprovado' ? 'selected' : ''}>Aprovado</option>
+                <option value="falhou" ${statusNormalizado === 'falhou' ? 'selected' : ''}>Falhou</option>
+            </select>
+            ` : `
+            <span class="px-2 py-1 rounded text-xs font-medium" style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
+                ${statusInfo.nome}
+            </span>
+            `}
         </div>
     `;
     
