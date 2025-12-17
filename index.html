@@ -1105,37 +1105,30 @@
                                 <span id="breadcrumb-tarefa-cenarios" class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Tarefa</span>
                             </div>
                             
-                            <!-- Título -->
-                            <div class="flex items-center gap-3 group">
-                                <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
-                                    <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                    </svg>
-                                </div>
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex items-center gap-2">
-                                        <h1 id="titulo-tarefa-selecionada" class="text-2xl font-semibold break-words" style="color: rgb(55, 53, 47);">Cenários de Teste</h1>
-                                        <button 
-                                            id="btn-editar-titulo-tarefa"
-                                            class="p-1.5 rounded transition-all flex-shrink-0"
-                                            style="color: rgba(55, 53, 47, 0.65); opacity: 0;"
-                                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'; this.style.opacity='1'"
-                                            onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'; this.style.opacity='0'"
-                                            title="Editar Título da Tarefa"
-                                        >
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                                            </svg>
-                                        </button>
-                                    </div>
-                                    <p class="text-sm mt-1" style="color: rgba(55, 53, 47, 0.65);">Gerencie os cenários de teste desta tarefa</p>
-                                </div>
-                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Primeira linha: Título da tarefa -->
+                    <div class="w-full mb-3">
+                        <div class="flex items-center gap-2 group">
+                            <h1 id="titulo-tarefa-selecionada" class="text-2xl font-semibold break-words flex-1" style="color: rgb(55, 53, 47);">Cenários de Teste</h1>
+                            <button 
+                                id="btn-editar-titulo-tarefa"
+                                class="p-1.5 rounded transition-all flex-shrink-0"
+                                style="color: rgba(55, 53, 47, 0.65); opacity: 0;"
+                                onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'; this.style.opacity='1'"
+                                onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'; this.style.opacity='0'"
+                                title="Editar Título da Tarefa"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                </svg>
+                            </button>
                         </div>
                     </div>
                     
                     <!-- Segunda linha: Botões alinhados à direita -->
-                    <div class="flex items-center gap-2 flex-shrink-0 justify-end">
+                    <div class="w-full flex items-center gap-2 flex-shrink-0 justify-end">
                         <button 
                             id="btn-ativar-selecao"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
