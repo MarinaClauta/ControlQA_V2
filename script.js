@@ -11058,6 +11058,32 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     
+    // Event listener para importar JSON completo
+    const btnImportarJSON = document.getElementById('btn-importar-json');
+    const inputImportarJSON = document.getElementById('input-importar-json');
+    if (btnImportarJSON && inputImportarJSON) {
+        btnImportarJSON.addEventListener('click', () => {
+            inputImportarJSON.click();
+        });
+        
+        inputImportarJSON.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                await importarDadosCompletoJSON(file);
+                // Limpa o input para permitir importar o mesmo arquivo novamente
+                e.target.value = '';
+            }
+        });
+    }
+    
+    // Event listener para mudar cenários de sprint
+    const btnMudarCenariosSprint = document.getElementById('btn-mudar-cenarios-sprint');
+    if (btnMudarCenariosSprint) {
+        btnMudarCenariosSprint.addEventListener('click', () => {
+            abrirModalMudarCenariosSprint();
+        });
+    }
+    
     // 7.2. Evento: Exportar PDF da Tarefa
     const btnExportarTarefaPDF = document.getElementById('btn-exportar-tarefa-pdf');
     if (btnExportarTarefaPDF) {
@@ -14800,6 +14826,525 @@ const importarCenariosCSV = async (file) => {
     } catch (error) {
         console.error('Erro ao importar CSV:', error);
         mostrarModalErro(`Erro ao processar o arquivo CSV: ${error.message}`, 'Erro na Importação');
+    }
+};
+
+/**
+ * Importa dados completos de um arquivo JSON (dados-completo.json)
+ * O arquivo pode conter sprints, tarefas e cenários completos
+ * @param {File} file - Arquivo JSON
+ */
+const importarDadosCompletoJSON = async (file) => {
+    if (!file) {
+        mostrarModalAviso('Nenhum arquivo selecionado.', 'Atenção');
+        return;
+    }
+    
+    try {
+        console.log('[Importação JSON] Iniciando leitura do arquivo:', file.name);
+        
+        // Lê o arquivo
+        const text = await file.text();
+        console.log('[Importação JSON] Arquivo lido, tamanho:', text.length, 'caracteres');
+        
+        // Parseia o JSON
+        let dados;
+        try {
+            dados = JSON.parse(text);
+        } catch (parseError) {
+            console.error('[Importação JSON] Erro ao parsear JSON:', parseError);
+            mostrarModalErro('O arquivo JSON está inválido ou corrompido.', 'Erro na Importação');
+            return;
+        }
+        
+        console.log('[Importação JSON] JSON parseado com sucesso');
+        
+        // Valida estrutura básica
+        if (!dados || typeof dados !== 'object') {
+            mostrarModalErro('O arquivo JSON não contém dados válidos.', 'Erro na Importação');
+            return;
+        }
+        
+        // Verifica se é um array de sprints ou um objeto com sprints
+        let sprintsParaImportar = [];
+        if (Array.isArray(dados)) {
+            sprintsParaImportar = dados;
+        } else if (dados.sprints && Array.isArray(dados.sprints)) {
+            sprintsParaImportar = dados.sprints;
+        } else if (dados.sprint && Array.isArray(dados.sprint)) {
+            sprintsParaImportar = dados.sprint;
+        } else {
+            // Tenta usar o próprio objeto como uma sprint
+            sprintsParaImportar = [dados];
+        }
+        
+        if (sprintsParaImportar.length === 0) {
+            mostrarModalAviso('O arquivo JSON não contém sprints para importar.', 'Atenção');
+            return;
+        }
+        
+        console.log(`[Importação JSON] Encontradas ${sprintsParaImportar.length} sprint(s) para importar`);
+        
+        // Conta total de tarefas e cenários
+        let totalTarefas = 0;
+        let totalCenarios = 0;
+        sprintsParaImportar.forEach(sprint => {
+            if (sprint.tarefas && Array.isArray(sprint.tarefas)) {
+                totalTarefas += sprint.tarefas.length;
+                sprint.tarefas.forEach(tarefa => {
+                    if (tarefa.cenarios && Array.isArray(tarefa.cenarios)) {
+                        totalCenarios += tarefa.cenarios.length;
+                    }
+                });
+            }
+        });
+        
+        // Confirma a importação
+        const mensagemConfirmacao = `Deseja importar os seguintes dados?\n\n` +
+            `📦 ${sprintsParaImportar.length} Sprint(s)\n` +
+            `📋 ${totalTarefas} Tarefa(s)\n` +
+            `✅ ${totalCenarios} Cenário(s)\n\n` +
+            `⚠️ Atenção: As sprints serão criadas com novos IDs.`;
+        
+        if (!confirm(mensagemConfirmacao)) {
+            return;
+        }
+        
+        // Importa as sprints
+        let sucessoSprints = 0;
+        let sucessoTarefas = 0;
+        let sucessoCenarios = 0;
+        let falhas = 0;
+        const erros = [];
+        
+        const currentUserId = currentUser?.uid || auth?.currentUser?.uid;
+        if (!currentUserId) {
+            mostrarModalErro('Você precisa estar autenticado para importar dados.', 'Erro na Importação');
+            return;
+        }
+        
+        for (let i = 0; i < sprintsParaImportar.length; i++) {
+            const sprintData = sprintsParaImportar[i];
+            try {
+                console.log(`[Importação JSON] Processando sprint ${i + 1}/${sprintsParaImportar.length}: "${sprintData.nome || 'Sem nome'}"`);
+                
+                // Cria nova sprint
+                const nomeSprint = sprintData.nome || `Sprint Importada ${i + 1}`;
+                const novaSprintId = await sprintService.adicionarSprint(nomeSprint, currentUserId);
+                console.log(`[Importação JSON] Sprint criada: ${novaSprintId}`);
+                sucessoSprints++;
+                
+                // Busca a sprint criada para atualizar
+                let sprintCriada = getSprint(novaSprintId);
+                if (!sprintCriada) {
+                    // Aguarda um pouco para sincronização
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    sprintCriada = getSprint(novaSprintId);
+                }
+                
+                if (!sprintCriada) {
+                    throw new Error('Sprint criada não encontrada após criação');
+                }
+                
+                // Importa tarefas e cenários
+                if (sprintData.tarefas && Array.isArray(sprintData.tarefas)) {
+                    const tarefasParaImportar = sprintData.tarefas;
+                    
+                    for (let j = 0; j < tarefasParaImportar.length; j++) {
+                        const tarefaData = tarefasParaImportar[j];
+                        try {
+                            console.log(`[Importação JSON] Processando tarefa ${j + 1}/${tarefasParaImportar.length}: "${tarefaData.titulo || 'Sem título'}"`);
+                            
+                            // Adiciona tarefa
+                            const tituloTarefa = tarefaData.titulo || `Tarefa ${j + 1}`;
+                            await sprintService.adicionarTarefa(novaSprintId, tituloTarefa);
+                            sucessoTarefas++;
+                            
+                            // Busca a tarefa criada
+                            await new Promise(resolve => setTimeout(resolve, 300));
+                            sprintCriada = getSprint(novaSprintId);
+                            const tarefaCriada = sprintCriada?.tarefas?.find(t => t.titulo === tituloTarefa);
+                            
+                            if (!tarefaCriada) {
+                                console.warn(`[Importação JSON] Tarefa criada não encontrada: ${tituloTarefa}`);
+                                continue;
+                            }
+                            
+                            // Importa cenários
+                            if (tarefaData.cenarios && Array.isArray(tarefaData.cenarios)) {
+                                const idsExistentes = await sprintService.coletarTodosIdsCenarios();
+                                
+                                for (let k = 0; k < tarefaData.cenarios.length; k++) {
+                                    const cenarioData = tarefaData.cenarios[k];
+                                    try {
+                                        // Remove ID antigo e preserva outros dados
+                                        const { id, ...dadosCenario } = cenarioData;
+                                        
+                                        // Garante campos obrigatórios
+                                        if (!dadosCenario.funcionalidade || !dadosCenario.titulo) {
+                                            console.warn(`[Importação JSON] Cenário ${k + 1} ignorado: falta funcionalidade ou título`);
+                                            continue;
+                                        }
+                                        
+                                        // Salva cenário (ID será gerado automaticamente)
+                                        await sprintService.salvarCenario(
+                                            novaSprintId,
+                                            tarefaCriada.id,
+                                            {
+                                                ...dadosCenario,
+                                                evidencias: dadosCenario.evidencias || []
+                                            },
+                                            currentUserId
+                                        );
+                                        sucessoCenarios++;
+                                        
+                                        // Pequeno delay entre salvamentos
+                                        await new Promise(resolve => setTimeout(resolve, 100));
+                                    } catch (errorCenario) {
+                                        falhas++;
+                                        erros.push(`Erro ao importar cenário "${cenarioData.titulo || k + 1}": ${errorCenario.message}`);
+                                        console.error(`[Importação JSON] Erro ao importar cenário:`, errorCenario);
+                                    }
+                                }
+                            }
+                        } catch (errorTarefa) {
+                            falhas++;
+                            erros.push(`Erro ao importar tarefa "${tarefaData.titulo || j + 1}": ${errorTarefa.message}`);
+                            console.error(`[Importação JSON] Erro ao importar tarefa:`, errorTarefa);
+                        }
+                    }
+                }
+                
+                // Pequeno delay entre sprints
+                if (i < sprintsParaImportar.length - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+            } catch (errorSprint) {
+                falhas++;
+                erros.push(`Erro ao importar sprint "${sprintData.nome || i + 1}": ${errorSprint.message}`);
+                console.error(`[Importação JSON] Erro ao importar sprint:`, errorSprint);
+            }
+        }
+        
+        console.log(`[Importação JSON] Importação concluída: ${sucessoSprints} sprint(s), ${sucessoTarefas} tarefa(s), ${sucessoCenarios} cenário(s), ${falhas} falha(s)`);
+        
+        // Mostra resultado
+        let mensagemResultado = `Importação concluída!\n\n` +
+            `✅ ${sucessoSprints} Sprint(s) importada(s)\n` +
+            `✅ ${sucessoTarefas} Tarefa(s) importada(s)\n` +
+            `✅ ${sucessoCenarios} Cenário(s) importado(s)`;
+        
+        if (falhas > 0) {
+            mensagemResultado += `\n\n❌ ${falhas} erro(s) ocorreram`;
+            if (erros.length > 0) {
+                mensagemResultado += `\n\nErros:\n${erros.slice(0, 5).join('\n')}`;
+                if (erros.length > 5) {
+                    mensagemResultado += `\n... e mais ${erros.length - 5} erro(s)`;
+                }
+            }
+        }
+        
+        if (sucessoSprints > 0 || sucessoTarefas > 0 || sucessoCenarios > 0) {
+            mostrarModalSucesso(mensagemResultado, 'Importação Concluída');
+            
+            // Atualiza a lista de sprints
+            setTimeout(() => {
+                if (typeof renderizarSprints === 'function') {
+                    renderizarSprints();
+                }
+            }, 1000);
+        } else {
+            mostrarModalErro(mensagemResultado, 'Erro na Importação');
+        }
+        
+    } catch (error) {
+        console.error('Erro ao importar JSON:', error);
+        mostrarModalErro(`Erro ao processar o arquivo JSON: ${error.message}`, 'Erro na Importação');
+    }
+};
+
+/**
+ * Abre modal para mudar cenários de teste entre sprints
+ */
+const abrirModalMudarCenariosSprint = () => {
+    if (!sprintSelecionadaId || !tarefaSelecionadaId) {
+        mostrarModalAviso('Selecione uma Sprint e uma Tarefa primeiro.', 'Atenção');
+        return;
+    }
+    
+    const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+    if (!tarefa || !tarefa.cenarios || tarefa.cenarios.length === 0) {
+        mostrarModalAviso('Esta tarefa não possui cenários para mover.', 'Atenção');
+        return;
+    }
+    
+    // Cria modal dinamicamente
+    const modalId = 'modal-mudar-cenarios-sprint';
+    let modal = document.getElementById(modalId);
+    
+    if (modal) {
+        modal.remove();
+    }
+    
+    modal = document.createElement('div');
+    modal.id = modalId;
+    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+    modal.innerHTML = `
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background: rgb(255, 255, 255);">
+            <div class="p-6 border-b" style="border-bottom: 1px solid rgba(55, 53, 47, 0.16);">
+                <h2 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Mudar Cenários de Teste de Sprint</h2>
+            </div>
+            <div class="p-6">
+                <p class="mb-4" style="color: rgb(55, 53, 47);">
+                    Selecione os cenários que deseja mover e escolha a Sprint e Tarefa de destino.
+                </p>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Cenários da Tarefa Atual:</label>
+                    <div id="lista-cenarios-mover" class="border rounded-lg p-3 max-h-60 overflow-y-auto" style="border: 1px solid rgba(55, 53, 47, 0.16);">
+                        <!-- Cenários serão inseridos aqui -->
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Sprint de Destino:</label>
+                    <select id="select-sprint-destino" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);">
+                        <option value="">Selecione uma Sprint...</option>
+                    </select>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Tarefa de Destino:</label>
+                    <select id="select-tarefa-destino" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);" disabled>
+                        <option value="">Selecione uma Sprint primeiro...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="p-6 border-t flex justify-end gap-3" style="border-top: 1px solid rgba(55, 53, 47, 0.16);">
+                <button 
+                    id="btn-cancelar-mudar-cenarios"
+                    class="px-4 py-2 rounded-lg text-sm font-medium transition-all"
+                    style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                >
+                    Cancelar
+                </button>
+                <button 
+                    id="btn-confirmar-mudar-cenarios"
+                    class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all"
+                    style="background: rgb(46, 170, 220);"
+                    onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                    onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                    disabled
+                >
+                    Mover Cenários
+                </button>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Preenche lista de cenários
+    const listaCenarios = document.getElementById('lista-cenarios-mover');
+    tarefa.cenarios.forEach(cenario => {
+        const item = document.createElement('div');
+        item.className = 'flex items-center gap-2 mb-2';
+        item.innerHTML = `
+            <input type="checkbox" class="checkbox-cenario-mover" value="${cenario.id}" data-cenario-id="${cenario.id}" checked>
+            <label class="flex-1 cursor-pointer" style="color: rgb(55, 53, 47);">
+                <strong>${escapeHtml(cenario.titulo || 'Sem título')}</strong>
+                ${cenario.funcionalidade ? `<span class="text-xs opacity-70"> - ${escapeHtml(cenario.funcionalidade)}</span>` : ''}
+            </label>
+        `;
+        listaCenarios.appendChild(item);
+    });
+    
+    // Preenche select de sprints (exclui a sprint atual)
+    const selectSprint = document.getElementById('select-sprint-destino');
+    const sprints = appState?.sprints || estado || [];
+    sprints.forEach(sprint => {
+        if (sprint.id !== sprintSelecionadaId && !sprint.excluida) {
+            const option = document.createElement('option');
+            option.value = sprint.id;
+            option.textContent = sprint.nome || 'Sprint sem nome';
+            selectSprint.appendChild(option);
+        }
+    });
+    
+    // Atualiza tarefas quando sprint é selecionada
+    selectSprint.addEventListener('change', () => {
+        const sprintId = selectSprint.value;
+        const selectTarefa = document.getElementById('select-tarefa-destino');
+        const btnConfirmar = document.getElementById('btn-confirmar-mudar-cenarios');
+        
+        selectTarefa.innerHTML = '<option value="">Selecione uma tarefa...</option>';
+        selectTarefa.disabled = !sprintId;
+        btnConfirmar.disabled = !sprintId;
+        
+        if (sprintId) {
+            const sprintDestino = getSprint(sprintId);
+            if (sprintDestino && sprintDestino.tarefas) {
+                sprintDestino.tarefas.forEach(tarefa => {
+                    const option = document.createElement('option');
+                    option.value = tarefa.id;
+                    option.textContent = tarefa.titulo || 'Tarefa sem título';
+                    selectTarefa.appendChild(option);
+                });
+                selectTarefa.disabled = false;
+            }
+        }
+        
+        // Habilita botão quando tudo estiver selecionado
+        atualizarEstadoBotaoConfirmar();
+    });
+    
+    const selectTarefa = document.getElementById('select-tarefa-destino');
+    selectTarefa.addEventListener('change', atualizarEstadoBotaoConfirmar);
+    
+    // Atualiza estado do botão confirmar
+    function atualizarEstadoBotaoConfirmar() {
+        const btnConfirmar = document.getElementById('btn-confirmar-mudar-cenarios');
+        const checkboxes = document.querySelectorAll('.checkbox-cenario-mover:checked');
+        const temSprint = selectSprint.value;
+        const temTarefa = selectTarefa.value;
+        const temCenarios = checkboxes.length > 0;
+        
+        btnConfirmar.disabled = !(temSprint && temTarefa && temCenarios);
+    }
+    
+    // Event listeners
+    document.querySelectorAll('.checkbox-cenario-mover').forEach(checkbox => {
+        checkbox.addEventListener('change', atualizarEstadoBotaoConfirmar);
+    });
+    
+    document.getElementById('btn-cancelar-mudar-cenarios').addEventListener('click', () => {
+        modal.remove();
+    });
+    
+    document.getElementById('btn-confirmar-mudar-cenarios').addEventListener('click', async () => {
+        const sprintDestinoId = selectSprint.value;
+        const tarefaDestinoId = selectTarefa.value;
+        const checkboxes = document.querySelectorAll('.checkbox-cenario-mover:checked');
+        const cenarioIds = Array.from(checkboxes).map(cb => cb.value);
+        
+        if (!sprintDestinoId || !tarefaDestinoId || cenarioIds.length === 0) {
+            mostrarModalAviso('Selecione sprint, tarefa e pelo menos um cenário.', 'Atenção');
+            return;
+        }
+        
+        await moverCenariosEntreSprints(sprintSelecionadaId, tarefaSelecionadaId, sprintDestinoId, tarefaDestinoId, cenarioIds);
+        modal.remove();
+    });
+    
+    // Fecha ao clicar fora
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.remove();
+        }
+    });
+};
+
+/**
+ * Move cenários entre sprints/tarefas
+ */
+const moverCenariosEntreSprints = async (sprintOrigemId, tarefaOrigemId, sprintDestinoId, tarefaDestinoId, cenarioIds) => {
+    try {
+        console.log(`[Mover Cenários] Movendo ${cenarioIds.length} cenário(s) de ${sprintOrigemId}/${tarefaOrigemId} para ${sprintDestinoId}/${tarefaDestinoId}`);
+        
+        const sprintOrigem = getSprint(sprintOrigemId);
+        const tarefaOrigem = getTarefa(sprintOrigemId, tarefaOrigemId);
+        
+        if (!sprintOrigem || !tarefaOrigem) {
+            mostrarModalErro('Sprint ou tarefa de origem não encontrada.', 'Erro');
+            return;
+        }
+        
+        const sprintDestino = getSprint(sprintDestinoId);
+        const tarefaDestino = getTarefa(sprintDestinoId, tarefaDestinoId);
+        
+        if (!sprintDestino || !tarefaDestino) {
+            mostrarModalErro('Sprint ou tarefa de destino não encontrada.', 'Erro');
+            return;
+        }
+        
+        // Confirmação
+        if (!confirm(`Deseja mover ${cenarioIds.length} cenário(s) de "${tarefaOrigem.titulo}" para "${tarefaDestino.titulo}"?`)) {
+            return;
+        }
+        
+        // Coleta cenários a mover
+        const cenariosParaMover = tarefaOrigem.cenarios.filter(c => cenarioIds.includes(c.id));
+        
+        if (cenariosParaMover.length === 0) {
+            mostrarModalAviso('Nenhum cenário válido encontrado para mover.', 'Atenção');
+            return;
+        }
+        
+        // Move cada cenário
+        let sucesso = 0;
+        let falhas = 0;
+        const erros = [];
+        
+        const currentUserId = currentUser?.uid || auth?.currentUser?.uid;
+        
+        for (const cenario of cenariosParaMover) {
+            try {
+                // Remove ID para gerar novo na tarefa destino
+                const { id: idOriginal, ...dadosCenario } = cenario;
+                
+                // Adiciona na tarefa destino (novo ID será gerado automaticamente)
+                await sprintService.salvarCenario(
+                    sprintDestinoId,
+                    tarefaDestinoId,
+                    {
+                        ...dadosCenario,
+                        evidencias: dadosCenario.evidencias || []
+                    },
+                    currentUserId
+                );
+                
+                // Remove da tarefa origem usando o ID original
+                await sprintService.excluirCenario(sprintOrigemId, tarefaOrigemId, idOriginal);
+                
+                sucesso++;
+                
+                // Pequeno delay
+                await new Promise(resolve => setTimeout(resolve, 100));
+            } catch (error) {
+                falhas++;
+                erros.push(`Erro ao mover "${cenario.titulo}": ${error.message}`);
+                console.error(`[Mover Cenários] Erro:`, error);
+            }
+        }
+        
+        // Mostra resultado
+        let mensagem = `Movimentação concluída!\n\n✅ ${sucesso} cenário(s) movido(s) com sucesso`;
+        
+        if (falhas > 0) {
+            mensagem += `\n❌ ${falhas} cenário(s) falharam`;
+            if (erros.length > 0) {
+                mensagem += `\n\nErros:\n${erros.slice(0, 3).join('\n')}`;
+            }
+        }
+        
+        if (sucesso > 0) {
+            mostrarModalSucesso(mensagem, 'Movimentação Concluída');
+            
+            // Atualiza a lista de cenários
+            setTimeout(() => {
+                if (typeof renderizarCenarios === 'function') {
+                    renderizarCenarios();
+                }
+            }, 500);
+        } else {
+            mostrarModalErro(mensagem, 'Erro na Movimentação');
+        }
+        
+    } catch (error) {
+        console.error('Erro ao mover cenários:', error);
+        mostrarModalErro(`Erro ao mover cenários: ${error.message}`, 'Erro');
     }
 };
 
