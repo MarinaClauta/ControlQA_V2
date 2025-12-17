@@ -9420,7 +9420,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
             doc.setFontSize(22);
             doc.setFont(undefined, 'bold');
             doc.setTextColor(255, 255, 255);
-            doc.text('Cenários de Teste', pageWidth / 2, 20, { align: 'center' });
+            doc.text('Test scenario', pageWidth / 2, 20, { align: 'center' });
 
             // Sprint centralizado abaixo do título
             doc.setFontSize(12);
@@ -9856,7 +9856,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
         doc.setFontSize(22);
         doc.setFont(undefined, 'bold');
         doc.setTextColor(255, 255, 255);
-        doc.text('Cenários de Teste', pageWidth / 2, 20, { align: 'center' });
+        doc.text('Test scenario', pageWidth / 2, 20, { align: 'center' });
 
         // Sprint centralizado abaixo do título
         doc.setFontSize(12);
@@ -13863,7 +13863,7 @@ const exportarCenarioPDF = () => {
         doc.setFontSize(22);
         doc.setFont(undefined, 'bold');
         doc.setTextColor(255, 255, 255);
-        doc.text('Cenário de Teste', pageWidth / 2, 20, { align: 'center' });
+        doc.text('Test scenario', pageWidth / 2, 20, { align: 'center' });
 
         // Sprint centralizado abaixo do título
         doc.setFontSize(12);
