@@ -1302,6 +1302,8 @@ const atualizarTituloTarefa = async (sprintId, tarefaId, novoTitulo) => {
         getSprint,
         getTarefa,
         sprintService,
+        firestoreService,
+        SPRINT_COLLECTION,
         currentUser,
         ehOwnerRecurso,
         podeEditarRecurso,
@@ -1854,8 +1856,11 @@ const _renderizarSprintsDashboardOriginal = async () => {
         }
     }
     
+    // Ordena sprints por data de criação (mais recente primeiro)
+    const sprintsOrdenadas = ordenarSprints(sprintsParaRenderizar, 'data-criacao');
+    
     // Renderiza cada sprint
-    sprintsParaRenderizar.forEach(sprint => {
+    sprintsOrdenadas.forEach(sprint => {
         const card = document.createElement('div');
         card.className = 'sprint-card bg-white rounded-lg border p-6 cursor-pointer fade-in';
         card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
@@ -2258,7 +2263,10 @@ const renderizarSprintsAtivas = (lista) => {
         return;
     }
 
-    estado.forEach(sprint => {
+    // Ordena sprints por data de criação (mais recente primeiro)
+    const sprintsOrdenadas = ordenarSprints(estado, 'data-criacao');
+    
+    sprintsOrdenadas.forEach(sprint => {
         const item = document.createElement('li');
         const isSelected = sprint.id === sprintSelecionadaId;
         item.className = `notion-card px-2 py-1.5 rounded mb-0.5 ${isSelected ? 'selected' : ''}`;
@@ -2335,7 +2343,10 @@ const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
     
     if (lixeiraVazia) lixeiraVazia.classList.add('hidden');
     
-    sprintsExcluidas.forEach((sprint, index) => {
+    // Ordena sprints excluídas por data de criação (mais recente primeiro)
+    const sprintsExcluidasOrdenadas = ordenarSprints(sprintsExcluidas, 'data-criacao');
+    
+    sprintsExcluidasOrdenadas.forEach((sprint, index) => {
         if (!sprint || !sprint.id) {
             console.warn('Sprint inválida encontrada:', sprint);
             return;
@@ -4628,7 +4639,7 @@ let chartCenariosDistribuicao = null;
 let dashboardFiltros = {
     sprintId: '',
     status: '',
-    ordenarPor: 'nome'
+    ordenarPor: 'data-criacao'
 };
 
 // Função original de renderização do dashboard
@@ -4815,6 +4826,14 @@ const ordenarSprints = (sprints, criterio) => {
     const sprintsOrdenadas = [...sprints];
     
     switch (criterio) {
+        case 'data-criacao':
+            sprintsOrdenadas.sort((a, b) => {
+                // Ordena por data de criação (mais recente primeiro)
+                const dataA = a.criadaEm ? new Date(a.criadaEm).getTime() : 0;
+                const dataB = b.criadaEm ? new Date(b.criadaEm).getTime() : 0;
+                return dataB - dataA; // Mais recente primeiro (descendente)
+            });
+            break;
         case 'taxa-aprovacao':
             sprintsOrdenadas.sort((a, b) => {
                 const taxaA = calcularTaxaAprovacaoSprint(a);
@@ -4837,11 +4856,18 @@ const ordenarSprints = (sprints, criterio) => {
             });
             break;
         case 'nome':
-        default:
             sprintsOrdenadas.sort((a, b) => {
                 const nomeA = (a.nome || '').toLowerCase();
                 const nomeB = (b.nome || '').toLowerCase();
                 return nomeA.localeCompare(nomeB);
+            });
+            break;
+        default:
+            // Por padrão, ordena por data de criação (mais recente primeiro)
+            sprintsOrdenadas.sort((a, b) => {
+                const dataA = a.criadaEm ? new Date(a.criadaEm).getTime() : 0;
+                const dataB = b.criadaEm ? new Date(b.criadaEm).getTime() : 0;
+                return dataB - dataA; // Mais recente primeiro (descendente)
             });
             break;
     }
@@ -5074,7 +5100,7 @@ const atualizarFiltroSprints = (sprintsAtivas) => {
 const aplicarFiltrosDashboard = () => {
     const filtroSprint = document.getElementById('db-filtro-sprint')?.value || '';
     const filtroStatus = document.getElementById('db-filtro-status')?.value || '';
-    const ordenarPor = document.getElementById('db-ordenar-por')?.value || 'nome';
+    const ordenarPor = document.getElementById('db-ordenar-por')?.value || 'data-criacao';
     
     dashboardFiltros = {
         sprintId: filtroSprint,
@@ -5115,12 +5141,12 @@ const limparFiltrosDashboard = () => {
     
     if (filtroSprint) filtroSprint.value = '';
     if (filtroStatus) filtroStatus.value = '';
-    if (ordenarPor) ordenarPor.value = 'nome';
+    if (ordenarPor) ordenarPor.value = 'data-criacao';
     
     dashboardFiltros = {
         sprintId: '',
         status: '',
-        ordenarPor: 'nome'
+        ordenarPor: 'data-criacao'
     };
     
     aplicarFiltrosDashboard();
@@ -14969,41 +14995,28 @@ const importarDadosCompletoJSON = async (file) => {
                 
                 const nomeSprint = sprintData.nome || `Sprint Importada ${i + 1}`;
                 
-                // Verifica se a sprint já existe pelo nome
-                const sprintsExistentes = appState?.sprints || estado || [];
-                let sprintExistente = sprintsExistentes.find(s => 
-                    s.nome && s.nome.trim().toLowerCase() === nomeSprint.trim().toLowerCase() && !s.excluida
-                );
-                
-                let sprintId;
-                let sprintCriada;
-                
+                // IMPORTANTE: Sempre cria nova sprint durante importação
+                // Não faz deduplicação por nome para evitar perda de dados ou modificações inesperadas
+                // Se o usuário quiser mesclar dados, deve fazer manualmente
                 const progressoSprint = (i / sprintsParaImportar.length) * 20; // 0-20% para sprints
                 atualizarModalLoading(progressoSprint, `Processando sprint ${i + 1}/${sprintsParaImportar.length}: "${nomeSprint}"`);
                 
-                if (sprintExistente) {
-                    // Usa sprint existente
-                    console.log(`[Importação JSON] Sprint "${nomeSprint}" já existe, usando sprint existente: ${sprintExistente.id}`);
-                    sprintId = sprintExistente.id;
-                    sprintCriada = sprintExistente;
-                } else {
-                    // Cria nova sprint
-                    sprintId = await sprintService.adicionarSprint(nomeSprint, currentUserId);
-                    console.log(`[Importação JSON] Sprint criada: ${sprintId}`);
-                    sucessoSprints++;
-                    itensProcessados++;
-                    
-                    // Busca a sprint criada para atualizar
+                // Cria nova sprint (sempre, mesmo que exista uma com o mesmo nome)
+                const sprintId = await sprintService.adicionarSprint(nomeSprint, currentUserId);
+                console.log(`[Importação JSON] Sprint criada: ${sprintId}`);
+                sucessoSprints++;
+                itensProcessados++;
+                
+                // Busca a sprint criada para atualizar
+                let sprintCriada = getSprint(sprintId);
+                if (!sprintCriada) {
+                    // Aguarda um pouco para sincronização
+                    await new Promise(resolve => setTimeout(resolve, 500));
                     sprintCriada = getSprint(sprintId);
-                    if (!sprintCriada) {
-                        // Aguarda um pouco para sincronização
-                        await new Promise(resolve => setTimeout(resolve, 500));
-                        sprintCriada = getSprint(sprintId);
-                    }
-                    
-                    if (!sprintCriada) {
-                        throw new Error('Sprint criada não encontrada após criação');
-                    }
+                }
+                
+                if (!sprintCriada) {
+                    throw new Error('Sprint criada não encontrada após criação');
                 }
                 
                 // Importa tarefas e cenários
@@ -15024,35 +15037,24 @@ const importarDadosCompletoJSON = async (file) => {
                             const progressoTarefa = 20 + ((j / tarefasParaImportar.length) * 30); // 20-50% para tarefas
                             atualizarModalLoading(progressoTarefa, `Processando tarefa ${j + 1}/${tarefasParaImportar.length}: "${tituloTarefa}"`);
                             
-                            // Verifica se a tarefa já existe
-                            let tarefaExistente = tarefasExistentes.find(t => 
-                                t.titulo && t.titulo.trim().toLowerCase() === tituloTarefa.trim().toLowerCase()
-                            );
+                            // IMPORTANTE: Sempre cria nova tarefa durante importação
+                            // Não faz deduplicação por título para evitar perda de dados ou modificações inesperadas
+                            // Adiciona nova tarefa (sempre, mesmo que exista uma com o mesmo título)
+                            await sprintService.adicionarTarefa(sprintId, tituloTarefa);
+                            sucessoTarefas++;
+                            itensProcessados++;
                             
-                            let tarefaId;
+                            // Busca a tarefa criada
+                            await new Promise(resolve => setTimeout(resolve, 300));
+                            sprintCriada = getSprint(sprintId);
+                            const tarefaCriada = sprintCriada?.tarefas?.find(t => t.titulo === tituloTarefa);
                             
-                            if (tarefaExistente) {
-                                // Usa tarefa existente
-                                console.log(`[Importação JSON] Tarefa "${tituloTarefa}" já existe, usando tarefa existente: ${tarefaExistente.id}`);
-                                tarefaId = tarefaExistente.id;
-                            } else {
-                                // Adiciona nova tarefa
-                                await sprintService.adicionarTarefa(sprintId, tituloTarefa);
-                                sucessoTarefas++;
-                                itensProcessados++;
-                                
-                                // Busca a tarefa criada
-                                await new Promise(resolve => setTimeout(resolve, 300));
-                                sprintCriada = getSprint(sprintId);
-                                const tarefaCriada = sprintCriada?.tarefas?.find(t => t.titulo === tituloTarefa);
-                                
-                                if (!tarefaCriada) {
-                                    console.warn(`[Importação JSON] Tarefa criada não encontrada: ${tituloTarefa}`);
-                                    continue;
-                                }
-                                
-                                tarefaId = tarefaCriada.id;
+                            if (!tarefaCriada) {
+                                console.warn(`[Importação JSON] Tarefa criada não encontrada: ${tituloTarefa}`);
+                                continue;
                             }
+                            
+                            const tarefaId = tarefaCriada.id;
                             
                             // Busca tarefa atualizada para ter lista de cenários atual
                             await new Promise(resolve => setTimeout(resolve, 200));
@@ -15070,17 +15072,9 @@ const importarDadosCompletoJSON = async (file) => {
                                     atualizarModalLoading(progressoCenario, `Importando cenários... (${k + 1}/${cenariosParaImportar.length})`);
                                     
                                     try {
-                                        // Verifica se o cenário já existe pelo título
-                                        const cenarioExistente = cenariosExistentes.find(c => 
-                                            c.titulo && c.titulo.trim().toLowerCase() === (cenarioData.titulo || '').trim().toLowerCase()
-                                        );
-                                        
-                                        if (cenarioExistente) {
-                                            console.log(`[Importação JSON] Cenário "${cenarioData.titulo}" já existe, pulando...`);
-                                            continue;
-                                        }
-                                        
-                                        // Remove ID antigo e preserva outros dados
+                                        // IMPORTANTE: Sempre cria novo cenário durante importação
+                                        // Não faz deduplicação por título para evitar perda de dados ou modificações inesperadas
+                                        // Remove ID antigo e preserva outros dados (novo ID será gerado)
                                         const { id, ...dadosCenario } = cenarioData;
                                         
                                         // Garante campos obrigatórios
