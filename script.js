@@ -11072,24 +11072,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     
-    // Event listener para importar JSON completo (tela de cenários)
-    const btnImportarJSON = document.getElementById('btn-importar-json');
-    const inputImportarJSON = document.getElementById('input-importar-json');
-    if (btnImportarJSON && inputImportarJSON) {
-        btnImportarJSON.addEventListener('click', () => {
-            inputImportarJSON.click();
-        });
-        
-        inputImportarJSON.addEventListener('change', async (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                await importarDadosCompletoJSON(file);
-                // Limpa o input para permitir importar o mesmo arquivo novamente
-                e.target.value = '';
-            }
-        });
-    }
-    
     // Event listener para importar JSON completo (tela principal do APP)
     const btnImportarJSONApp = document.getElementById('btn-importar-json-app');
     const inputImportarJSONApp = document.getElementById('input-importar-json-app');
@@ -14955,6 +14937,9 @@ const importarDadosCompletoJSON = async (file) => {
             return;
         }
         
+        // Mostra modal de loading
+        let modalLoading = mostrarModalLoading('Preparando importação...', 0);
+        
         // Importa as sprints
         let sucessoSprints = 0;
         let sucessoTarefas = 0;
@@ -14964,9 +14949,13 @@ const importarDadosCompletoJSON = async (file) => {
         
         const currentUserId = currentUser?.uid || auth?.currentUser?.uid;
         if (!currentUserId) {
+            fecharModalLoading();
             mostrarModalErro('Você precisa estar autenticado para importar dados.', 'Erro na Importação');
             return;
         }
+        
+        const totalItens = sprintsParaImportar.length + totalTarefas + totalCenarios;
+        let itensProcessados = 0;
         
         for (let i = 0; i < sprintsParaImportar.length; i++) {
             const sprintData = sprintsParaImportar[i];
@@ -14984,6 +14973,9 @@ const importarDadosCompletoJSON = async (file) => {
                 let sprintId;
                 let sprintCriada;
                 
+                const progressoSprint = (i / sprintsParaImportar.length) * 20; // 0-20% para sprints
+                atualizarModalLoading(progressoSprint, `Processando sprint ${i + 1}/${sprintsParaImportar.length}: "${nomeSprint}"`);
+                
                 if (sprintExistente) {
                     // Usa sprint existente
                     console.log(`[Importação JSON] Sprint "${nomeSprint}" já existe, usando sprint existente: ${sprintExistente.id}`);
@@ -14994,6 +14986,7 @@ const importarDadosCompletoJSON = async (file) => {
                     sprintId = await sprintService.adicionarSprint(nomeSprint, currentUserId);
                     console.log(`[Importação JSON] Sprint criada: ${sprintId}`);
                     sucessoSprints++;
+                    itensProcessados++;
                     
                     // Busca a sprint criada para atualizar
                     sprintCriada = getSprint(sprintId);
@@ -15023,6 +15016,9 @@ const importarDadosCompletoJSON = async (file) => {
                             const tituloTarefa = tarefaData.titulo || `Tarefa ${j + 1}`;
                             console.log(`[Importação JSON] Processando tarefa ${j + 1}/${tarefasParaImportar.length}: "${tituloTarefa}"`);
                             
+                            const progressoTarefa = 20 + ((j / tarefasParaImportar.length) * 30); // 20-50% para tarefas
+                            atualizarModalLoading(progressoTarefa, `Processando tarefa ${j + 1}/${tarefasParaImportar.length}: "${tituloTarefa}"`);
+                            
                             // Verifica se a tarefa já existe
                             let tarefaExistente = tarefasExistentes.find(t => 
                                 t.titulo && t.titulo.trim().toLowerCase() === tituloTarefa.trim().toLowerCase()
@@ -15038,6 +15034,7 @@ const importarDadosCompletoJSON = async (file) => {
                                 // Adiciona nova tarefa
                                 await sprintService.adicionarTarefa(sprintId, tituloTarefa);
                                 sucessoTarefas++;
+                                itensProcessados++;
                                 
                                 // Busca a tarefa criada
                                 await new Promise(resolve => setTimeout(resolve, 300));
@@ -15057,11 +15054,16 @@ const importarDadosCompletoJSON = async (file) => {
                             sprintCriada = getSprint(sprintId);
                             const tarefaAtual = sprintCriada?.tarefas?.find(t => t.id === tarefaId);
                             const cenariosExistentes = tarefaAtual?.cenarios || [];
+                            const cenariosParaImportar = tarefaData.cenarios && Array.isArray(tarefaData.cenarios) ? tarefaData.cenarios : [];
                             
                             // Importa cenários que não existem
-                            if (tarefaData.cenarios && Array.isArray(tarefaData.cenarios)) {
-                                for (let k = 0; k < tarefaData.cenarios.length; k++) {
-                                    const cenarioData = tarefaData.cenarios[k];
+                            if (cenariosParaImportar.length > 0) {
+                                for (let k = 0; k < cenariosParaImportar.length; k++) {
+                                    const cenarioData = cenariosParaImportar[k];
+                                    
+                                    const progressoCenario = 50 + ((k / cenariosParaImportar.length) * 45); // 50-95% para cenários
+                                    atualizarModalLoading(progressoCenario, `Importando cenários... (${k + 1}/${cenariosParaImportar.length})`);
+                                    
                                     try {
                                         // Verifica se o cenário já existe pelo título
                                         const cenarioExistente = cenariosExistentes.find(c => 
@@ -15093,6 +15095,7 @@ const importarDadosCompletoJSON = async (file) => {
                                             currentUserId
                                         );
                                         sucessoCenarios++;
+                                        itensProcessados++;
                                         
                                         // Pequeno delay entre salvamentos
                                         await new Promise(resolve => setTimeout(resolve, 100));
@@ -15123,6 +15126,11 @@ const importarDadosCompletoJSON = async (file) => {
         }
         
         console.log(`[Importação JSON] Importação concluída: ${sucessoSprints} sprint(s), ${sucessoTarefas} tarefa(s), ${sucessoCenarios} cenário(s), ${falhas} falha(s)`);
+        
+        // Finaliza loading
+        atualizarModalLoading(100, 'Importação concluída!');
+        await new Promise(resolve => setTimeout(resolve, 500));
+        fecharModalLoading();
         
         // Mostra resultado
         let mensagemResultado = `Importação concluída!\n\n` +
@@ -15155,6 +15163,7 @@ const importarDadosCompletoJSON = async (file) => {
         
     } catch (error) {
         console.error('Erro ao importar JSON:', error);
+        fecharModalLoading();
         mostrarModalErro(`Erro ao processar o arquivo JSON: ${error.message}`, 'Erro na Importação');
     }
 };
