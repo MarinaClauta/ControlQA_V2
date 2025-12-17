@@ -14899,7 +14899,20 @@ const importarDadosCompletoJSON = async (file) => {
         
         // Verifica se é um array de sprints ou um objeto com sprints
         let sprintsParaImportar = [];
-        if (Array.isArray(dados)) {
+        
+        // Formato específico: { sprint: {...}, tarefa: {...}, cenarios: [...] }
+        if (dados.sprint && dados.tarefa && dados.cenarios && Array.isArray(dados.cenarios)) {
+            console.log('[Importação JSON] Detectado formato: sprint + tarefa + cenarios no nível raiz');
+            // Transforma no formato esperado
+            const sprintFormatada = {
+                nome: dados.sprint.nome || 'Sprint Importada',
+                tarefas: [{
+                    titulo: dados.tarefa.titulo || 'Tarefa Importada',
+                    cenarios: dados.cenarios || []
+                }]
+            };
+            sprintsParaImportar = [sprintFormatada];
+        } else if (Array.isArray(dados)) {
             sprintsParaImportar = dados;
         } else if (dados.sprints && Array.isArray(dados.sprints)) {
             sprintsParaImportar = dados.sprints;
