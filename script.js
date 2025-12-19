@@ -8119,7 +8119,7 @@ function renderizarBibliotecaDocumentos() {
         const criadoStr = criado ? new Date(criado).toLocaleDateString('pt-BR') : '';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl border cursor-pointer transition-all hover:scale-105 group mb-2';
+        card.className = 'bg-white rounded-xl border cursor-pointer transition-all hover:shadow-lg group h-full flex flex-col';
         card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
         card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
         card.setAttribute('onmouseover', "this.style.boxShadow='rgba(102, 126, 234, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(102, 126, 234, 0.3)'");
@@ -8127,8 +8127,8 @@ function renderizarBibliotecaDocumentos() {
         card.setAttribute('data-pasta-id', p.id);
         card.setAttribute('data-pasta-dropzone', 'true');
         card.innerHTML = `
-            <div class="p-5">
-                <div class="flex items-start gap-4 mb-4">
+            <div class="p-5 flex flex-col h-full">
+                <div class="flex items-start gap-4 mb-4 flex-1">
                     <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110" style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(46, 170, 220, 0.15) 100%);">
                         <svg class="w-7 h-7" style="color: rgb(102, 126, 234);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
@@ -8136,19 +8136,19 @@ function renderizarBibliotecaDocumentos() {
                     </div>
                     <div class="flex-1 min-w-0">
                         <h3 class="text-base font-semibold mb-1.5 line-clamp-2" style="color: rgb(55, 53, 47);">${escapeHtml(p.nome)}</h3>
-                        <div class="flex items-center gap-3 text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                        <div class="flex flex-col gap-1 text-xs" style="color: rgba(55, 53, 47, 0.5);">
                             <span class="flex items-center gap-1">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                                 </svg>
                                 ${docsNaPasta} documento${docsNaPasta !== 1 ? 's' : ''}
                             </span>
-                            ${criadoStr ? `<span>•</span><span>${criadoStr}</span>` : ''}
+                            ${criadoStr ? `<span>${criadoStr}</span>` : ''}
                         </div>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 pt-3" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
-                    <button class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all hover:scale-105" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(46, 170, 220) 100%); color: white;" data-action="abrir-pasta" data-id="${p.id}">
+                <div class="flex items-center gap-2 pt-3 mt-auto" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                    <button class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all hover:opacity-90" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(46, 170, 220) 100%); color: white;" data-action="abrir-pasta" data-id="${p.id}">
                         Abrir
                     </button>
                     <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
@@ -8244,7 +8244,7 @@ function renderizarBibliotecaDocumentos() {
         const atualizadoTime = atualizado ? new Date(atualizado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl border cursor-move transition-all hover:scale-105 group mb-2';
+        card.className = 'bg-white rounded-xl border cursor-move transition-all hover:shadow-lg group h-full flex flex-col';
         card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
         card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
         card.setAttribute('onmouseover', "this.style.boxShadow='rgba(46, 170, 220, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(46, 170, 220, 0.3)'");
@@ -8252,8 +8252,8 @@ function renderizarBibliotecaDocumentos() {
         card.setAttribute('draggable', 'true');
         card.setAttribute('data-document-id', d.id);
         card.innerHTML = `
-            <div class="p-5">
-                <div class="flex items-start gap-4 mb-4">
+            <div class="p-5 flex flex-col h-full">
+                <div class="flex items-start gap-4 mb-4 flex-1">
                     <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110" style="background: linear-gradient(135deg, rgba(46, 170, 220, 0.15) 0%, rgba(102, 126, 234, 0.15) 100%);">
                         <svg class="w-7 h-7" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -8271,8 +8271,8 @@ function renderizarBibliotecaDocumentos() {
                         ` : ''}
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-2 pt-3" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
-                    <button class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:scale-105 flex-1 min-w-[80px]" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%); color: white;" data-action="editar" data-id="${d.id}">
+                <div class="flex flex-wrap gap-2 pt-3 mt-auto" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                    <button class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-90 flex-1 min-w-[80px]" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%); color: white;" data-action="editar" data-id="${d.id}">
                         Editar
                     </button>
                     <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
@@ -8949,6 +8949,7 @@ const renderizarListaEvidencias = () => {
                 </div>
             `;
         } else {
+            const titulo = evidencia.titulo || evidencia.nome || 'Link de evidência';
             return `
                 <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
@@ -8956,7 +8957,7 @@ const renderizarListaEvidencias = () => {
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
                         </svg>
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(evidencia.nome || 'Link de evidência')}</p>
+                            <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(titulo)}</p>
                             <a href="${escapeHtml(evidencia.dados)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline truncate block">${escapeHtml(evidencia.dados)}</a>
                         </div>
                     </div>
@@ -9258,6 +9259,8 @@ const fecharViewCenario = (skipConfirmation = false) => {
     if (fileInput) fileInput.value = '';
     const linkInput = document.getElementById('cenario-evidencia-link-view');
     if (linkInput) linkInput.value = '';
+    const tituloInput = document.getElementById('cenario-evidencia-titulo-view');
+    if (tituloInput) tituloInput.value = '';
     evidenciasTemporarias = [];
     const listaEvidencias = document.getElementById('lista-evidencias-view');
     if (listaEvidencias) listaEvidencias.innerHTML = '';
@@ -9790,7 +9793,8 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     evidenciasFolder.file(fileName, blob);
                 } else if (evidencia.tipo === 'link') {
                     // Cria arquivo de texto com o link
-                    const linkContent = `Link de Evidência\n\nURL: ${evidencia.dados}\nNome: ${evidencia.nome || 'Link'}\nCenário: ${c.id}`;
+                    const titulo = evidencia.titulo || evidencia.nome || 'Link';
+                    const linkContent = `Link de Evidência\n\nTítulo: ${titulo}\nURL: ${evidencia.dados}\nCenário: ${c.id}`;
                     evidenciasFolder.file(`link-evidencia-${c.id}-${idx + 1}-${evIdx + 1}.txt`, linkContent);
                 }
             });
@@ -10170,18 +10174,19 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                         currentY = 20;
                     }
                     
-                    // Nome do link (se houver e for diferente da URL)
-                    if (link.nome && link.nome !== link.dados) {
-                        // Verifica se precisa de nova página antes do nome
-                        if (currentY > pageHeight - 35) {
-                            doc.addPage();
-                            currentY = 20;
-                        }
-                        doc.setFontSize(8);
-                        doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                        doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 10, currentY);
-                        currentY += 4.5;
+                    // Título do link (obrigatório)
+                    const titulo = link.titulo || link.nome || 'Link de evidência';
+                    // Verifica se precisa de nova página antes do título
+                    if (currentY > pageHeight - 35) {
+                        doc.addPage();
+                        currentY = 20;
                     }
+                    doc.setFontSize(8);
+                    doc.setFont(undefined, 'bold');
+                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                    doc.text(`${linkIdx + 1}. ${titulo}:`, margin + 10, currentY);
+                    currentY += 4.5;
+                    doc.setFont(undefined, 'normal');
                     
                     // Calcula quantas linhas o link vai ocupar
                     doc.setFontSize(8);
@@ -11397,43 +11402,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 15.1. Evento: Adicionar Link de Evidência (View)
     document.getElementById('btn-adicionar-link-evidencia-view').addEventListener('click', () => {
+        const tituloInput = document.getElementById('cenario-evidencia-titulo-view');
         const linkInput = document.getElementById('cenario-evidencia-link-view');
+        const titulo = tituloInput.value.trim();
         const url = linkInput.value.trim();
         
+        if (!titulo) {
+            mostrarModalAviso('Por favor, informe um título para o link de evidência.', 'Título obrigatório');
+            tituloInput.focus();
+            return;
+        }
+
         if (!url) {
             mostrarModalAviso('Por favor, informe uma URL válida.', 'URL inválida');
+            linkInput.focus();
             return;
         }
 
         if (!validarURL(url)) {
             mostrarModalAviso('Por favor, informe uma URL válida (deve começar com http:// ou https://).', 'URL inválida');
+            linkInput.focus();
             return;
-        }
-
-        // Extrai nome do link (domínio ou URL completa se for curta)
-        let nome = url;
-        try {
-            const urlObj = new URL(url);
-            nome = urlObj.hostname.replace('www.', '');
-        } catch {
-            // Se não conseguir parsear, usa a URL completa se for curta
-            if (url.length > 50) {
-                nome = url.substring(0, 47) + '...';
-            }
         }
 
         evidenciasTemporarias.push({
             tipo: 'link',
             dados: url,
-            nome: nome
+            nome: titulo,
+            titulo: titulo
         });
 
+        tituloInput.value = '';
         linkInput.value = '';
         renderizarListaEvidencias();
         atualizarEvidenciasHidden();
     });
 
-    // 15.2. Evento: Enter no campo de link
+    // 15.2. Evento: Enter nos campos de título e link
+    document.getElementById('cenario-evidencia-titulo-view').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('cenario-evidencia-link-view').focus();
+        }
+    });
+    
     document.getElementById('cenario-evidencia-link-view').addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -11923,26 +11935,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const btnOpenImplementacoes = document.getElementById('btn-open-implementacoes');
-    if (btnOpenImplementacoes) {
-        btnOpenImplementacoes.addEventListener('click', () => {
-            // Navegação principal via mostrarView
-            try {
-                mostrarView('implementacoes');
-            } catch (error) {
-                console.error('Erro ao abrir view implementacoes via mostrarView:', error);
-            }
-
-            // Fallback defensivo: garante que a section fique visível mesmo se algo falhar na navegação
-            const implementacoesView = document.getElementById('view-implementacoes');
-            if (implementacoesView) {
-                implementacoesView.classList.remove('hidden');
-                implementacoesView.style.setProperty('display', 'block', 'important');
-            }
-
-            fecharMenuMobile();
-        });
-    }
     
     // 16.1. Navegação Mobile
     // Menu mobile do topo foi removido - usando barra de navegação no rodapé
@@ -14167,18 +14159,19 @@ const exportarCenarioPDF = () => {
                     currentY = 20;
                 }
                 
-                // Nome do link (se houver e for diferente da URL)
-                if (link.nome && link.nome !== (link.dados || link.url || link.link)) {
-                    // Verifica se precisa de nova página antes do nome
-                    if (currentY > pageHeight - 35) {
-                        doc.addPage();
-                        currentY = 20;
-                    }
-                    doc.setFontSize(8);
-                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                    doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 10, currentY);
-                    currentY += 4.5;
+                // Título do link (obrigatório)
+                const titulo = link.titulo || link.nome || 'Link de evidência';
+                // Verifica se precisa de nova página antes do título
+                if (currentY > pageHeight - 35) {
+                    doc.addPage();
+                    currentY = 20;
                 }
+                doc.setFontSize(8);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                doc.text(`${linkIdx + 1}. ${titulo}:`, margin + 10, currentY);
+                currentY += 4.5;
+                doc.setFont(undefined, 'normal');
                 
                 // Calcula quantas linhas o link vai ocupar
                 doc.setFontSize(8);
