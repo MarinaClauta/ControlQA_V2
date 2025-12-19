@@ -6015,7 +6015,7 @@ function exportarDocumentoPDF() {
         doc.setTextColor(...secondaryColor);
         doc.setFont('Helvetica', 'Normal');
         doc.setFontSize(9);
-        doc.text(`Página ${pageNum} de ${total}`, pageWidth / 2, footerY, { align: 'center' });
+        doc.text(`Page ${pageNum} of ${total}`, pageWidth / 2, footerY, { align: 'center' });
         
         // Informação adicional
         doc.text('Sistema de Controle de Cenários de Teste', margin, footerY);
@@ -6774,7 +6774,7 @@ function exportarDocumentoPDFComConteudo(title, htmlContent) {
         doc.setTextColor(...secondaryColor);
         doc.setFont('Helvetica', 'Normal');
         doc.setFontSize(9);
-        doc.text(`Página ${pageNum} de ${total}`, pageWidth / 2, footerY, { align: 'center' });
+        doc.text(`Page ${pageNum} of ${total}`, pageWidth / 2, footerY, { align: 'center' });
         doc.text('Sistema de Controle de Cenários de Teste', margin, footerY);
         doc.setTextColor(0, 0, 0);
     };
@@ -9461,10 +9461,10 @@ const exportarTarefa = async (sprintId, tarefaId) => {
             doc.setFont(undefined, 'normal');
             doc.text(`Sprint: ${sprint.nome}`, pageWidth / 2, 33, { align: 'center' });
 
-            // Alinhar "Tarefa: ..." ao centro, texto pode quebrar se for muito longo
+            // Alinhar "Task: ..." ao centro, texto pode quebrar se for muito longo
             doc.setFontSize(10);
             doc.setTextColor(255, 255, 255);
-            const tarefaLabel = 'Tarefa: ';
+            const tarefaLabel = 'Task: ';
             const tarefaLabelWidth = doc.getTextWidth(tarefaLabel);
             const maxTarefaWidth = pageWidth - margin * 2 - tarefaLabelWidth;
             const tarefaTituloLines = doc.splitTextToSize(tarefa.titulo, maxTarefaWidth);
@@ -9481,7 +9481,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 tarefaLines.push(tarefaLabel);
             }
 
-            // Centraliza as linhas de "Tarefa" abaixo do Sprint
+            // Centraliza as linhas de "Task" abaixo do Sprint
             let tarefaStartY = 43;
             for (let i = 0; i < tarefaLines.length; i++) {
                 doc.text(tarefaLines[i], pageWidth / 2, tarefaStartY + i * 5, { align: 'center' });
@@ -9501,7 +9501,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
             // Informações da exportação
             doc.setFontSize(9);
             doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-            doc.text(`Exportado em: ${new Date().toLocaleString('pt-BR')}`, margin, yPos);
+            doc.text(`Exported on: ${new Date().toLocaleString('en-US')}`, margin, yPos);
             yPos += 12;
 
             // Lista de cenários
@@ -9518,7 +9518,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 
                 // Título (com quebra de linha)
                 doc.setFontSize(13);
-                const tituloComNumeroCalc = `${idx + 1}. ${c.titulo || 'Sem título'}`;
+                const tituloComNumeroCalc = `${idx + 1}. ${c.titulo || 'No title'}`;
                 const tituloWidthCalc = contentWidth - 20;
                 const tituloLinesCalc = doc.splitTextToSize(tituloComNumeroCalc, tituloWidthCalc);
                 estimatedHeight += tituloLinesCalc.length * 6 + 2;
@@ -9583,7 +9583,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 doc.setFontSize(13);
                 doc.setFont(undefined, 'bold');
                 doc.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
-                const tituloComNumero = `${idx + 1}. ${c.titulo || 'Sem título'}`;
+                const tituloComNumero = `${idx + 1}. ${c.titulo || 'No title'}`;
                 const tituloWidth = contentWidth - 20; // Largura disponível para o título
                 const tituloLines = doc.splitTextToSize(tituloComNumero, tituloWidth);
                 const tituloHeight = tituloLines.length * 6; // Altura estimada do título
@@ -9608,7 +9608,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 doc.setFontSize(9);
                 doc.setTextColor(0, 0, 0);
                 doc.setFont(undefined, 'bold');
-                doc.text('Funcionalidade:', margin + 8, currentY);
+                doc.text('Functionality:', margin + 8, currentY);
                 doc.setFont(undefined, 'normal');
                 currentY += 5;
                 
@@ -9630,7 +9630,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     currentY += 3;
                     doc.setFontSize(9);
                     doc.setFont(undefined, 'bold');
-                    doc.text('Passos para Execução:', margin + 8, currentY);
+                    doc.text('Execution Steps:', margin + 8, currentY);
                     doc.setFont(undefined, 'normal');
                     currentY += 5;
                     const passos = doc.splitTextToSize(c.passos, contentWidth - 16);
@@ -9645,7 +9645,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     doc.setFontSize(9);
                     doc.setFont(undefined, 'bold');
                     doc.setTextColor(colors.success[0], colors.success[1], colors.success[2]);
-                    doc.text('Resultado Esperado:', margin + 8, currentY);
+                    doc.text('Expected Result:', margin + 8, currentY);
                     doc.setTextColor(0, 0, 0);
                     doc.setFont(undefined, 'normal');
                     currentY += 5;
@@ -9696,7 +9696,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     doc.setFontSize(9);
                     doc.setFont(undefined, 'italic');
                     doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                    doc.text(`Observação: ${c.observacao}`, margin + 8, currentY);
+                    doc.text(`Note: ${c.observacao}`, margin + 8, currentY);
                     doc.setFont(undefined, 'normal');
                     doc.setTextColor(0, 0, 0);
                     currentY += 5;
@@ -9717,7 +9717,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     doc.setFontSize(9);
                     doc.setFont(undefined, 'bold');
                     doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-                    doc.text('Links de Evidência:', margin + 8, currentY);
+                    doc.text('Evidence Links:', margin + 8, currentY);
                     doc.setFont(undefined, 'normal');
                     currentY += 6;
                     
@@ -9765,7 +9765,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                             // Se não houver URL, mostra mensagem
                             doc.setFontSize(8);
                             doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                            doc.text('(Link não disponível)', margin + 10, currentY);
+                            doc.text('(Link not available)', margin + 10, currentY);
                             currentY += 4.5;
                         }
                         doc.setTextColor(0, 0, 0);
@@ -9794,7 +9794,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 } else if (evidencia.tipo === 'link') {
                     // Cria arquivo de texto com o link
                     const titulo = evidencia.titulo || evidencia.nome || 'Link';
-                    const linkContent = `Link de Evidência\n\nTítulo: ${titulo}\nURL: ${evidencia.dados}\nCenário: ${c.id}`;
+                    const linkContent = `Evidence Link\n\nTitle: ${titulo}\nURL: ${evidencia.dados}\nScenario: ${c.id}`;
                     evidenciasFolder.file(`link-evidencia-${c.id}-${idx + 1}-${evIdx + 1}.txt`, linkContent);
                 }
             });
@@ -9898,10 +9898,10 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
         doc.setFont(undefined, 'normal');
         doc.text(`Sprint: ${sprint.nome}`, pageWidth / 2, 33, { align: 'center' });
 
-        // Alinhar "Tarefa: ..." ao centro
+        // Alinhar "Task: ..." ao centro
         doc.setFontSize(10);
         doc.setTextColor(255, 255, 255);
-        const tarefaLabel = 'Tarefa: ';
+        const tarefaLabel = 'Task: ';
         const tarefaLabelWidth = doc.getTextWidth(tarefaLabel);
         const maxTarefaWidth = pageWidth - margin * 2 - tarefaLabelWidth;
         const tarefaTituloLines = doc.splitTextToSize(tarefa.titulo, maxTarefaWidth);
@@ -9938,7 +9938,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
         // Informações da exportação
         doc.setFontSize(9);
         doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-        doc.text(`Exportado em: ${new Date().toLocaleString('pt-BR')}`, margin, yPos);
+        doc.text(`Exported on: ${new Date().toLocaleString('en-US')}`, margin, yPos);
         yPos += 12;
 
         // Lista de cenários (reutiliza a mesma lógica da função exportarTarefa)
@@ -9955,7 +9955,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
             
             // Título (com quebra de linha)
             doc.setFontSize(13);
-            const tituloComNumeroCalc2 = `${idx + 1}. ${c.titulo || 'Sem título'}`;
+            const tituloComNumeroCalc2 = `${idx + 1}. ${c.titulo || 'No title'}`;
             const tituloWidthCalc2 = contentWidth - 20;
             const tituloLinesCalc2 = doc.splitTextToSize(tituloComNumeroCalc2, tituloWidthCalc2);
             estimatedHeight += tituloLinesCalc2.length * 6 + 2;
@@ -10058,7 +10058,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
             // Funcionalidade
             doc.setFontSize(9);
             doc.setFont(undefined, 'bold');
-            doc.text('Funcionalidade:', margin + 8, currentY);
+            doc.text('Functionality:', margin + 8, currentY);
             doc.setFont(undefined, 'normal');
             currentY += 5;
             
@@ -10080,7 +10080,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                 currentY += 3;
                 doc.setFontSize(9);
                 doc.setFont(undefined, 'bold');
-                doc.text('Passos para Execução:', margin + 8, currentY);
+                doc.text('Execution Steps:', margin + 8, currentY);
                 doc.setFont(undefined, 'normal');
                 currentY += 5;
                 const passos = doc.splitTextToSize(c.passos, contentWidth - 16);
@@ -10095,7 +10095,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                 doc.setFontSize(9);
                 doc.setFont(undefined, 'bold');
                 doc.setTextColor(colors.success[0], colors.success[1], colors.success[2]);
-                doc.text('Resultado Esperado:', margin + 8, currentY);
+                doc.text('Expected Result:', margin + 8, currentY);
                 doc.setTextColor(0, 0, 0);
                 doc.setFont(undefined, 'normal');
                 currentY += 5;
@@ -10142,7 +10142,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                 doc.setFontSize(9);
                 doc.setFont(undefined, 'italic');
                 doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                doc.text(`Observação: ${c.observacao}`, margin + 8, currentY);
+                doc.text(`Note: ${c.observacao}`, margin + 8, currentY);
                 doc.setFont(undefined, 'normal');
                 doc.setTextColor(0, 0, 0);
                 currentY += 5;
@@ -10163,7 +10163,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                 doc.setFontSize(9);
                 doc.setFont(undefined, 'bold');
                 doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-                doc.text('Links de Evidência:', margin + 8, currentY);
+                doc.text('Evidence Links:', margin + 8, currentY);
                 doc.setFont(undefined, 'normal');
                 currentY += 6;
                 
@@ -10175,7 +10175,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                     }
                     
                     // Título do link (obrigatório)
-                    const titulo = link.titulo || link.nome || 'Link de evidência';
+                    const titulo = link.titulo || link.nome || 'Evidence link';
                     // Verifica se precisa de nova página antes do título
                     if (currentY > pageHeight - 35) {
                         doc.addPage();
@@ -10212,7 +10212,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                         // Se não houver URL, mostra mensagem
                         doc.setFontSize(8);
                         doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                        doc.text('(Link não disponível)', margin + 10, currentY);
+                        doc.text('(Link not available)', margin + 10, currentY);
                         currentY += 4.5;
                     }
                     doc.setTextColor(0, 0, 0);
@@ -10229,7 +10229,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
             doc.setFontSize(8);
             doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
             doc.text(
-                `Página ${i} de ${totalPages}`,
+                `Page ${i} of ${totalPages}`,
                 pageWidth / 2,
                 pageHeight - 10,
                 { align: 'center' }
@@ -13896,7 +13896,7 @@ const exportarCenarioPDF = () => {
         // Tarefa centralizada
         doc.setFontSize(10);
         doc.setTextColor(255, 255, 255);
-        const tarefaLabel = 'Tarefa: ';
+        const tarefaLabel = 'Task: ';
         const tarefaLabelWidth = doc.getTextWidth(tarefaLabel);
         const maxTarefaWidth = pageWidth - margin * 2 - tarefaLabelWidth;
         const tarefaTituloLines = doc.splitTextToSize(tarefa.titulo, maxTarefaWidth);
@@ -13933,7 +13933,7 @@ const exportarCenarioPDF = () => {
         // Informações da exportação
         doc.setFontSize(9);
         doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-        doc.text(`Exportado em: ${new Date().toLocaleString('pt-BR')}`, margin, yPos);
+        doc.text(`Exported on: ${new Date().toLocaleString('en-US')}`, margin, yPos);
         yPos += 12;
 
         // Calcula altura estimada do conteúdo
@@ -13942,7 +13942,7 @@ const exportarCenarioPDF = () => {
         
         // Título (com quebra de linha)
         doc.setFontSize(13);
-        const tituloCenarioCalc = cenario.titulo || 'Sem título';
+        const tituloCenarioCalc = cenario.titulo || 'No title';
         const tituloWidthCalc3 = contentWidth - 20;
         const tituloLinesCalc3 = doc.splitTextToSize(tituloCenarioCalc, tituloWidthCalc3);
         estimatedHeight += tituloLinesCalc3.length * 6 + 2;
@@ -14008,7 +14008,7 @@ const exportarCenarioPDF = () => {
         doc.setFontSize(13);
         doc.setFont(undefined, 'bold');
         doc.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
-        const tituloCenario = cenario.titulo || 'Sem título';
+        const tituloCenario = cenario.titulo || 'No title';
         const tituloWidth = contentWidth - 20; // Largura disponível para o título
         const tituloLines = doc.splitTextToSize(tituloCenario, tituloWidth);
         const tituloHeight = tituloLines.length * 6; // Altura estimada do título
@@ -14040,7 +14040,7 @@ const exportarCenarioPDF = () => {
         doc.setFontSize(9);
         doc.setTextColor(0, 0, 0);
         doc.setFont(undefined, 'bold');
-        doc.text('Funcionalidade:', margin + 8, currentY);
+        doc.text('Functionality:', margin + 8, currentY);
         doc.setFont(undefined, 'normal');
         currentY += 5;
         
@@ -14062,7 +14062,7 @@ const exportarCenarioPDF = () => {
             currentY += 3;
             doc.setFontSize(9);
             doc.setFont(undefined, 'bold');
-            doc.text('Passos para Execução:', margin + 8, currentY);
+            doc.text('Execution Steps:', margin + 8, currentY);
             doc.setFont(undefined, 'normal');
             currentY += 5;
             const passos = doc.splitTextToSize(cenario.passos, contentWidth - 16);
@@ -14077,7 +14077,7 @@ const exportarCenarioPDF = () => {
             doc.setFontSize(9);
             doc.setFont(undefined, 'bold');
             doc.setTextColor(colors.success[0], colors.success[1], colors.success[2]);
-            doc.text('Resultado Esperado:', margin + 8, currentY);
+            doc.text('Expected Result:', margin + 8, currentY);
             doc.setTextColor(0, 0, 0);
             doc.setFont(undefined, 'normal');
             currentY += 5;
@@ -14127,7 +14127,7 @@ const exportarCenarioPDF = () => {
             doc.setFontSize(9);
             doc.setFont(undefined, 'italic');
             doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-            doc.text(`Observação: ${cenario.observacao}`, margin + 8, currentY);
+            doc.text(`Note: ${cenario.observacao}`, margin + 8, currentY);
             doc.setFont(undefined, 'normal');
             doc.setTextColor(0, 0, 0);
             currentY += 5;
@@ -14148,7 +14148,7 @@ const exportarCenarioPDF = () => {
             doc.setFontSize(9);
             doc.setFont(undefined, 'bold');
             doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-            doc.text('Links de Evidência:', margin + 8, currentY);
+            doc.text('Evidence Links:', margin + 8, currentY);
             doc.setFont(undefined, 'normal');
             currentY += 6;
             
@@ -14160,7 +14160,7 @@ const exportarCenarioPDF = () => {
                 }
                 
                 // Título do link (obrigatório)
-                const titulo = link.titulo || link.nome || 'Link de evidência';
+                const titulo = link.titulo || link.nome || 'Evidence link';
                 // Verifica se precisa de nova página antes do título
                 if (currentY > pageHeight - 35) {
                     doc.addPage();
@@ -14196,7 +14196,7 @@ const exportarCenarioPDF = () => {
                     // Se não houver URL, mostra mensagem
                     doc.setFontSize(8);
                     doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                    doc.text('(Link não disponível)', margin + 10, currentY);
+                    doc.text('(Link not available)', margin + 10, currentY);
                     currentY += 4.5;
                 }
                 doc.setTextColor(0, 0, 0);
