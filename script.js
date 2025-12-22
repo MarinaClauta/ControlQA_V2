@@ -15258,11 +15258,11 @@ const abrirModalMudarCenariosSprint = () => {
         listaCenarios.appendChild(item);
     });
     
-    // Preenche select de sprints (exclui a sprint atual)
+    // Preenche select de sprints (inclui todas as sprints ativas e existentes)
     const selectSprint = document.getElementById('select-sprint-destino');
     const sprints = appState?.sprints || estado || [];
     sprints.forEach(sprint => {
-        if (sprint.id !== sprintSelecionadaId && !sprint.excluida) {
+        if (!sprint.excluida) {
             const option = document.createElement('option');
             option.value = sprint.id;
             option.textContent = sprint.nome || 'Sprint sem nome';
@@ -15347,6 +15347,8 @@ const abrirModalMudarCenariosSprint = () => {
  * Move cenários entre sprints/tarefas
  */
 const moverCenariosEntreSprints = async (sprintOrigemId, tarefaOrigemId, sprintDestinoId, tarefaDestinoId, cenarioIds) => {
+    let modalLoading = null;
+    
     try {
         console.log(`[Mover Cenários] Movendo ${cenarioIds.length} cenário(s) de ${sprintOrigemId}/${tarefaOrigemId} para ${sprintDestinoId}/${tarefaDestinoId}`);
         
@@ -15379,14 +15381,26 @@ const moverCenariosEntreSprints = async (sprintOrigemId, tarefaOrigemId, sprintD
             return;
         }
         
+        // Mostra modal de loading APÓS todas as validações e confirmação
+        modalLoading = mostrarModalLoading('Movendo cenários...', 0);
+        
         // Move cada cenário
         let sucesso = 0;
         let falhas = 0;
         const erros = [];
+        const totalCenarios = cenariosParaMover.length;
         
         const currentUserId = currentUser?.uid || auth?.currentUser?.uid;
         
-        for (const cenario of cenariosParaMover) {
+        for (let i = 0; i < cenariosParaMover.length; i++) {
+            const cenario = cenariosParaMover[i];
+            const progressoAtual = Math.floor((i / totalCenarios) * 90) + 5; // 5% a 95%
+            
+            atualizarModalLoading(
+                progressoAtual,
+                `Movendo cenários... (${i + 1}/${totalCenarios})`
+            );
+            
             try {
                 // Remove ID para gerar novo na tarefa destino
                 const { id: idOriginal, ...dadosCenario } = cenario;
@@ -15416,6 +15430,11 @@ const moverCenariosEntreSprints = async (sprintOrigemId, tarefaOrigemId, sprintD
             }
         }
         
+        // Fecha modal de loading
+        atualizarModalLoading(100, 'Concluído!');
+        await new Promise(resolve => setTimeout(resolve, 500));
+        fecharModalLoading();
+        
         // Mostra resultado
         let mensagem = `Movimentação concluída!\n\n✅ ${sucesso} cenário(s) movido(s) com sucesso`;
         
@@ -15441,6 +15460,9 @@ const moverCenariosEntreSprints = async (sprintOrigemId, tarefaOrigemId, sprintD
         
     } catch (error) {
         console.error('Erro ao mover cenários:', error);
+        if (modalLoading) {
+            fecharModalLoading();
+        }
         mostrarModalErro(`Erro ao mover cenários: ${error.message}`, 'Erro');
     }
 };
