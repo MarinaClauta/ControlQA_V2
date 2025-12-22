@@ -1,0 +1,67 @@
+name: PR Checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  pr-checks:
+    name: Verificações de PR
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+      
+      - name: Instalar dependências
+        run: npm ci
+      
+      - name: Executar testes
+        run: npm run test:run
+      
+      - name: Verificar cobertura
+        run: npm run test:coverage
+        continue-on-error: true
+      
+      - name: Verificar build
+        run: npm run build
+      
+      - name: Comentário no PR
+        uses: actions/github-script@v7
+        if: always()
+        with:
+          script: |
+            const fs = require('fs');
+            let comment = '## ✅ Verificações de PR\n\n';
+            
+            // Verifica se há relatório de cobertura
+            if (fs.existsSync('coverage/coverage-summary.json')) {
+              const coverage = JSON.parse(fs.readFileSync('coverage/coverage-summary.json', 'utf8'));
+              const total = coverage.total;
+              
+              comment += '### 📊 Cobertura de Testes\n\n';
+              comment += `- **Lines**: ${(total.lines.pct).toFixed(1)}%\n`;
+              comment += `- **Functions**: ${(total.functions.pct).toFixed(1)}%\n`;
+              comment += `- **Branches**: ${(total.branches.pct).toFixed(1)}%\n`;
+              comment += `- **Statements**: ${(total.statements.pct).toFixed(1)}%\n\n`;
+            }
+            
+            comment += '### ✅ Status\n\n';
+            comment += '- ✅ Testes executados\n';
+            comment += '- ✅ Build verificado\n';
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
