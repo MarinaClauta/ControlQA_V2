@@ -9693,13 +9693,26 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 // Observação
                 if (c.observacao) {
                     currentY += 3;
+                    
+                    // Calcula altura da observação antes de renderizar
                     doc.setFontSize(9);
+                    const observacaoText = `Note: ${c.observacao}`;
+                    const observacaoWidth = contentWidth - 16; // Largura disponível (margin + 8 de cada lado)
+                    const observacaoLines = doc.splitTextToSize(observacaoText, observacaoWidth);
+                    const observacaoHeight = observacaoLines.length * 4.5;
+                    
+                    // Verifica se a observação cabe na página atual
+                    if (currentY + observacaoHeight > pageHeight - margin) {
+                        doc.addPage();
+                        currentY = 20;
+                    }
+                    
                     doc.setFont(undefined, 'italic');
                     doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                    doc.text(`Note: ${c.observacao}`, margin + 8, currentY);
+                    doc.text(observacaoLines, margin + 8, currentY);
                     doc.setFont(undefined, 'normal');
                     doc.setTextColor(0, 0, 0);
-                    currentY += 5;
+                    currentY += observacaoHeight + 3;
                 }
 
                 // Links de Evidência (com verificação de quebra de página)
@@ -10139,13 +10152,26 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
             // Observação
             if (c.observacao) {
                 currentY += 3;
+                
+                // Calcula altura da observação antes de renderizar
                 doc.setFontSize(9);
+                const observacaoText = `Note: ${c.observacao}`;
+                const observacaoWidth = contentWidth - 16; // Largura disponível (margin + 8 de cada lado)
+                const observacaoLines = doc.splitTextToSize(observacaoText, observacaoWidth);
+                const observacaoHeight = observacaoLines.length * 4.5;
+                
+                // Verifica se a observação cabe na página atual
+                if (currentY + observacaoHeight > pageHeight - margin) {
+                    doc.addPage();
+                    currentY = 20;
+                }
+                
                 doc.setFont(undefined, 'italic');
                 doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                doc.text(`Note: ${c.observacao}`, margin + 8, currentY);
+                doc.text(observacaoLines, margin + 8, currentY);
                 doc.setFont(undefined, 'normal');
                 doc.setTextColor(0, 0, 0);
-                currentY += 5;
+                currentY += observacaoHeight + 3;
             }
 
             // Links de Evidência (com verificação de quebra de página)
@@ -14124,13 +14150,26 @@ const exportarCenarioPDF = () => {
         // Observação
         if (cenario.observacao) {
             currentY += 3;
+            
+            // Calcula altura da observação antes de renderizar
             doc.setFontSize(9);
+            const observacaoText = `Note: ${cenario.observacao}`;
+            const observacaoWidth = contentWidth - 16; // Largura disponível (margin + 8 de cada lado)
+            const observacaoLines = doc.splitTextToSize(observacaoText, observacaoWidth);
+            const observacaoHeight = observacaoLines.length * 4.5;
+            
+            // Verifica se a observação cabe na página atual
+            if (currentY + observacaoHeight > pageHeight - margin) {
+                doc.addPage();
+                currentY = 20;
+            }
+            
             doc.setFont(undefined, 'italic');
             doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-            doc.text(`Note: ${cenario.observacao}`, margin + 8, currentY);
+            doc.text(observacaoLines, margin + 8, currentY);
             doc.setFont(undefined, 'normal');
             doc.setTextColor(0, 0, 0);
-            currentY += 5;
+            currentY += observacaoHeight + 3;
         }
 
         // Links de Evidência (com verificação de quebra de página)
