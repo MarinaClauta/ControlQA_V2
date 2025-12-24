@@ -31,6 +31,11 @@ import {
 // Importa error handler e code splitting
 import { setupGlobalErrorHandler, handleError, withErrorHandling } from './js/modules/error-handler.js';
 import { preloadCriticalModules } from './js/modules/code-splitting.js';
+// Importa outras novas implementações
+import { initErrorReporting } from './js/utils/error-reporting.js';
+import { initHealthChecks } from './js/utils/health-check.js';
+import { initPerformanceMetrics } from './js/utils/performance-metrics.js';
+import { initUserBehaviorTracking } from './js/utils/user-behavior.js';
 import { 
     adicionarSprint as adicionarSprintModule, 
     excluirSprint as excluirSprintModule, 
@@ -1297,6 +1302,8 @@ const atualizarTituloTarefa = async (sprintId, tarefaId, novoTitulo) => {
         getSprint,
         getTarefa,
         sprintService,
+        firestoreService,
+        SPRINT_COLLECTION,
         currentUser,
         ehOwnerRecurso,
         podeEditarRecurso,
@@ -1849,8 +1856,11 @@ const _renderizarSprintsDashboardOriginal = async () => {
         }
     }
     
+    // Ordena sprints por data de criação (mais recente primeiro)
+    const sprintsOrdenadas = ordenarSprints(sprintsParaRenderizar, 'data-criacao');
+    
     // Renderiza cada sprint
-    sprintsParaRenderizar.forEach(sprint => {
+    sprintsOrdenadas.forEach(sprint => {
         const card = document.createElement('div');
         card.className = 'sprint-card bg-white rounded-lg border p-6 cursor-pointer fade-in';
         card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
@@ -2253,7 +2263,10 @@ const renderizarSprintsAtivas = (lista) => {
         return;
     }
 
-    estado.forEach(sprint => {
+    // Ordena sprints por data de criação (mais recente primeiro)
+    const sprintsOrdenadas = ordenarSprints(estado, 'data-criacao');
+    
+    sprintsOrdenadas.forEach(sprint => {
         const item = document.createElement('li');
         const isSelected = sprint.id === sprintSelecionadaId;
         item.className = `notion-card px-2 py-1.5 rounded mb-0.5 ${isSelected ? 'selected' : ''}`;
@@ -2330,7 +2343,10 @@ const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
     
     if (lixeiraVazia) lixeiraVazia.classList.add('hidden');
     
-    sprintsExcluidas.forEach((sprint, index) => {
+    // Ordena sprints excluídas por data de criação (mais recente primeiro)
+    const sprintsExcluidasOrdenadas = ordenarSprints(sprintsExcluidas, 'data-criacao');
+    
+    sprintsExcluidasOrdenadas.forEach((sprint, index) => {
         if (!sprint || !sprint.id) {
             console.warn('Sprint inválida encontrada:', sprint);
             return;
@@ -2453,12 +2469,12 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     ${totalCenarios} cenário${totalCenarios !== 1 ? 's' : ''}
                 </span>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-                <div class="flex items-center gap-2">
+            <div class="pt-2 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center gap-2 mb-2">
                     ${!apenasVisualizador ? `
                     <select 
                         data-tarefa-status-id="${tarefa.id}"
-                        class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer flex-shrink-0"
                         style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);"
                         onchange="atualizarStatusTarefa('${sprint.id}', '${tarefa.id}', this.value)"
                     >
@@ -2467,16 +2483,32 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                         <option value="falhou" ${statusTarefa === 'falhou' ? 'selected' : ''}>Falhou</option>
                     </select>
                     ` : `
-                    <span class="px-2 py-1 rounded text-xs font-medium" style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
+                    <span class="px-2 py-1 rounded text-xs font-medium flex-shrink-0" style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
                         ${statusTarefa === 'pendente' ? 'Pendente' : statusTarefa === 'aprovado' ? 'Aprovado' : 'Falhou'}
                     </span>
                     `}
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    ${!apenasVisualizador ? `
+                    <button 
+                        data-mover-tarefa-id="${tarefa.id}"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0"
+                        style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                        onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                        title="Mover Tarefa para outra Sprint"
+                        onclick="event.stopPropagation(); abrirModalMudarTarefaSprint('${sprint.id}', '${tarefa.id}')"
+                    >
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                        </svg>
+                        Mover
+                    </button>
+                    ` : ''}
                     ${totalCenarios > 0 ? `
                     <button 
                         data-export-azure-tarefa-id="${tarefa.id}"
-                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 ${disabledClass}"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0 ${disabledClass}"
                         style="background: rgba(46, 170, 220, 0.1); color: rgb(46, 170, 220);"
                         onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(46, 170, 220, 0.15)'"
                         onmouseout="this.style.backgroundColor='rgba(46, 170, 220, 0.1)'"
@@ -2490,7 +2522,7 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     </button>
                     <button 
                         data-export-tarefa-id="${tarefa.id}"
-                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 ${disabledClass}"
+                        class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0 ${disabledClass}"
                         style="background: rgba(46, 170, 220, 0.1); color: rgb(46, 170, 220);"
                         onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(46, 170, 220, 0.15)'"
                         onmouseout="this.style.backgroundColor='rgba(46, 170, 220, 0.1)'"
@@ -2523,8 +2555,8 @@ const adicionarEventListenersTarefas = () => {
         card.parentNode.replaceChild(newCard, card);
         
         newCard.addEventListener('click', (e) => {
-            // Não abrir se clicar em botões de export ou no select de status
-            if (e.target.closest('[data-export-tarefa-id], [data-export-azure-tarefa-id], [data-tarefa-status-id], select')) {
+            // Não abrir se clicar em botões de export, mover ou no select de status
+            if (e.target.closest('[data-export-tarefa-id], [data-export-azure-tarefa-id], [data-mover-tarefa-id], [data-tarefa-status-id], select')) {
                 return;
             }
             const tarefaId = newCard.dataset.tarefaId;
@@ -3266,25 +3298,25 @@ const renderizarCenarios = () => {
             });
             
             return `
-                <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: rgba(242, 241, 238, 0.6); border-radius: 8px; width: 280px; max-height: calc(100vh - 220px);">
-                    <div class="px-3 py-2 flex items-center justify-between flex-shrink-0">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <div class="w-3 h-3 rounded flex-shrink-0" style="background: ${status.cor};"></div>
+                <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: rgba(242, 241, 238, 0.6); border-radius: 8px; width: 300px; min-width: 300px; max-height: calc(100vh - 200px); margin-right: 12px;">
+                    <div class="px-4 py-3 flex items-center justify-between flex-shrink-0 border-b" style="border-color: rgba(55, 53, 47, 0.09);">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <div class="w-3 h-3 rounded-full flex-shrink-0" style="background: ${status.cor};"></div>
                             <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${status.nome}</h3>
-                            <span class="px-1.5 py-0.5 text-xs rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">
+                            <span class="px-2 py-0.5 text-xs font-medium rounded-full flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.8);">
                                 ${cenariosStatus.length}
                             </span>
                         </div>
                     </div>
-                    <div class="flex-1 overflow-y-auto px-2 pb-2 space-y-2 kanban-scroll" style="scrollbar-width: thin; min-height: 200px;">
+                    <div class="flex-1 overflow-y-auto px-3 py-3 space-y-3 kanban-scroll" style="scrollbar-width: thin; min-height: 200px;">
                         ${cenariosStatus.map(cenario => {
                             // Usa permissões da tarefa (mais restritivas)
                             const card = criarCardCenarioKanban(cenario, apenasVisualizadorFinal, sprint.id, tarefa.id);
                             return card.outerHTML;
                         }).join('')}
                         ${cenariosStatus.length === 0 ? `
-                            <div class="text-center py-8 px-4">
-                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Nenhum cenário ${status.id}</p>
+                            <div class="text-center py-12 px-4">
+                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Nenhum cenário ${status.id === 'pendente' ? 'pendente' : status.id === 'em-progresso' ? 'em progresso' : status.id === 'aprovado' ? 'aprovado' : 'falhou'}</p>
                             </div>
                         ` : ''}
                     </div>
@@ -3332,21 +3364,25 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
     const descricao = cenario.descricao || cenario.passos || cenario.resultadoEsperado || 'Sem descrição';
     
     const item = document.createElement('div');
-    item.className = 'cenario-card p-3 cursor-pointer fade-in';
+    item.className = 'cenario-card cursor-pointer fade-in';
     item.style.background = '#ffffff';
     item.style.borderRadius = '8px';
     item.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
-    item.style.transition = 'box-shadow 100ms ease-in 0s';
+    item.style.transition = 'box-shadow 100ms ease-in 0s, transform 100ms ease-in 0s';
     item.style.wordWrap = 'break-word';
     item.style.overflowWrap = 'break-word';
+    item.style.padding = '12px';
+    item.style.marginBottom = '0';
     item.setAttribute('data-cenario-id', cenario.id);
     
     // Hover effects
     item.onmouseover = function() {
-        this.style.boxShadow = 'rgba(15, 15, 15, 0.2) 0px 2px 4px';
+        this.style.boxShadow = 'rgba(15, 15, 15, 0.2) 0px 2px 8px';
+        this.style.transform = 'translateY(-2px)';
     };
     item.onmouseout = function() {
         this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+        this.style.transform = 'translateY(0)';
     };
     
     item.innerHTML = `
@@ -3381,37 +3417,31 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
             ${escapeHtml(descricao)}
         </p>
         
-        <div class="flex items-center justify-between pt-2 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-            <div class="flex items-center gap-2">
-                ${!apenasVisualizador ? `
-                <select 
-                    data-cenario-status-id="${cenario.id}"
-                    class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer"
-                    style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);"
-                    onchange="atualizarStatusCenario('${sprintId}', '${tarefaId}', '${cenario.id}', this.value)"
-                    onclick="event.stopPropagation()"
-                >
-                    <option value="pendente" ${statusNormalizado === 'pendente' ? 'selected' : ''}>Pendente</option>
-                    <option value="em-progresso" ${statusNormalizado === 'em-progresso' ? 'selected' : ''}>Em progresso</option>
-                    <option value="aprovado" ${statusNormalizado === 'aprovado' ? 'selected' : ''}>Aprovado</option>
-                    <option value="falhou" ${statusNormalizado === 'falhou' ? 'selected' : ''}>Falhou</option>
-                </select>
-                ` : `
-                <span class="px-2 py-1 rounded text-xs font-medium" style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
-                    ${statusInfo.nome}
-                </span>
-                `}
-
-            <br>
-            </div>
-                    <div class="flex items-center justify-between pt-2" style="border-color: rgba(55, 53, 47, 0.09);">
+        <div class="flex items-center justify-between pt-3 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
             <div class="flex items-center gap-1 text-xs" style="color: rgba(55, 53, 47, 0.65);">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
                 <span>${evidenciasCount} evidência${evidenciasCount !== 1 ? 's' : ''}</span>
             </div>
-        </div>
+            ${!apenasVisualizador ? `
+            <select 
+                data-cenario-status-id="${cenario.id}"
+                class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer"
+                style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);"
+                onchange="atualizarStatusCenario('${sprintId}', '${tarefaId}', '${cenario.id}', this.value)"
+                onclick="event.stopPropagation()"
+            >
+                <option value="pendente" ${statusNormalizado === 'pendente' ? 'selected' : ''}>Pendente</option>
+                <option value="em-progresso" ${statusNormalizado === 'em-progresso' ? 'selected' : ''}>Em progresso</option>
+                <option value="aprovado" ${statusNormalizado === 'aprovado' ? 'selected' : ''}>Aprovado</option>
+                <option value="falhou" ${statusNormalizado === 'falhou' ? 'selected' : ''}>Falhou</option>
+            </select>
+            ` : `
+            <span class="px-2 py-1 rounded text-xs font-medium" style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
+                ${statusInfo.nome}
+            </span>
+            `}
         </div>
     `;
     
@@ -4609,7 +4639,7 @@ let chartCenariosDistribuicao = null;
 let dashboardFiltros = {
     sprintId: '',
     status: '',
-    ordenarPor: 'nome'
+    ordenarPor: 'data-criacao'
 };
 
 // Função original de renderização do dashboard
@@ -4796,6 +4826,14 @@ const ordenarSprints = (sprints, criterio) => {
     const sprintsOrdenadas = [...sprints];
     
     switch (criterio) {
+        case 'data-criacao':
+            sprintsOrdenadas.sort((a, b) => {
+                // Ordena por data de criação (mais recente primeiro)
+                const dataA = a.criadaEm ? new Date(a.criadaEm).getTime() : 0;
+                const dataB = b.criadaEm ? new Date(b.criadaEm).getTime() : 0;
+                return dataB - dataA; // Mais recente primeiro (descendente)
+            });
+            break;
         case 'taxa-aprovacao':
             sprintsOrdenadas.sort((a, b) => {
                 const taxaA = calcularTaxaAprovacaoSprint(a);
@@ -4818,11 +4856,18 @@ const ordenarSprints = (sprints, criterio) => {
             });
             break;
         case 'nome':
-        default:
             sprintsOrdenadas.sort((a, b) => {
                 const nomeA = (a.nome || '').toLowerCase();
                 const nomeB = (b.nome || '').toLowerCase();
                 return nomeA.localeCompare(nomeB);
+            });
+            break;
+        default:
+            // Por padrão, ordena por data de criação (mais recente primeiro)
+            sprintsOrdenadas.sort((a, b) => {
+                const dataA = a.criadaEm ? new Date(a.criadaEm).getTime() : 0;
+                const dataB = b.criadaEm ? new Date(b.criadaEm).getTime() : 0;
+                return dataB - dataA; // Mais recente primeiro (descendente)
             });
             break;
     }
@@ -5055,7 +5100,7 @@ const atualizarFiltroSprints = (sprintsAtivas) => {
 const aplicarFiltrosDashboard = () => {
     const filtroSprint = document.getElementById('db-filtro-sprint')?.value || '';
     const filtroStatus = document.getElementById('db-filtro-status')?.value || '';
-    const ordenarPor = document.getElementById('db-ordenar-por')?.value || 'nome';
+    const ordenarPor = document.getElementById('db-ordenar-por')?.value || 'data-criacao';
     
     dashboardFiltros = {
         sprintId: filtroSprint,
@@ -5096,12 +5141,12 @@ const limparFiltrosDashboard = () => {
     
     if (filtroSprint) filtroSprint.value = '';
     if (filtroStatus) filtroStatus.value = '';
-    if (ordenarPor) ordenarPor.value = 'nome';
+    if (ordenarPor) ordenarPor.value = 'data-criacao';
     
     dashboardFiltros = {
         sprintId: '',
         status: '',
-        ordenarPor: 'nome'
+        ordenarPor: 'data-criacao'
     };
     
     aplicarFiltrosDashboard();
@@ -5970,7 +6015,7 @@ function exportarDocumentoPDF() {
         doc.setTextColor(...secondaryColor);
         doc.setFont('Helvetica', 'Normal');
         doc.setFontSize(9);
-        doc.text(`Página ${pageNum} de ${total}`, pageWidth / 2, footerY, { align: 'center' });
+        doc.text(`Page ${pageNum} of ${total}`, pageWidth / 2, footerY, { align: 'center' });
         
         // Informação adicional
         doc.text('Sistema de Controle de Cenários de Teste', margin, footerY);
@@ -6729,7 +6774,7 @@ function exportarDocumentoPDFComConteudo(title, htmlContent) {
         doc.setTextColor(...secondaryColor);
         doc.setFont('Helvetica', 'Normal');
         doc.setFontSize(9);
-        doc.text(`Página ${pageNum} de ${total}`, pageWidth / 2, footerY, { align: 'center' });
+        doc.text(`Page ${pageNum} of ${total}`, pageWidth / 2, footerY, { align: 'center' });
         doc.text('Sistema de Controle de Cenários de Teste', margin, footerY);
         doc.setTextColor(0, 0, 0);
     };
@@ -8074,7 +8119,7 @@ function renderizarBibliotecaDocumentos() {
         const criadoStr = criado ? new Date(criado).toLocaleDateString('pt-BR') : '';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl border cursor-pointer transition-all hover:scale-105 group mb-2';
+        card.className = 'bg-white rounded-xl border cursor-pointer transition-all hover:shadow-lg group h-full flex flex-col';
         card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
         card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
         card.setAttribute('onmouseover', "this.style.boxShadow='rgba(102, 126, 234, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(102, 126, 234, 0.3)'");
@@ -8082,8 +8127,8 @@ function renderizarBibliotecaDocumentos() {
         card.setAttribute('data-pasta-id', p.id);
         card.setAttribute('data-pasta-dropzone', 'true');
         card.innerHTML = `
-            <div class="p-5">
-                <div class="flex items-start gap-4 mb-4">
+            <div class="p-5 flex flex-col h-full">
+                <div class="flex items-start gap-4 mb-4 flex-1">
                     <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110" style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(46, 170, 220, 0.15) 100%);">
                         <svg class="w-7 h-7" style="color: rgb(102, 126, 234);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
@@ -8091,19 +8136,19 @@ function renderizarBibliotecaDocumentos() {
                     </div>
                     <div class="flex-1 min-w-0">
                         <h3 class="text-base font-semibold mb-1.5 line-clamp-2" style="color: rgb(55, 53, 47);">${escapeHtml(p.nome)}</h3>
-                        <div class="flex items-center gap-3 text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                        <div class="flex flex-col gap-1 text-xs" style="color: rgba(55, 53, 47, 0.5);">
                             <span class="flex items-center gap-1">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                                 </svg>
                                 ${docsNaPasta} documento${docsNaPasta !== 1 ? 's' : ''}
                             </span>
-                            ${criadoStr ? `<span>•</span><span>${criadoStr}</span>` : ''}
+                            ${criadoStr ? `<span>${criadoStr}</span>` : ''}
                         </div>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 pt-3" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
-                    <button class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all hover:scale-105" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(46, 170, 220) 100%); color: white;" data-action="abrir-pasta" data-id="${p.id}">
+                <div class="flex items-center gap-2 pt-3 mt-auto" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                    <button class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all hover:opacity-90" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(46, 170, 220) 100%); color: white;" data-action="abrir-pasta" data-id="${p.id}">
                         Abrir
                     </button>
                     <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
@@ -8199,7 +8244,7 @@ function renderizarBibliotecaDocumentos() {
         const atualizadoTime = atualizado ? new Date(atualizado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl border cursor-move transition-all hover:scale-105 group mb-2';
+        card.className = 'bg-white rounded-xl border cursor-move transition-all hover:shadow-lg group h-full flex flex-col';
         card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
         card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
         card.setAttribute('onmouseover', "this.style.boxShadow='rgba(46, 170, 220, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(46, 170, 220, 0.3)'");
@@ -8207,8 +8252,8 @@ function renderizarBibliotecaDocumentos() {
         card.setAttribute('draggable', 'true');
         card.setAttribute('data-document-id', d.id);
         card.innerHTML = `
-            <div class="p-5">
-                <div class="flex items-start gap-4 mb-4">
+            <div class="p-5 flex flex-col h-full">
+                <div class="flex items-start gap-4 mb-4 flex-1">
                     <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110" style="background: linear-gradient(135deg, rgba(46, 170, 220, 0.15) 0%, rgba(102, 126, 234, 0.15) 100%);">
                         <svg class="w-7 h-7" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -8226,8 +8271,8 @@ function renderizarBibliotecaDocumentos() {
                         ` : ''}
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-2 pt-3" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
-                    <button class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:scale-105 flex-1 min-w-[80px]" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%); color: white;" data-action="editar" data-id="${d.id}">
+                <div class="flex flex-wrap gap-2 pt-3 mt-auto" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                    <button class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-90 flex-1 min-w-[80px]" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%); color: white;" data-action="editar" data-id="${d.id}">
                         Editar
                     </button>
                     <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
@@ -8904,6 +8949,7 @@ const renderizarListaEvidencias = () => {
                 </div>
             `;
         } else {
+            const titulo = evidencia.titulo || evidencia.nome || 'Link de evidência';
             return `
                 <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
@@ -8911,7 +8957,7 @@ const renderizarListaEvidencias = () => {
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
                         </svg>
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(evidencia.nome || 'Link de evidência')}</p>
+                            <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(titulo)}</p>
                             <a href="${escapeHtml(evidencia.dados)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline truncate block">${escapeHtml(evidencia.dados)}</a>
                         </div>
                     </div>
@@ -9213,6 +9259,8 @@ const fecharViewCenario = (skipConfirmation = false) => {
     if (fileInput) fileInput.value = '';
     const linkInput = document.getElementById('cenario-evidencia-link-view');
     if (linkInput) linkInput.value = '';
+    const tituloInput = document.getElementById('cenario-evidencia-titulo-view');
+    if (tituloInput) tituloInput.value = '';
     evidenciasTemporarias = [];
     const listaEvidencias = document.getElementById('lista-evidencias-view');
     if (listaEvidencias) listaEvidencias.innerHTML = '';
@@ -9406,17 +9454,17 @@ const exportarTarefa = async (sprintId, tarefaId) => {
             doc.setFontSize(22);
             doc.setFont(undefined, 'bold');
             doc.setTextColor(255, 255, 255);
-            doc.text('Cenários de Teste', pageWidth / 2, 20, { align: 'center' });
+            doc.text('Test scenario', pageWidth / 2, 20, { align: 'center' });
 
             // Sprint centralizado abaixo do título
             doc.setFontSize(12);
             doc.setFont(undefined, 'normal');
             doc.text(`Sprint: ${sprint.nome}`, pageWidth / 2, 33, { align: 'center' });
 
-            // Alinhar "Tarefa: ..." ao centro, texto pode quebrar se for muito longo
+            // Alinhar "Task: ..." ao centro, texto pode quebrar se for muito longo
             doc.setFontSize(10);
             doc.setTextColor(255, 255, 255);
-            const tarefaLabel = 'Tarefa: ';
+            const tarefaLabel = 'Task: ';
             const tarefaLabelWidth = doc.getTextWidth(tarefaLabel);
             const maxTarefaWidth = pageWidth - margin * 2 - tarefaLabelWidth;
             const tarefaTituloLines = doc.splitTextToSize(tarefa.titulo, maxTarefaWidth);
@@ -9433,7 +9481,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 tarefaLines.push(tarefaLabel);
             }
 
-            // Centraliza as linhas de "Tarefa" abaixo do Sprint
+            // Centraliza as linhas de "Task" abaixo do Sprint
             let tarefaStartY = 43;
             for (let i = 0; i < tarefaLines.length; i++) {
                 doc.text(tarefaLines[i], pageWidth / 2, tarefaStartY + i * 5, { align: 'center' });
@@ -9453,7 +9501,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
             // Informações da exportação
             doc.setFontSize(9);
             doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-            doc.text(`Exportado em: ${new Date().toLocaleString('pt-BR')}`, margin, yPos);
+            doc.text(`Exported on: ${new Date().toLocaleString('en-US')}`, margin, yPos);
             yPos += 12;
 
             // Lista de cenários
@@ -9470,7 +9518,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 
                 // Título (com quebra de linha)
                 doc.setFontSize(13);
-                const tituloComNumeroCalc = `${idx + 1}. ${c.titulo || 'Sem título'}`;
+                const tituloComNumeroCalc = `${idx + 1}. ${c.titulo || 'No title'}`;
                 const tituloWidthCalc = contentWidth - 20;
                 const tituloLinesCalc = doc.splitTextToSize(tituloComNumeroCalc, tituloWidthCalc);
                 estimatedHeight += tituloLinesCalc.length * 6 + 2;
@@ -9535,7 +9583,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 doc.setFontSize(13);
                 doc.setFont(undefined, 'bold');
                 doc.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
-                const tituloComNumero = `${idx + 1}. ${c.titulo || 'Sem título'}`;
+                const tituloComNumero = `${idx + 1}. ${c.titulo || 'No title'}`;
                 const tituloWidth = contentWidth - 20; // Largura disponível para o título
                 const tituloLines = doc.splitTextToSize(tituloComNumero, tituloWidth);
                 const tituloHeight = tituloLines.length * 6; // Altura estimada do título
@@ -9560,7 +9608,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 doc.setFontSize(9);
                 doc.setTextColor(0, 0, 0);
                 doc.setFont(undefined, 'bold');
-                doc.text('Funcionalidade:', margin + 8, currentY);
+                doc.text('Functionality:', margin + 8, currentY);
                 doc.setFont(undefined, 'normal');
                 currentY += 5;
                 
@@ -9582,7 +9630,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     currentY += 3;
                     doc.setFontSize(9);
                     doc.setFont(undefined, 'bold');
-                    doc.text('Passos para Execução:', margin + 8, currentY);
+                    doc.text('Execution Steps:', margin + 8, currentY);
                     doc.setFont(undefined, 'normal');
                     currentY += 5;
                     const passos = doc.splitTextToSize(c.passos, contentWidth - 16);
@@ -9597,7 +9645,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     doc.setFontSize(9);
                     doc.setFont(undefined, 'bold');
                     doc.setTextColor(colors.success[0], colors.success[1], colors.success[2]);
-                    doc.text('Resultado Esperado:', margin + 8, currentY);
+                    doc.text('Expected Result:', margin + 8, currentY);
                     doc.setTextColor(0, 0, 0);
                     doc.setFont(undefined, 'normal');
                     currentY += 5;
@@ -9645,13 +9693,26 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 // Observação
                 if (c.observacao) {
                     currentY += 3;
+                    
+                    // Calcula altura da observação antes de renderizar
                     doc.setFontSize(9);
+                    const observacaoText = `Note: ${c.observacao}`;
+                    const observacaoWidth = contentWidth - 16; // Largura disponível (margin + 8 de cada lado)
+                    const observacaoLines = doc.splitTextToSize(observacaoText, observacaoWidth);
+                    const observacaoHeight = observacaoLines.length * 4.5;
+                    
+                    // Verifica se a observação cabe na página atual
+                    if (currentY + observacaoHeight > pageHeight - margin) {
+                        doc.addPage();
+                        currentY = 20;
+                    }
+                    
                     doc.setFont(undefined, 'italic');
                     doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                    doc.text(`Observação: ${c.observacao}`, margin + 8, currentY);
+                    doc.text(observacaoLines, margin + 8, currentY);
                     doc.setFont(undefined, 'normal');
                     doc.setTextColor(0, 0, 0);
-                    currentY += 5;
+                    currentY += observacaoHeight + 3;
                 }
 
                 // Links de Evidência (com verificação de quebra de página)
@@ -9669,7 +9730,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     doc.setFontSize(9);
                     doc.setFont(undefined, 'bold');
                     doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-                    doc.text('Links de Evidência:', margin + 8, currentY);
+                    doc.text('Evidence Links:', margin + 8, currentY);
                     doc.setFont(undefined, 'normal');
                     currentY += 6;
                     
@@ -9717,7 +9778,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                             // Se não houver URL, mostra mensagem
                             doc.setFontSize(8);
                             doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                            doc.text('(Link não disponível)', margin + 10, currentY);
+                            doc.text('(Link not available)', margin + 10, currentY);
                             currentY += 4.5;
                         }
                         doc.setTextColor(0, 0, 0);
@@ -9745,7 +9806,8 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     evidenciasFolder.file(fileName, blob);
                 } else if (evidencia.tipo === 'link') {
                     // Cria arquivo de texto com o link
-                    const linkContent = `Link de Evidência\n\nURL: ${evidencia.dados}\nNome: ${evidencia.nome || 'Link'}\nCenário: ${c.id}`;
+                    const titulo = evidencia.titulo || evidencia.nome || 'Link';
+                    const linkContent = `Evidence Link\n\nTitle: ${titulo}\nURL: ${evidencia.dados}\nScenario: ${c.id}`;
                     evidenciasFolder.file(`link-evidencia-${c.id}-${idx + 1}-${evIdx + 1}.txt`, linkContent);
                 }
             });
@@ -9842,17 +9904,17 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
         doc.setFontSize(22);
         doc.setFont(undefined, 'bold');
         doc.setTextColor(255, 255, 255);
-        doc.text('Cenários de Teste', pageWidth / 2, 20, { align: 'center' });
+        doc.text('Test scenario', pageWidth / 2, 20, { align: 'center' });
 
         // Sprint centralizado abaixo do título
         doc.setFontSize(12);
         doc.setFont(undefined, 'normal');
         doc.text(`Sprint: ${sprint.nome}`, pageWidth / 2, 33, { align: 'center' });
 
-        // Alinhar "Tarefa: ..." ao centro
+        // Alinhar "Task: ..." ao centro
         doc.setFontSize(10);
         doc.setTextColor(255, 255, 255);
-        const tarefaLabel = 'Tarefa: ';
+        const tarefaLabel = 'Task: ';
         const tarefaLabelWidth = doc.getTextWidth(tarefaLabel);
         const maxTarefaWidth = pageWidth - margin * 2 - tarefaLabelWidth;
         const tarefaTituloLines = doc.splitTextToSize(tarefa.titulo, maxTarefaWidth);
@@ -9889,7 +9951,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
         // Informações da exportação
         doc.setFontSize(9);
         doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-        doc.text(`Exportado em: ${new Date().toLocaleString('pt-BR')}`, margin, yPos);
+        doc.text(`Exported on: ${new Date().toLocaleString('en-US')}`, margin, yPos);
         yPos += 12;
 
         // Lista de cenários (reutiliza a mesma lógica da função exportarTarefa)
@@ -9906,7 +9968,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
             
             // Título (com quebra de linha)
             doc.setFontSize(13);
-            const tituloComNumeroCalc2 = `${idx + 1}. ${c.titulo || 'Sem título'}`;
+            const tituloComNumeroCalc2 = `${idx + 1}. ${c.titulo || 'No title'}`;
             const tituloWidthCalc2 = contentWidth - 20;
             const tituloLinesCalc2 = doc.splitTextToSize(tituloComNumeroCalc2, tituloWidthCalc2);
             estimatedHeight += tituloLinesCalc2.length * 6 + 2;
@@ -10009,7 +10071,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
             // Funcionalidade
             doc.setFontSize(9);
             doc.setFont(undefined, 'bold');
-            doc.text('Funcionalidade:', margin + 8, currentY);
+            doc.text('Functionality:', margin + 8, currentY);
             doc.setFont(undefined, 'normal');
             currentY += 5;
             
@@ -10031,7 +10093,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                 currentY += 3;
                 doc.setFontSize(9);
                 doc.setFont(undefined, 'bold');
-                doc.text('Passos para Execução:', margin + 8, currentY);
+                doc.text('Execution Steps:', margin + 8, currentY);
                 doc.setFont(undefined, 'normal');
                 currentY += 5;
                 const passos = doc.splitTextToSize(c.passos, contentWidth - 16);
@@ -10046,7 +10108,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                 doc.setFontSize(9);
                 doc.setFont(undefined, 'bold');
                 doc.setTextColor(colors.success[0], colors.success[1], colors.success[2]);
-                doc.text('Resultado Esperado:', margin + 8, currentY);
+                doc.text('Expected Result:', margin + 8, currentY);
                 doc.setTextColor(0, 0, 0);
                 doc.setFont(undefined, 'normal');
                 currentY += 5;
@@ -10090,13 +10152,26 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
             // Observação
             if (c.observacao) {
                 currentY += 3;
+                
+                // Calcula altura da observação antes de renderizar
                 doc.setFontSize(9);
+                const observacaoText = `Note: ${c.observacao}`;
+                const observacaoWidth = contentWidth - 16; // Largura disponível (margin + 8 de cada lado)
+                const observacaoLines = doc.splitTextToSize(observacaoText, observacaoWidth);
+                const observacaoHeight = observacaoLines.length * 4.5;
+                
+                // Verifica se a observação cabe na página atual
+                if (currentY + observacaoHeight > pageHeight - margin) {
+                    doc.addPage();
+                    currentY = 20;
+                }
+                
                 doc.setFont(undefined, 'italic');
                 doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                doc.text(`Observação: ${c.observacao}`, margin + 8, currentY);
+                doc.text(observacaoLines, margin + 8, currentY);
                 doc.setFont(undefined, 'normal');
                 doc.setTextColor(0, 0, 0);
-                currentY += 5;
+                currentY += observacaoHeight + 3;
             }
 
             // Links de Evidência (com verificação de quebra de página)
@@ -10114,7 +10189,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                 doc.setFontSize(9);
                 doc.setFont(undefined, 'bold');
                 doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-                doc.text('Links de Evidência:', margin + 8, currentY);
+                doc.text('Evidence Links:', margin + 8, currentY);
                 doc.setFont(undefined, 'normal');
                 currentY += 6;
                 
@@ -10125,18 +10200,19 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                         currentY = 20;
                     }
                     
-                    // Nome do link (se houver e for diferente da URL)
-                    if (link.nome && link.nome !== link.dados) {
-                        // Verifica se precisa de nova página antes do nome
-                        if (currentY > pageHeight - 35) {
-                            doc.addPage();
-                            currentY = 20;
-                        }
-                        doc.setFontSize(8);
-                        doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                        doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 10, currentY);
-                        currentY += 4.5;
+                    // Título do link (obrigatório)
+                    const titulo = link.titulo || link.nome || 'Evidence link';
+                    // Verifica se precisa de nova página antes do título
+                    if (currentY > pageHeight - 35) {
+                        doc.addPage();
+                        currentY = 20;
                     }
+                    doc.setFontSize(8);
+                    doc.setFont(undefined, 'bold');
+                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                    doc.text(`${linkIdx + 1}. ${titulo}:`, margin + 10, currentY);
+                    currentY += 4.5;
+                    doc.setFont(undefined, 'normal');
                     
                     // Calcula quantas linhas o link vai ocupar
                     doc.setFontSize(8);
@@ -10162,7 +10238,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                         // Se não houver URL, mostra mensagem
                         doc.setFontSize(8);
                         doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                        doc.text('(Link não disponível)', margin + 10, currentY);
+                        doc.text('(Link not available)', margin + 10, currentY);
                         currentY += 4.5;
                     }
                     doc.setTextColor(0, 0, 0);
@@ -10179,7 +10255,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
             doc.setFontSize(8);
             doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
             doc.text(
-                `Página ${i} de ${totalPages}`,
+                `Page ${i} of ${totalPages}`,
                 pageWidth / 2,
                 pageHeight - 10,
                 { align: 'center' }
@@ -11058,6 +11134,32 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     
+    // Event listener para importar JSON completo (tela principal do APP)
+    const btnImportarJSONApp = document.getElementById('btn-importar-json-app');
+    const inputImportarJSONApp = document.getElementById('input-importar-json-app');
+    if (btnImportarJSONApp && inputImportarJSONApp) {
+        btnImportarJSONApp.addEventListener('click', () => {
+            inputImportarJSONApp.click();
+        });
+        
+        inputImportarJSONApp.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                await importarDadosCompletoJSON(file);
+                // Limpa o input para permitir importar o mesmo arquivo novamente
+                e.target.value = '';
+            }
+        });
+    }
+    
+    // Event listener para mudar cenários de sprint
+    const btnMudarCenariosSprint = document.getElementById('btn-mudar-cenarios-sprint');
+    if (btnMudarCenariosSprint) {
+        btnMudarCenariosSprint.addEventListener('click', () => {
+            abrirModalMudarCenariosSprint();
+        });
+    }
+    
     // 7.2. Evento: Exportar PDF da Tarefa
     const btnExportarTarefaPDF = document.getElementById('btn-exportar-tarefa-pdf');
     if (btnExportarTarefaPDF) {
@@ -11326,43 +11428,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 15.1. Evento: Adicionar Link de Evidência (View)
     document.getElementById('btn-adicionar-link-evidencia-view').addEventListener('click', () => {
+        const tituloInput = document.getElementById('cenario-evidencia-titulo-view');
         const linkInput = document.getElementById('cenario-evidencia-link-view');
+        const titulo = tituloInput.value.trim();
         const url = linkInput.value.trim();
         
+        if (!titulo) {
+            mostrarModalAviso('Por favor, informe um título para o link de evidência.', 'Título obrigatório');
+            tituloInput.focus();
+            return;
+        }
+
         if (!url) {
             mostrarModalAviso('Por favor, informe uma URL válida.', 'URL inválida');
+            linkInput.focus();
             return;
         }
 
         if (!validarURL(url)) {
             mostrarModalAviso('Por favor, informe uma URL válida (deve começar com http:// ou https://).', 'URL inválida');
+            linkInput.focus();
             return;
-        }
-
-        // Extrai nome do link (domínio ou URL completa se for curta)
-        let nome = url;
-        try {
-            const urlObj = new URL(url);
-            nome = urlObj.hostname.replace('www.', '');
-        } catch {
-            // Se não conseguir parsear, usa a URL completa se for curta
-            if (url.length > 50) {
-                nome = url.substring(0, 47) + '...';
-            }
         }
 
         evidenciasTemporarias.push({
             tipo: 'link',
             dados: url,
-            nome: nome
+            nome: titulo,
+            titulo: titulo
         });
 
+        tituloInput.value = '';
         linkInput.value = '';
         renderizarListaEvidencias();
         atualizarEvidenciasHidden();
     });
 
-    // 15.2. Evento: Enter no campo de link
+    // 15.2. Evento: Enter nos campos de título e link
+    document.getElementById('cenario-evidencia-titulo-view').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('cenario-evidencia-link-view').focus();
+        }
+    });
+    
     document.getElementById('cenario-evidencia-link-view').addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -11852,26 +11961,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const btnOpenImplementacoes = document.getElementById('btn-open-implementacoes');
-    if (btnOpenImplementacoes) {
-        btnOpenImplementacoes.addEventListener('click', () => {
-            // Navegação principal via mostrarView
-            try {
-                mostrarView('implementacoes');
-            } catch (error) {
-                console.error('Erro ao abrir view implementacoes via mostrarView:', error);
-            }
-
-            // Fallback defensivo: garante que a section fique visível mesmo se algo falhar na navegação
-            const implementacoesView = document.getElementById('view-implementacoes');
-            if (implementacoesView) {
-                implementacoesView.classList.remove('hidden');
-                implementacoesView.style.setProperty('display', 'block', 'important');
-            }
-
-            fecharMenuMobile();
-        });
-    }
     
     // 16.1. Navegação Mobile
     // Menu mobile do topo foi removido - usando barra de navegação no rodapé
@@ -13823,7 +13912,7 @@ const exportarCenarioPDF = () => {
         doc.setFontSize(22);
         doc.setFont(undefined, 'bold');
         doc.setTextColor(255, 255, 255);
-        doc.text('Cenário de Teste', pageWidth / 2, 20, { align: 'center' });
+        doc.text('Test scenario', pageWidth / 2, 20, { align: 'center' });
 
         // Sprint centralizado abaixo do título
         doc.setFontSize(12);
@@ -13833,7 +13922,7 @@ const exportarCenarioPDF = () => {
         // Tarefa centralizada
         doc.setFontSize(10);
         doc.setTextColor(255, 255, 255);
-        const tarefaLabel = 'Tarefa: ';
+        const tarefaLabel = 'Task: ';
         const tarefaLabelWidth = doc.getTextWidth(tarefaLabel);
         const maxTarefaWidth = pageWidth - margin * 2 - tarefaLabelWidth;
         const tarefaTituloLines = doc.splitTextToSize(tarefa.titulo, maxTarefaWidth);
@@ -13870,7 +13959,7 @@ const exportarCenarioPDF = () => {
         // Informações da exportação
         doc.setFontSize(9);
         doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-        doc.text(`Exportado em: ${new Date().toLocaleString('pt-BR')}`, margin, yPos);
+        doc.text(`Exported on: ${new Date().toLocaleString('en-US')}`, margin, yPos);
         yPos += 12;
 
         // Calcula altura estimada do conteúdo
@@ -13879,7 +13968,7 @@ const exportarCenarioPDF = () => {
         
         // Título (com quebra de linha)
         doc.setFontSize(13);
-        const tituloCenarioCalc = cenario.titulo || 'Sem título';
+        const tituloCenarioCalc = cenario.titulo || 'No title';
         const tituloWidthCalc3 = contentWidth - 20;
         const tituloLinesCalc3 = doc.splitTextToSize(tituloCenarioCalc, tituloWidthCalc3);
         estimatedHeight += tituloLinesCalc3.length * 6 + 2;
@@ -13945,7 +14034,7 @@ const exportarCenarioPDF = () => {
         doc.setFontSize(13);
         doc.setFont(undefined, 'bold');
         doc.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
-        const tituloCenario = cenario.titulo || 'Sem título';
+        const tituloCenario = cenario.titulo || 'No title';
         const tituloWidth = contentWidth - 20; // Largura disponível para o título
         const tituloLines = doc.splitTextToSize(tituloCenario, tituloWidth);
         const tituloHeight = tituloLines.length * 6; // Altura estimada do título
@@ -13977,7 +14066,7 @@ const exportarCenarioPDF = () => {
         doc.setFontSize(9);
         doc.setTextColor(0, 0, 0);
         doc.setFont(undefined, 'bold');
-        doc.text('Funcionalidade:', margin + 8, currentY);
+        doc.text('Functionality:', margin + 8, currentY);
         doc.setFont(undefined, 'normal');
         currentY += 5;
         
@@ -13999,7 +14088,7 @@ const exportarCenarioPDF = () => {
             currentY += 3;
             doc.setFontSize(9);
             doc.setFont(undefined, 'bold');
-            doc.text('Passos para Execução:', margin + 8, currentY);
+            doc.text('Execution Steps:', margin + 8, currentY);
             doc.setFont(undefined, 'normal');
             currentY += 5;
             const passos = doc.splitTextToSize(cenario.passos, contentWidth - 16);
@@ -14014,7 +14103,7 @@ const exportarCenarioPDF = () => {
             doc.setFontSize(9);
             doc.setFont(undefined, 'bold');
             doc.setTextColor(colors.success[0], colors.success[1], colors.success[2]);
-            doc.text('Resultado Esperado:', margin + 8, currentY);
+            doc.text('Expected Result:', margin + 8, currentY);
             doc.setTextColor(0, 0, 0);
             doc.setFont(undefined, 'normal');
             currentY += 5;
@@ -14061,13 +14150,26 @@ const exportarCenarioPDF = () => {
         // Observação
         if (cenario.observacao) {
             currentY += 3;
+            
+            // Calcula altura da observação antes de renderizar
             doc.setFontSize(9);
+            const observacaoText = `Note: ${cenario.observacao}`;
+            const observacaoWidth = contentWidth - 16; // Largura disponível (margin + 8 de cada lado)
+            const observacaoLines = doc.splitTextToSize(observacaoText, observacaoWidth);
+            const observacaoHeight = observacaoLines.length * 4.5;
+            
+            // Verifica se a observação cabe na página atual
+            if (currentY + observacaoHeight > pageHeight - margin) {
+                doc.addPage();
+                currentY = 20;
+            }
+            
             doc.setFont(undefined, 'italic');
             doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-            doc.text(`Observação: ${cenario.observacao}`, margin + 8, currentY);
+            doc.text(observacaoLines, margin + 8, currentY);
             doc.setFont(undefined, 'normal');
             doc.setTextColor(0, 0, 0);
-            currentY += 5;
+            currentY += observacaoHeight + 3;
         }
 
         // Links de Evidência (com verificação de quebra de página)
@@ -14085,7 +14187,7 @@ const exportarCenarioPDF = () => {
             doc.setFontSize(9);
             doc.setFont(undefined, 'bold');
             doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-            doc.text('Links de Evidência:', margin + 8, currentY);
+            doc.text('Evidence Links:', margin + 8, currentY);
             doc.setFont(undefined, 'normal');
             currentY += 6;
             
@@ -14096,18 +14198,19 @@ const exportarCenarioPDF = () => {
                     currentY = 20;
                 }
                 
-                // Nome do link (se houver e for diferente da URL)
-                if (link.nome && link.nome !== (link.dados || link.url || link.link)) {
-                    // Verifica se precisa de nova página antes do nome
-                    if (currentY > pageHeight - 35) {
-                        doc.addPage();
-                        currentY = 20;
-                    }
-                    doc.setFontSize(8);
-                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                    doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 10, currentY);
-                    currentY += 4.5;
+                // Título do link (obrigatório)
+                const titulo = link.titulo || link.nome || 'Evidence link';
+                // Verifica se precisa de nova página antes do título
+                if (currentY > pageHeight - 35) {
+                    doc.addPage();
+                    currentY = 20;
                 }
+                doc.setFontSize(8);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                doc.text(`${linkIdx + 1}. ${titulo}:`, margin + 10, currentY);
+                currentY += 4.5;
+                doc.setFont(undefined, 'normal');
                 
                 // Calcula quantas linhas o link vai ocupar
                 doc.setFontSize(8);
@@ -14132,7 +14235,7 @@ const exportarCenarioPDF = () => {
                     // Se não houver URL, mostra mensagem
                     doc.setFontSize(8);
                     doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                    doc.text('(Link não disponível)', margin + 10, currentY);
+                    doc.text('(Link not available)', margin + 10, currentY);
                     currentY += 4.5;
                 }
                 doc.setTextColor(0, 0, 0);
@@ -14800,6 +14903,1007 @@ const importarCenariosCSV = async (file) => {
     } catch (error) {
         console.error('Erro ao importar CSV:', error);
         mostrarModalErro(`Erro ao processar o arquivo CSV: ${error.message}`, 'Erro na Importação');
+    }
+};
+
+/**
+ * Importa dados completos de um arquivo JSON (dados-completo.json)
+ * O arquivo pode conter sprints, tarefas e cenários completos
+ * @param {File} file - Arquivo JSON
+ */
+const importarDadosCompletoJSON = async (file) => {
+    if (!file) {
+        mostrarModalAviso('Nenhum arquivo selecionado.', 'Atenção');
+        return;
+    }
+    
+    try {
+        console.log('[Importação JSON] Iniciando leitura do arquivo:', file.name);
+        
+        // Lê o arquivo
+        const text = await file.text();
+        console.log('[Importação JSON] Arquivo lido, tamanho:', text.length, 'caracteres');
+        
+        // Parseia o JSON
+        let dados;
+        try {
+            dados = JSON.parse(text);
+        } catch (parseError) {
+            console.error('[Importação JSON] Erro ao parsear JSON:', parseError);
+            mostrarModalErro('O arquivo JSON está inválido ou corrompido.', 'Erro na Importação');
+            return;
+        }
+        
+        console.log('[Importação JSON] JSON parseado com sucesso');
+        
+        // Valida estrutura básica
+        if (!dados || typeof dados !== 'object') {
+            mostrarModalErro('O arquivo JSON não contém dados válidos.', 'Erro na Importação');
+            return;
+        }
+        
+        // Verifica se é um array de sprints ou um objeto com sprints
+        let sprintsParaImportar = [];
+        
+        // Formato específico: { sprint: {...}, tarefa: {...}, cenarios: [...] }
+        if (dados.sprint && dados.tarefa && dados.cenarios && Array.isArray(dados.cenarios)) {
+            console.log('[Importação JSON] Detectado formato: sprint + tarefa + cenarios no nível raiz');
+            // Transforma no formato esperado
+            const sprintFormatada = {
+                nome: dados.sprint.nome || 'Sprint Importada',
+                tarefas: [{
+                    titulo: dados.tarefa.titulo || 'Tarefa Importada',
+                    cenarios: dados.cenarios || []
+                }]
+            };
+            sprintsParaImportar = [sprintFormatada];
+        } else if (Array.isArray(dados)) {
+            sprintsParaImportar = dados;
+        } else if (dados.sprints && Array.isArray(dados.sprints)) {
+            sprintsParaImportar = dados.sprints;
+        } else if (dados.sprint && Array.isArray(dados.sprint)) {
+            sprintsParaImportar = dados.sprint;
+        } else {
+            // Tenta usar o próprio objeto como uma sprint
+            sprintsParaImportar = [dados];
+        }
+        
+        if (sprintsParaImportar.length === 0) {
+            mostrarModalAviso('O arquivo JSON não contém sprints para importar.', 'Atenção');
+            return;
+        }
+        
+        console.log(`[Importação JSON] Encontradas ${sprintsParaImportar.length} sprint(s) para importar`);
+        
+        // Conta total de tarefas e cenários
+        let totalTarefas = 0;
+        let totalCenarios = 0;
+        sprintsParaImportar.forEach(sprint => {
+            if (sprint.tarefas && Array.isArray(sprint.tarefas)) {
+                totalTarefas += sprint.tarefas.length;
+                sprint.tarefas.forEach(tarefa => {
+                    if (tarefa.cenarios && Array.isArray(tarefa.cenarios)) {
+                        totalCenarios += tarefa.cenarios.length;
+                    }
+                });
+            }
+        });
+        
+        // Confirma a importação
+        const mensagemConfirmacao = `Deseja importar os seguintes dados?\n\n` +
+            `📦 ${sprintsParaImportar.length} Sprint(s)\n` +
+            `📋 ${totalTarefas} Tarefa(s)\n` +
+            `✅ ${totalCenarios} Cenário(s)\n\n` +
+            `⚠️ Atenção: As sprints serão criadas com novos IDs.`;
+        
+        if (!confirm(mensagemConfirmacao)) {
+            return;
+        }
+        
+        // Mostra modal de loading
+        let modalLoading = mostrarModalLoading('Preparando importação...', 0);
+        
+        // Importa as sprints
+        let sucessoSprints = 0;
+        let sucessoTarefas = 0;
+        let sucessoCenarios = 0;
+        let falhas = 0;
+        const erros = [];
+        
+        const currentUserId = currentUser?.uid || auth?.currentUser?.uid;
+        if (!currentUserId) {
+            fecharModalLoading();
+            mostrarModalErro('Você precisa estar autenticado para importar dados.', 'Erro na Importação');
+            return;
+        }
+        
+        const totalItens = sprintsParaImportar.length + totalTarefas + totalCenarios;
+        let itensProcessados = 0;
+        
+        for (let i = 0; i < sprintsParaImportar.length; i++) {
+            const sprintData = sprintsParaImportar[i];
+            try {
+                console.log(`[Importação JSON] Processando sprint ${i + 1}/${sprintsParaImportar.length}: "${sprintData.nome || 'Sem nome'}"`);
+                
+                const nomeSprint = sprintData.nome || `Sprint Importada ${i + 1}`;
+                
+                // IMPORTANTE: Sempre cria nova sprint durante importação
+                // Não faz deduplicação por nome para evitar perda de dados ou modificações inesperadas
+                // Se o usuário quiser mesclar dados, deve fazer manualmente
+                const progressoSprint = (i / sprintsParaImportar.length) * 20; // 0-20% para sprints
+                atualizarModalLoading(progressoSprint, `Processando sprint ${i + 1}/${sprintsParaImportar.length}: "${nomeSprint}"`);
+                
+                // Cria nova sprint (sempre, mesmo que exista uma com o mesmo nome)
+                const sprintId = await sprintService.adicionarSprint(nomeSprint, currentUserId);
+                console.log(`[Importação JSON] Sprint criada: ${sprintId}`);
+                sucessoSprints++;
+                itensProcessados++;
+                
+                // Busca a sprint criada para atualizar
+                let sprintCriada = getSprint(sprintId);
+                if (!sprintCriada) {
+                    // Aguarda um pouco para sincronização
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    sprintCriada = getSprint(sprintId);
+                }
+                
+                if (!sprintCriada) {
+                    throw new Error('Sprint criada não encontrada após criação');
+                }
+                
+                // Importa tarefas e cenários
+                if (sprintData.tarefas && Array.isArray(sprintData.tarefas)) {
+                    const tarefasParaImportar = sprintData.tarefas;
+                    
+                    // Busca sprint atualizada para ter lista de tarefas atual
+                    await new Promise(resolve => setTimeout(resolve, 300));
+                    sprintCriada = getSprint(sprintId);
+                    const tarefasExistentes = sprintCriada?.tarefas || [];
+                    
+                    for (let j = 0; j < tarefasParaImportar.length; j++) {
+                        const tarefaData = tarefasParaImportar[j];
+                        try {
+                            const tituloTarefa = tarefaData.titulo || `Tarefa ${j + 1}`;
+                            console.log(`[Importação JSON] Processando tarefa ${j + 1}/${tarefasParaImportar.length}: "${tituloTarefa}"`);
+                            
+                            const progressoTarefa = 20 + ((j / tarefasParaImportar.length) * 30); // 20-50% para tarefas
+                            atualizarModalLoading(progressoTarefa, `Processando tarefa ${j + 1}/${tarefasParaImportar.length}: "${tituloTarefa}"`);
+                            
+                            // IMPORTANTE: Sempre cria nova tarefa durante importação
+                            // Não faz deduplicação por título para evitar perda de dados ou modificações inesperadas
+                            // Adiciona nova tarefa (sempre, mesmo que exista uma com o mesmo título)
+                            await sprintService.adicionarTarefa(sprintId, tituloTarefa);
+                            sucessoTarefas++;
+                            itensProcessados++;
+                            
+                            // Busca a tarefa criada
+                            await new Promise(resolve => setTimeout(resolve, 300));
+                            sprintCriada = getSprint(sprintId);
+                            const tarefaCriada = sprintCriada?.tarefas?.find(t => t.titulo === tituloTarefa);
+                            
+                            if (!tarefaCriada) {
+                                console.warn(`[Importação JSON] Tarefa criada não encontrada: ${tituloTarefa}`);
+                                continue;
+                            }
+                            
+                            const tarefaId = tarefaCriada.id;
+                            
+                            // Busca tarefa atualizada para ter lista de cenários atual
+                            await new Promise(resolve => setTimeout(resolve, 200));
+                            sprintCriada = getSprint(sprintId);
+                            const tarefaAtual = sprintCriada?.tarefas?.find(t => t.id === tarefaId);
+                            const cenariosExistentes = tarefaAtual?.cenarios || [];
+                            const cenariosParaImportar = tarefaData.cenarios && Array.isArray(tarefaData.cenarios) ? tarefaData.cenarios : [];
+                            
+                            // Importa cenários que não existem
+                            if (cenariosParaImportar.length > 0) {
+                                for (let k = 0; k < cenariosParaImportar.length; k++) {
+                                    const cenarioData = cenariosParaImportar[k];
+                                    
+                                    const progressoCenario = 50 + ((k / cenariosParaImportar.length) * 45); // 50-95% para cenários
+                                    atualizarModalLoading(progressoCenario, `Importando cenários... (${k + 1}/${cenariosParaImportar.length})`);
+                                    
+                                    try {
+                                        // IMPORTANTE: Sempre cria novo cenário durante importação
+                                        // Não faz deduplicação por título para evitar perda de dados ou modificações inesperadas
+                                        // Remove ID antigo e preserva outros dados (novo ID será gerado)
+                                        const { id, ...dadosCenario } = cenarioData;
+                                        
+                                        // Garante campos obrigatórios
+                                        if (!dadosCenario.funcionalidade || !dadosCenario.titulo) {
+                                            console.warn(`[Importação JSON] Cenário ${k + 1} ignorado: falta funcionalidade ou título`);
+                                            continue;
+                                        }
+                                        
+                                        // Salva cenário (ID será gerado automaticamente)
+                                        await sprintService.salvarCenario(
+                                            sprintId,
+                                            tarefaId,
+                                            {
+                                                ...dadosCenario,
+                                                evidencias: dadosCenario.evidencias || []
+                                            },
+                                            currentUserId
+                                        );
+                                        sucessoCenarios++;
+                                        itensProcessados++;
+                                        
+                                        // Pequeno delay entre salvamentos
+                                        await new Promise(resolve => setTimeout(resolve, 100));
+                                    } catch (errorCenario) {
+                                        falhas++;
+                                        erros.push(`Erro ao importar cenário "${cenarioData.titulo || k + 1}": ${errorCenario.message}`);
+                                        console.error(`[Importação JSON] Erro ao importar cenário:`, errorCenario);
+                                    }
+                                }
+                            }
+                        } catch (errorTarefa) {
+                            falhas++;
+                            erros.push(`Erro ao importar tarefa "${tarefaData.titulo || j + 1}": ${errorTarefa.message}`);
+                            console.error(`[Importação JSON] Erro ao importar tarefa:`, errorTarefa);
+                        }
+                    }
+                }
+                
+                // Pequeno delay entre sprints
+                if (i < sprintsParaImportar.length - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+            } catch (errorSprint) {
+                falhas++;
+                erros.push(`Erro ao importar sprint "${sprintData.nome || i + 1}": ${errorSprint.message}`);
+                console.error(`[Importação JSON] Erro ao importar sprint:`, errorSprint);
+            }
+        }
+        
+        console.log(`[Importação JSON] Importação concluída: ${sucessoSprints} sprint(s), ${sucessoTarefas} tarefa(s), ${sucessoCenarios} cenário(s), ${falhas} falha(s)`);
+        
+        // Finaliza loading
+        atualizarModalLoading(100, 'Importação concluída!');
+        await new Promise(resolve => setTimeout(resolve, 500));
+        fecharModalLoading();
+        
+        // Mostra resultado
+        let mensagemResultado = `Importação concluída!\n\n` +
+            `✅ ${sucessoSprints} Sprint(s) importada(s)\n` +
+            `✅ ${sucessoTarefas} Tarefa(s) importada(s)\n` +
+            `✅ ${sucessoCenarios} Cenário(s) importado(s)`;
+        
+        if (falhas > 0) {
+            mensagemResultado += `\n\n❌ ${falhas} erro(s) ocorreram`;
+            if (erros.length > 0) {
+                mensagemResultado += `\n\nErros:\n${erros.slice(0, 5).join('\n')}`;
+                if (erros.length > 5) {
+                    mensagemResultado += `\n... e mais ${erros.length - 5} erro(s)`;
+                }
+            }
+        }
+        
+        if (sucessoSprints > 0 || sucessoTarefas > 0 || sucessoCenarios > 0) {
+            mostrarModalSucesso(mensagemResultado, 'Importação Concluída');
+            
+            // Atualiza a lista de sprints
+            setTimeout(() => {
+                if (typeof renderizarSprints === 'function') {
+                    renderizarSprints();
+                }
+            }, 1000);
+        } else {
+            mostrarModalErro(mensagemResultado, 'Erro na Importação');
+        }
+        
+    } catch (error) {
+        console.error('Erro ao importar JSON:', error);
+        fecharModalLoading();
+        mostrarModalErro(`Erro ao processar o arquivo JSON: ${error.message}`, 'Erro na Importação');
+    }
+};
+
+/**
+ * Abre modal para mudar cenários de teste entre sprints
+ */
+const abrirModalMudarCenariosSprint = () => {
+    if (!sprintSelecionadaId || !tarefaSelecionadaId) {
+        mostrarModalAviso('Selecione uma Sprint e uma Tarefa primeiro.', 'Atenção');
+        return;
+    }
+    
+    const tarefa = getTarefa(sprintSelecionadaId, tarefaSelecionadaId);
+    if (!tarefa || !tarefa.cenarios || tarefa.cenarios.length === 0) {
+        mostrarModalAviso('Esta tarefa não possui cenários para mover.', 'Atenção');
+        return;
+    }
+    
+    // Cria modal dinamicamente
+    const modalId = 'modal-mudar-cenarios-sprint';
+    let modal = document.getElementById(modalId);
+    
+    if (modal) {
+        modal.remove();
+    }
+    
+    modal = document.createElement('div');
+    modal.id = modalId;
+    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+    modal.innerHTML = `
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background: rgb(255, 255, 255);">
+            <div class="p-6 border-b" style="border-bottom: 1px solid rgba(55, 53, 47, 0.16);">
+                <h2 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Mudar Cenários de Teste de Sprint</h2>
+            </div>
+            <div class="p-6">
+                <p class="mb-4" style="color: rgb(55, 53, 47);">
+                    Selecione os cenários que deseja mover e escolha a Sprint e Tarefa de destino.
+                </p>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Cenários da Tarefa Atual:</label>
+                    <div id="lista-cenarios-mover" class="border rounded-lg p-3 max-h-60 overflow-y-auto" style="border: 1px solid rgba(55, 53, 47, 0.16);">
+                        <!-- Cenários serão inseridos aqui -->
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Sprint de Destino:</label>
+                    <select id="select-sprint-destino" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);">
+                        <option value="">Selecione uma Sprint...</option>
+                    </select>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Tarefa de Destino:</label>
+                    <select id="select-tarefa-destino" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);" disabled>
+                        <option value="">Selecione uma Sprint primeiro...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="p-6 border-t flex justify-end gap-3" style="border-top: 1px solid rgba(55, 53, 47, 0.16);">
+                <button 
+                    id="btn-cancelar-mudar-cenarios"
+                    class="px-4 py-2 rounded-lg text-sm font-medium transition-all"
+                    style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                >
+                    Cancelar
+                </button>
+                <button 
+                    id="btn-confirmar-mudar-cenarios"
+                    class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all"
+                    style="background: rgb(46, 170, 220);"
+                    onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                    onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                    disabled
+                >
+                    Mover Cenários
+                </button>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Preenche lista de cenários
+    const listaCenarios = document.getElementById('lista-cenarios-mover');
+    tarefa.cenarios.forEach(cenario => {
+        const item = document.createElement('div');
+        item.className = 'flex items-center gap-2 mb-2';
+        item.innerHTML = `
+            <input type="checkbox" class="checkbox-cenario-mover" value="${cenario.id}" data-cenario-id="${cenario.id}" checked>
+            <label class="flex-1 cursor-pointer" style="color: rgb(55, 53, 47);">
+                <strong>${escapeHtml(cenario.titulo || 'Sem título')}</strong>
+                ${cenario.funcionalidade ? `<span class="text-xs opacity-70"> - ${escapeHtml(cenario.funcionalidade)}</span>` : ''}
+            </label>
+        `;
+        listaCenarios.appendChild(item);
+    });
+    
+    // Preenche select de sprints (inclui todas as sprints ativas e existentes)
+    const selectSprint = document.getElementById('select-sprint-destino');
+    const sprints = appState?.sprints || estado || [];
+    sprints.forEach(sprint => {
+        if (!sprint.excluida) {
+            const option = document.createElement('option');
+            option.value = sprint.id;
+            option.textContent = sprint.nome || 'Sprint sem nome';
+            selectSprint.appendChild(option);
+        }
+    });
+    
+    // Atualiza tarefas quando sprint é selecionada
+    selectSprint.addEventListener('change', () => {
+        const sprintId = selectSprint.value;
+        const selectTarefa = document.getElementById('select-tarefa-destino');
+        const btnConfirmar = document.getElementById('btn-confirmar-mudar-cenarios');
+        
+        selectTarefa.innerHTML = '<option value="">Selecione uma tarefa...</option>';
+        selectTarefa.disabled = !sprintId;
+        btnConfirmar.disabled = !sprintId;
+        
+        if (sprintId) {
+            const sprintDestino = getSprint(sprintId);
+            if (sprintDestino && sprintDestino.tarefas) {
+                sprintDestino.tarefas.forEach(tarefa => {
+                    const option = document.createElement('option');
+                    option.value = tarefa.id;
+                    option.textContent = tarefa.titulo || 'Tarefa sem título';
+                    selectTarefa.appendChild(option);
+                });
+                selectTarefa.disabled = false;
+            }
+        }
+        
+        // Habilita botão quando tudo estiver selecionado
+        atualizarEstadoBotaoConfirmar();
+    });
+    
+    const selectTarefa = document.getElementById('select-tarefa-destino');
+    selectTarefa.addEventListener('change', atualizarEstadoBotaoConfirmar);
+    
+    // Atualiza estado do botão confirmar
+    function atualizarEstadoBotaoConfirmar() {
+        const btnConfirmar = document.getElementById('btn-confirmar-mudar-cenarios');
+        const checkboxes = document.querySelectorAll('.checkbox-cenario-mover:checked');
+        const temSprint = selectSprint.value;
+        const temTarefa = selectTarefa.value;
+        const temCenarios = checkboxes.length > 0;
+        
+        btnConfirmar.disabled = !(temSprint && temTarefa && temCenarios);
+    }
+    
+    // Event listeners
+    document.querySelectorAll('.checkbox-cenario-mover').forEach(checkbox => {
+        checkbox.addEventListener('change', atualizarEstadoBotaoConfirmar);
+    });
+    
+    document.getElementById('btn-cancelar-mudar-cenarios').addEventListener('click', () => {
+        modal.remove();
+    });
+    
+    document.getElementById('btn-confirmar-mudar-cenarios').addEventListener('click', async () => {
+        const sprintDestinoId = selectSprint.value;
+        const tarefaDestinoId = selectTarefa.value;
+        const checkboxes = document.querySelectorAll('.checkbox-cenario-mover:checked');
+        const cenarioIds = Array.from(checkboxes).map(cb => cb.value);
+        
+        if (!sprintDestinoId || !tarefaDestinoId || cenarioIds.length === 0) {
+            mostrarModalAviso('Selecione sprint, tarefa e pelo menos um cenário.', 'Atenção');
+            return;
+        }
+        
+        await moverCenariosEntreSprints(sprintSelecionadaId, tarefaSelecionadaId, sprintDestinoId, tarefaDestinoId, cenarioIds);
+        modal.remove();
+    });
+    
+    // Fecha ao clicar fora
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.remove();
+        }
+    });
+};
+
+/**
+ * Move cenários entre sprints/tarefas
+ */
+const moverCenariosEntreSprints = async (sprintOrigemId, tarefaOrigemId, sprintDestinoId, tarefaDestinoId, cenarioIds) => {
+    let modalLoading = null;
+    
+    try {
+        console.log(`[Mover Cenários] Movendo ${cenarioIds.length} cenário(s) de ${sprintOrigemId}/${tarefaOrigemId} para ${sprintDestinoId}/${tarefaDestinoId}`);
+        
+        const sprintOrigem = getSprint(sprintOrigemId);
+        const tarefaOrigem = getTarefa(sprintOrigemId, tarefaOrigemId);
+        
+        if (!sprintOrigem || !tarefaOrigem) {
+            mostrarModalErro('Sprint ou tarefa de origem não encontrada.', 'Erro');
+            return;
+        }
+        
+        const sprintDestino = getSprint(sprintDestinoId);
+        const tarefaDestino = getTarefa(sprintDestinoId, tarefaDestinoId);
+        
+        if (!sprintDestino || !tarefaDestino) {
+            mostrarModalErro('Sprint ou tarefa de destino não encontrada.', 'Erro');
+            return;
+        }
+        
+        // Confirmação
+        if (!confirm(`Deseja mover ${cenarioIds.length} cenário(s) de "${tarefaOrigem.titulo}" para "${tarefaDestino.titulo}"?`)) {
+            return;
+        }
+        
+        // Coleta cenários a mover
+        const cenariosParaMover = tarefaOrigem.cenarios.filter(c => cenarioIds.includes(c.id));
+        
+        if (cenariosParaMover.length === 0) {
+            mostrarModalAviso('Nenhum cenário válido encontrado para mover.', 'Atenção');
+            return;
+        }
+        
+        // Mostra modal de loading APÓS todas as validações e confirmação
+        modalLoading = mostrarModalLoading('Movendo cenários...', 0);
+        
+        // Move cada cenário
+        let sucesso = 0;
+        let falhas = 0;
+        const erros = [];
+        const totalCenarios = cenariosParaMover.length;
+        
+        const currentUserId = currentUser?.uid || auth?.currentUser?.uid;
+        
+        for (let i = 0; i < cenariosParaMover.length; i++) {
+            const cenario = cenariosParaMover[i];
+            const progressoAtual = Math.floor((i / totalCenarios) * 90) + 5; // 5% a 95%
+            
+            atualizarModalLoading(
+                progressoAtual,
+                `Movendo cenários... (${i + 1}/${totalCenarios})`
+            );
+            
+            try {
+                // Remove ID para gerar novo na tarefa destino
+                const { id: idOriginal, ...dadosCenario } = cenario;
+                
+                // Adiciona na tarefa destino (novo ID será gerado automaticamente)
+                await sprintService.salvarCenario(
+                    sprintDestinoId,
+                    tarefaDestinoId,
+                    {
+                        ...dadosCenario,
+                        evidencias: dadosCenario.evidencias || []
+                    },
+                    currentUserId
+                );
+                
+                // Remove da tarefa origem usando o ID original
+                await sprintService.excluirCenario(sprintOrigemId, tarefaOrigemId, idOriginal);
+                
+                sucesso++;
+                
+                // Pequeno delay
+                await new Promise(resolve => setTimeout(resolve, 100));
+            } catch (error) {
+                falhas++;
+                erros.push(`Erro ao mover "${cenario.titulo}": ${error.message}`);
+                console.error(`[Mover Cenários] Erro:`, error);
+            }
+        }
+        
+        // Fecha modal de loading
+        atualizarModalLoading(100, 'Concluído!');
+        await new Promise(resolve => setTimeout(resolve, 500));
+        fecharModalLoading();
+        
+        // Mostra resultado
+        let mensagem = `Movimentação concluída!\n\n✅ ${sucesso} cenário(s) movido(s) com sucesso`;
+        
+        if (falhas > 0) {
+            mensagem += `\n❌ ${falhas} cenário(s) falharam`;
+            if (erros.length > 0) {
+                mensagem += `\n\nErros:\n${erros.slice(0, 3).join('\n')}`;
+            }
+        }
+        
+        if (sucesso > 0) {
+            mostrarModalSucesso(mensagem, 'Movimentação Concluída');
+            
+            // Atualiza a lista de cenários
+            setTimeout(() => {
+                if (typeof renderizarCenarios === 'function') {
+                    renderizarCenarios();
+                }
+            }, 500);
+        } else {
+            mostrarModalErro(mensagem, 'Erro na Movimentação');
+        }
+        
+    } catch (error) {
+        console.error('Erro ao mover cenários:', error);
+        if (modalLoading) {
+            fecharModalLoading();
+        }
+        mostrarModalErro(`Erro ao mover cenários: ${error.message}`, 'Erro');
+    }
+};
+
+/**
+ * Abre modal para mudar tarefa de sprint
+ */
+window.abrirModalMudarTarefaSprint = (sprintId, tarefaId) => {
+    if (!sprintId || !tarefaId) {
+        mostrarModalAviso('Sprint ou tarefa não selecionada.', 'Atenção');
+        return;
+    }
+    
+    const tarefa = getTarefa(sprintId, tarefaId);
+    if (!tarefa) {
+        mostrarModalAviso('Tarefa não encontrada.', 'Atenção');
+        return;
+    }
+    
+    const sprint = getSprint(sprintId);
+    if (!sprint) {
+        mostrarModalAviso('Sprint não encontrada.', 'Atenção');
+        return;
+    }
+    
+    // Cria modal dinamicamente
+    const modalId = 'modal-mudar-tarefa-sprint';
+    let modal = document.getElementById(modalId);
+    
+    if (modal) {
+        modal.remove();
+    }
+    
+    modal = document.createElement('div');
+    modal.id = modalId;
+    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+    modal.innerHTML = `
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background: rgb(255, 255, 255);">
+            <div class="p-6 border-b" style="border-bottom: 1px solid rgba(55, 53, 47, 0.16);">
+                <h2 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Mover Tarefa para outra Sprint</h2>
+            </div>
+            <div class="p-6">
+                <p class="mb-4" style="color: rgb(55, 53, 47);">
+                    A tarefa <strong>"${escapeHtml(tarefa.titulo)}"</strong> e todos os seus ${tarefa.cenarios?.length || 0} cenário(s) serão movidos para a Sprint de destino.
+                </p>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Sprint de Destino:</label>
+                    <select id="select-sprint-destino-tarefa" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);">
+                        <option value="">Selecione uma Sprint...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="p-6 border-t flex justify-end gap-3" style="border-top: 1px solid rgba(55, 53, 47, 0.16);">
+                <button 
+                    id="btn-cancelar-mudar-tarefa"
+                    class="px-4 py-2 rounded-lg text-sm font-medium transition-all"
+                    style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                >
+                    Cancelar
+                </button>
+                <button 
+                    id="btn-confirmar-mudar-tarefa"
+                    class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all"
+                    style="background: rgb(46, 170, 220);"
+                    onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                    onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                    disabled
+                >
+                    Mover Tarefa
+                </button>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Preenche select de sprints (exclui a sprint atual)
+    const selectSprint = document.getElementById('select-sprint-destino-tarefa');
+    const sprints = appState?.sprints || estado || [];
+    sprints.forEach(s => {
+        if (s.id !== sprintId && !s.excluida) {
+            const option = document.createElement('option');
+            option.value = s.id;
+            option.textContent = s.nome || 'Sprint sem nome';
+            selectSprint.appendChild(option);
+        }
+    });
+    
+    // Atualiza estado do botão confirmar
+    function atualizarEstadoBotaoConfirmar() {
+        const btnConfirmar = document.getElementById('btn-confirmar-mudar-tarefa');
+        const temSprint = selectSprint.value;
+        btnConfirmar.disabled = !temSprint;
+    }
+    
+    selectSprint.addEventListener('change', atualizarEstadoBotaoConfirmar);
+    
+    // Event listeners
+    document.getElementById('btn-cancelar-mudar-tarefa').addEventListener('click', () => {
+        modal.remove();
+    });
+    
+    document.getElementById('btn-confirmar-mudar-tarefa').addEventListener('click', async () => {
+        const sprintDestinoId = selectSprint.value;
+        
+        if (!sprintDestinoId) {
+            mostrarModalAviso('Selecione uma sprint de destino.', 'Atenção');
+            return;
+        }
+        
+        await moverTarefaEntreSprints(sprintId, tarefaId, sprintDestinoId);
+        modal.remove();
+    });
+    
+    // Fecha ao clicar fora
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.remove();
+        }
+    });
+};
+
+/**
+ * Mostra modal de carregamento com progresso
+ */
+const mostrarModalLoading = (mensagem, progresso = null) => {
+    const modalId = 'modal-loading';
+    let modal = document.getElementById(modalId);
+    
+    if (modal) {
+        modal.remove();
+    }
+    
+    modal = document.createElement('div');
+    modal.id = modalId;
+    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+    modal.innerHTML = `
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4" style="background: rgb(255, 255, 255);">
+            <div class="p-6">
+                <div class="flex flex-col items-center">
+                    <div class="w-16 h-16 rounded-full mb-4 animate-spin" style="border: 4px solid rgba(46, 170, 220, 0.2); border-top-color: rgb(46, 170, 220);"></div>
+                    <h3 class="text-lg font-semibold mb-2 text-center" style="color: rgb(55, 53, 47);">${escapeHtml(mensagem)}</h3>
+                    ${progresso !== null ? `
+                    <div class="w-full rounded-full h-2.5 mb-2" style="background: rgba(55, 53, 47, 0.1);">
+                        <div id="modal-loading-progress-bar" class="h-2.5 rounded-full transition-all duration-300" style="background: rgb(46, 170, 220); width: ${Math.min(100, Math.max(0, progresso))}%;"></div>
+                    </div>
+                    <p id="modal-loading-progress-text" class="text-sm" style="color: rgba(55, 53, 47, 0.65);">${progresso.toFixed(0)}%</p>
+                    ` : ''}
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    return modal;
+};
+
+/**
+ * Atualiza progresso do modal de loading
+ */
+const atualizarModalLoading = (progresso, mensagem = null) => {
+    const modal = document.getElementById('modal-loading');
+    if (!modal) return;
+    
+    // Usa IDs específicos para evitar problemas com seletores CSS complexos
+    const progressoBar = document.getElementById('modal-loading-progress-bar');
+    const progressoTexto = document.getElementById('modal-loading-progress-text');
+    const mensagemEl = modal.querySelector('h3');
+    
+    if (progressoBar) {
+        progressoBar.style.width = `${Math.min(100, Math.max(0, progresso))}%`;
+    }
+    
+    if (progressoTexto) {
+        progressoTexto.textContent = `${progresso.toFixed(0)}%`;
+    }
+    
+    if (mensagem && mensagemEl) {
+        mensagemEl.textContent = mensagem;
+    }
+};
+
+/**
+ * Fecha modal de loading
+ */
+const fecharModalLoading = () => {
+    const modal = document.getElementById('modal-loading');
+    if (modal) {
+        modal.remove();
+    }
+};
+
+/**
+ * Move tarefa entre sprints (incluindo todos os cenários)
+ */
+const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId) => {
+    let modalLoading = null;
+    
+    try {
+        console.log(`[Mover Tarefa] Movendo tarefa ${tarefaId} de ${sprintOrigemId} para ${sprintDestinoId}`);
+        
+        // Busca dados atualizados diretamente do banco antes de mover
+        // NOTA: Validações iniciais acontecem ANTES de criar o modal de loading
+        const sprintOrigem = await sprintService.firestore.get(SPRINT_COLLECTION, sprintOrigemId);
+        if (!sprintOrigem) {
+            mostrarModalErro('Sprint de origem não encontrada.', 'Erro');
+            return;
+        }
+        
+        const tarefa = sprintOrigem.tarefas?.find(t => t.id === tarefaId);
+        if (!tarefa) {
+            mostrarModalErro('Tarefa não encontrada.', 'Erro');
+            return;
+        }
+        
+        const sprintDestino = await sprintService.firestore.get(SPRINT_COLLECTION, sprintDestinoId);
+        if (!sprintDestino) {
+            mostrarModalErro('Sprint de destino não encontrada.', 'Erro');
+            return;
+        }
+        
+        // Garante que temos os cenários atualizados
+        const totalCenarios = tarefa.cenarios?.length || 0;
+        console.log(`[Mover Tarefa] Tarefa encontrada com ${totalCenarios} cenário(s)`);
+        
+        // Confirmação
+        if (!confirm(`Deseja mover a tarefa "${tarefa.titulo}" e seus ${totalCenarios} cenário(s) de "${sprintOrigem.nome}" para "${sprintDestino.nome}"?`)) {
+            return;
+        }
+        
+        // Mostra modal de loading APÓS todas as validações e confirmação
+        modalLoading = mostrarModalLoading('Movendo tarefa...', 0);
+        
+        // Cria uma cópia da tarefa sem o ID (será gerado novo)
+        const { id: idTarefaOriginal, ...dadosTarefa } = tarefa;
+        
+        // Passo 1: Adiciona a tarefa na sprint destino
+        atualizarModalLoading(10, 'Criando tarefa na sprint destino...');
+        await sprintService.adicionarTarefa(sprintDestinoId, tarefa.titulo);
+        
+        // Busca a tarefa criada na sprint destino (busca direto do banco)
+        await new Promise(resolve => setTimeout(resolve, 500));
+        let sprintDestinoAtualizada = await sprintService.firestore.get(SPRINT_COLLECTION, sprintDestinoId);
+        let tarefaCriada = sprintDestinoAtualizada?.tarefas?.find(t => t.titulo === tarefa.titulo);
+        
+        // Se não encontrou, tenta mais algumas vezes
+        if (!tarefaCriada) {
+            for (let tentativa = 0; tentativa < 3; tentativa++) {
+                await new Promise(resolve => setTimeout(resolve, 500));
+                sprintDestinoAtualizada = await sprintService.firestore.get(SPRINT_COLLECTION, sprintDestinoId);
+                tarefaCriada = sprintDestinoAtualizada?.tarefas?.find(t => t.titulo === tarefa.titulo);
+                if (tarefaCriada) break;
+            }
+        }
+        
+        if (!tarefaCriada) {
+            fecharModalLoading();
+            mostrarModalErro('Erro ao criar tarefa na sprint destino.', 'Erro');
+            return;
+        }
+        
+        console.log(`[Mover Tarefa] Tarefa criada na sprint destino: ${tarefaCriada.id}`);
+        
+        // Passo 2: Move todos os cenários da tarefa
+        let sucessoCenarios = 0;
+        let falhasCenarios = 0;
+        const errosCenarios = [];
+        
+        const currentUserId = currentUser?.uid || auth?.currentUser?.uid;
+        
+        // Garante que temos a lista completa de cenários
+        const cenariosParaMover = tarefa.cenarios && Array.isArray(tarefa.cenarios) ? [...tarefa.cenarios] : [];
+        console.log(`[Mover Tarefa] Preparando para mover ${cenariosParaMover.length} cenário(s)`);
+        
+        if (cenariosParaMover.length > 0) {
+            const total = cenariosParaMover.length;
+            const progressoInicial = 20;
+            const progressoPorCenario = 60 / total; // 60% do progresso total para cenários
+            
+            for (let i = 0; i < cenariosParaMover.length; i++) {
+                const cenario = cenariosParaMover[i];
+                const progressoAtual = progressoInicial + (i * progressoPorCenario);
+                
+                atualizarModalLoading(
+                    progressoAtual,
+                    `Movendo cenários... (${i + 1}/${total})`
+                );
+                
+                try {
+                    if (!cenario.id) {
+                        console.warn(`[Mover Tarefa] Cenário sem ID, pulando:`, cenario);
+                        falhasCenarios++;
+                        continue;
+                    }
+                    
+                    const idCenarioOriginal = cenario.id;
+                    const { id, ...dadosCenario } = cenario;
+                    
+                    console.log(`[Mover Tarefa] Movendo cenário ${i + 1}/${total}: "${cenario.titulo}" (ID: ${idCenarioOriginal})`);
+                    
+                    // Adiciona cenário na tarefa destino PRIMEIRO
+                    await sprintService.salvarCenario(
+                        sprintDestinoId,
+                        tarefaCriada.id,
+                        {
+                            ...dadosCenario,
+                            evidencias: dadosCenario.evidencias || []
+                        },
+                        currentUserId
+                    );
+                    
+                    console.log(`[Mover Tarefa] Cenário adicionado na sprint destino`);
+                    
+                    // Aguarda um pouco para garantir que foi salvo
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                    
+                    // Remove cenário da tarefa origem DEPOIS
+                    await sprintService.excluirCenario(sprintOrigemId, tarefaId, idCenarioOriginal);
+                    
+                    console.log(`[Mover Tarefa] Cenário removido da sprint origem`);
+                    
+                    sucessoCenarios++;
+                    
+                    // Pequeno delay entre movimentações
+                    await new Promise(resolve => setTimeout(resolve, 150));
+                } catch (error) {
+                    falhasCenarios++;
+                    errosCenarios.push(`Erro ao mover cenário "${cenario.titulo || i + 1}": ${error.message}`);
+                    console.error(`[Mover Tarefa] Erro ao mover cenário:`, error);
+                }
+            }
+        }
+        
+        // Passo 3: Atualiza a tarefa criada com os dados originais
+        atualizarModalLoading(85, 'Finalizando movimentação...');
+        
+        // Busca sprint destino atualizada para ter os cenários recém-movidos
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const sprintDestinoAtualizadaFinal = await sprintService.firestore.get(SPRINT_COLLECTION, sprintDestinoId);
+        const tarefaCriadaAtualizada = sprintDestinoAtualizadaFinal?.tarefas?.find(t => t.id === tarefaCriada.id);
+        
+        const dadosTarefaAtualizados = {
+            ...dadosTarefa,
+            cenarios: tarefaCriadaAtualizada?.cenarios || [] // Usa os cenários já movidos
+        };
+        
+        // Remove campos que não devem ser copiados
+        delete dadosTarefaAtualizados.ownerId;
+        delete dadosTarefaAtualizados.sharedWith;
+        delete dadosTarefaAtualizados.sharedWithIds;
+        
+        // Atualiza a tarefa na sprint destino com os dados completos
+        const tarefasDestino = sprintDestinoAtualizadaFinal.tarefas.map(t => 
+            t.id === tarefaCriada.id ? { ...t, ...dadosTarefaAtualizados } : t
+        );
+        await sprintService.atualizarTarefas(sprintDestinoId, tarefasDestino);
+        
+        // Passo 4: Remove a tarefa da sprint origem
+        atualizarModalLoading(95, 'Removendo tarefa da sprint origem...');
+        await sprintService.excluirTarefa(sprintOrigemId, tarefaId);
+        
+        // Fecha modal de loading
+        atualizarModalLoading(100, 'Concluído!');
+        await new Promise(resolve => setTimeout(resolve, 500));
+        fecharModalLoading();
+        
+        // Mostra resultado
+        let mensagem = `Tarefa movida com sucesso!\n\n✅ Tarefa "${tarefa.titulo}" movida de "${sprintOrigem.nome}" para "${sprintDestino.nome}"`;
+        
+        if (totalCenarios > 0) {
+            mensagem += `\n\n✅ ${sucessoCenarios} cenário(s) movido(s) com sucesso`;
+            
+            if (falhasCenarios > 0) {
+                mensagem += `\n❌ ${falhasCenarios} cenário(s) falharam`;
+                if (errosCenarios.length > 0) {
+                    mensagem += `\n\nErros:\n${errosCenarios.slice(0, 3).join('\n')}`;
+                }
+            }
+        }
+        
+        mostrarModalSucesso(mensagem, 'Movimentação Concluída');
+        
+        // Atualiza a UI
+        setTimeout(() => {
+            if (typeof renderizarTarefas === 'function') {
+                renderizarTarefas();
+            }
+            if (typeof renderizarSprints === 'function') {
+                renderizarSprints();
+            }
+            if (typeof renderizarSprintsDashboard === 'function') {
+                renderizarSprintsDashboard();
+            }
+        }, 500);
+        
+    } catch (error) {
+        console.error('Erro ao mover tarefa:', error);
+        fecharModalLoading();
+        mostrarModalErro(`Erro ao mover tarefa: ${error.message}`, 'Erro');
     }
 };
 

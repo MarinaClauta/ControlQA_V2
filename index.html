@@ -606,7 +606,7 @@
                 const viewsToHide = [
                     'view-app', 'view-dashboard', 'view-cenarios', 
                     'view-editar-cenario', 'view-editor-documentos', 
-                    'view-biblioteca-documentos', 'view-gerador-usuarios', 'view-implementacoes',
+                    'view-biblioteca-documentos', 'view-gerador-usuarios',
                     'view-signup', 'view-forgot-password', 'view-reset-password'
                 ];
                 viewsToHide.forEach(id => {
@@ -789,12 +789,6 @@
                         </svg>
                         <span class="truncate">Gerador de Usuários</span>
                     </button>
-                    <button id="btn-open-implementacoes" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="implementacoes">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                        </svg>
-                        <span class="truncate">Implementações</span>
-                    </button>
                 </div>
             </div>
 
@@ -845,18 +839,39 @@
                         <h1 class="text-2xl font-semibold mb-1" style="color: rgb(55, 53, 47);">App</h1>
                         <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Gerencie suas sprints e tarefas</p>
                     </div>
-                    <button 
-                        id="btn-criar-nova-sprint-dashboard"
-                        class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all flex items-center gap-2"
-                        style="background: rgb(46, 170, 220);"
-                        onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
-                        onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                        </svg>
-                        Criar Nova Sprint
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <input 
+                            type="file" 
+                            id="input-importar-json-app" 
+                            accept=".json" 
+                            class="hidden"
+                        />
+                        <button 
+                            id="btn-importar-json-app"
+                            class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
+                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            title="Importar dados-completo.json"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            Importar JSON
+                        </button>
+                        <button 
+                            id="btn-criar-nova-sprint-dashboard"
+                            class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all flex items-center gap-2"
+                            style="background: rgb(46, 170, 220);"
+                            onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                            onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            Criar Nova Sprint
+                        </button>
+                    </div>
                 </div>
                 
                 <!-- Toggle Ativas/Lixeira -->
@@ -1081,56 +1096,54 @@
         <div class="flex flex-col h-screen">
             <!-- Header Estilo Notion -->
             <header class="bg-white border-b px-6 py-4 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    <div class="flex-1 min-w-0">
-                        <!-- Breadcrumb -->
-                        <div class="flex items-center gap-2 mb-3">
-                            <button 
-                                id="btn-voltar-app"
-                                class="flex items-center gap-1 text-sm transition-colors"
-                                style="color: rgba(55, 53, 47, 0.65);"
-                                onmouseover="this.style.color='rgb(55, 53, 47)'"
-                                onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'"
-                            >
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-                                </svg>
-                                Voltar
-                            </button>
-                            <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">•</span>
-                            <span id="breadcrumb-sprint-cenarios" class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Sprint</span>
-                            <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">/</span>
-                            <span id="breadcrumb-tarefa-cenarios" class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Tarefa</span>
-                        </div>
-                        
-                        <!-- Título -->
-                        <div class="flex items-center gap-3 group">
-                            <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
-                                <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                </svg>
+                <div class="flex flex-col gap-4">
+                    <!-- Primeira linha: Breadcrumb e Título -->
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1 min-w-0">
+                            <!-- Breadcrumb -->
+                            <div class="flex items-center gap-2 mb-3">
+                                <button 
+                                    id="btn-voltar-app"
+                                    class="flex items-center gap-1 text-sm transition-colors"
+                                    style="color: rgba(55, 53, 47, 0.65);"
+                                    onmouseover="this.style.color='rgb(55, 53, 47)'"
+                                    onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                                    </svg>
+                                    Voltar
+                                </button>
+                                <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">•</span>
+                                <span id="breadcrumb-sprint-cenarios" class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Sprint</span>
+                                <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">/</span>
+                                <span id="breadcrumb-tarefa-cenarios" class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Tarefa</span>
                             </div>
-                            <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <h1 id="titulo-tarefa-selecionada" class="text-2xl font-semibold break-words" style="color: rgb(55, 53, 47);">Cenários de Teste</h1>
-                                    <button 
-                                        id="btn-editar-titulo-tarefa"
-                                        class="p-1.5 rounded transition-all flex-shrink-0"
-                                        style="color: rgba(55, 53, 47, 0.65); opacity: 0;"
-                                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'; this.style.opacity='1'"
-                                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'; this.style.opacity='0'"
-                                        title="Editar Título da Tarefa"
-                                    >
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                                        </svg>
-                                    </button>
-                                </div>
-                                <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Gerencie os cenários de teste desta tarefa</p>
-                            </div>
+                            
                         </div>
                     </div>
-                    <div class="flex items-center gap-2 flex-shrink-0 lg:ml-4 justify-end lg:justify-start">
+                    
+                    <!-- Primeira linha: Título da tarefa -->
+                    <div class="w-full mb-3">
+                        <div class="flex items-center gap-2 group">
+                            <h1 id="titulo-tarefa-selecionada" class="text-2xl font-semibold break-words flex-1" style="color: rgb(55, 53, 47);">Cenários de Teste</h1>
+                            <button 
+                                id="btn-editar-titulo-tarefa"
+                                class="p-1.5 rounded transition-all flex-shrink-0"
+                                style="color: rgba(55, 53, 47, 0.65); opacity: 0;"
+                                onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'; this.style.opacity='1'"
+                                onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'; this.style.opacity='0'"
+                                title="Editar Título da Tarefa"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Segunda linha: Botões alinhados à direita -->
+                    <div class="w-full flex items-center gap-2 flex-shrink-0 justify-end">
                         <button 
                             id="btn-ativar-selecao"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
@@ -1177,6 +1190,19 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                             </svg>
                             Importar CSV
+                        </button>
+                        <button 
+                            id="btn-mudar-cenarios-sprint"
+                            class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
+                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            title="Mudar Cenários de Teste de Sprint"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                            </svg>
+                            Mudar Cenários
                         </button>
                         <button 
                             id="btn-exportar-tarefa-pdf"
@@ -1274,7 +1300,7 @@
 
             <!-- Área Kanban - Estilo Trello -->
             <div id="cenarios-kanban-content" class="flex-1 overflow-x-auto kanban-scroll relative" style="background: rgba(242, 241, 238, 1);">
-                <div id="kanban-cenarios-board" class="flex gap-4 p-4 items-start w-full">
+                <div id="kanban-cenarios-board" class="flex gap-4 p-4 items-start w-full overflow-x-auto" style="min-height: 400px;">
                     <!-- Colunas serão criadas dinamicamente via JavaScript -->
                 </div>
                 
@@ -1342,6 +1368,7 @@
                     <div>
                         <label class="block text-xs font-medium mb-2" style="color: rgba(55, 53, 47, 0.65);">Ordenar por</label>
                         <select id="db-ordenar-por" class="w-full px-3 py-2 rounded text-sm border" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onchange="aplicarFiltrosDashboard()">
+                            <option value="data-criacao" selected>Data de Criação (Mais Recente)</option>
                             <option value="nome">Nome (A-Z)</option>
                             <option value="taxa-aprovacao">Taxa de Aprovação</option>
                             <option value="total-cenarios">Total de Cenários</option>
@@ -1794,14 +1821,17 @@
                                 <!-- Adicionar Link -->
                                 <div class="mb-4">
                                     <label class="notion-label">Adicionar Link de Evidência</label>
-                                    <div class="flex gap-2">
-                                        <input type="text" id="cenario-evidencia-link-view" placeholder="https://exemplo.com/evidencia" class="notion-input flex-1">
-                                        <button type="button" id="btn-adicionar-link-evidencia-view" class="px-4 py-2 text-sm text-white rounded transition-colors" 
-                                                style="background: rgb(46, 170, 220);"
-                                                onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
-                                                onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
-                                            Adicionar
-                                        </button>
+                                    <div class="flex flex-col gap-2">
+                                        <input type="text" id="cenario-evidencia-titulo-view" placeholder="Título do link (obrigatório ao adicionar)" class="notion-input">
+                                        <div class="flex gap-2">
+                                            <input type="text" id="cenario-evidencia-link-view" placeholder="https://exemplo.com/evidencia" class="notion-input flex-1">
+                                            <button type="button" id="btn-adicionar-link-evidencia-view" class="px-4 py-2 text-sm text-white rounded transition-colors" 
+                                                    style="background: rgb(46, 170, 220);"
+                                                    onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                                                    onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
+                                                Adicionar
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -2155,80 +2185,6 @@
             <!-- Grid de documentos e pastas -->
             <div id="biblioteca-lista" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
                 <!-- Cards gerados via JS -->
-            </div>
-        </div>
-    </section>
-
-    <!-- View: Visualizador de Implementações -->
-    <section id="view-implementacoes" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
-        <div class="max-w-7xl mx-auto">
-            <!-- Header -->
-            <div class="bg-white rounded-lg shadow-sm px-6 py-6 mb-6" style="box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 3px;">
-                <div class="flex items-center gap-3 mb-2">
-                    <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%);">
-                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <h1 class="text-3xl font-bold" style="color: rgb(55, 53, 47);">Visualizador de Implementações</h1>
-                        <p class="text-sm mt-1" style="color: rgba(55, 53, 47, 0.65);">Explore todas as funcionalidades e módulos do sistema</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Filtros e Busca -->
-            <div class="bg-white rounded-lg shadow-sm px-6 py-4 mb-6" style="box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 3px;">
-                <div class="flex flex-col sm:flex-row gap-4">
-                    <div class="flex-1">
-                        <input type="text" id="busca-implementacoes" placeholder="Buscar implementações..." 
-                               class="w-full px-4 py-2 rounded-lg text-sm border transition-colors" 
-                               style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
-                               onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
-                               onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'">
-                    </div>
-                    <div class="flex gap-2">
-                        <button id="filtro-todos" class="filtro-btn px-4 py-2 rounded-lg text-sm font-medium transition-colors active" 
-                                style="background: rgb(46, 170, 220); color: white;" data-filtro="todos">
-                            Todos
-                        </button>
-                        <button id="filtro-modulos" class="filtro-btn px-4 py-2 rounded-lg text-sm font-medium transition-colors" 
-                                style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-filtro="modulos">
-                            Módulos
-                        </button>
-                        <button id="filtro-funcionalidades" class="filtro-btn px-4 py-2 rounded-lg text-sm font-medium transition-colors" 
-                                style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-filtro="funcionalidades">
-                            Funcionalidades
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Grid de Implementações -->
-            <div id="grid-implementacoes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Cards serão gerados via JavaScript -->
-            </div>
-
-            <!-- Estatísticas -->
-            <div class="mt-6 bg-white rounded-lg shadow-sm px-6 py-4" style="box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 3px;">
-                <div class="flex flex-wrap items-center justify-between gap-4 sm:gap-6">
-                    <div class="flex-1 min-w-[120px] text-center">
-                        <div class="text-2xl font-bold" style="color: rgb(46, 170, 220);" id="stat-total">0</div>
-                        <div class="text-sm mt-1" style="color: rgba(55, 53, 47, 0.65);">Total</div>
-                    </div>
-                    <div class="flex-1 min-w-[120px] text-center">
-                        <div class="text-2xl font-bold" style="color: rgb(34, 197, 94);" id="stat-completos">0</div>
-                        <div class="text-sm mt-1" style="color: rgba(55, 53, 47, 0.65);">Completos</div>
-                    </div>
-                    <div class="flex-1 min-w-[120px] text-center">
-                        <div class="text-2xl font-bold" style="color: rgb(234, 179, 8);" id="stat-em-desenvolvimento">0</div>
-                        <div class="text-sm mt-1 whitespace-nowrap" style="color: rgba(55, 53, 47, 0.65);">Em Desenvolvimento</div>
-                    </div>
-                    <div class="flex-1 min-w-[120px] text-center">
-                        <div class="text-2xl font-bold" style="color: rgb(102, 126, 234);" id="stat-modulos">0</div>
-                        <div class="text-sm mt-1" style="color: rgba(55, 53, 47, 0.65);">Módulos</div>
-                    </div>
-                </div>
             </div>
         </div>
     </section>
@@ -3273,346 +3229,6 @@
     </script>
 
     <!-- Barra de Navegação Fixa no Rodapé (Mobile/Tablet) - Removida, usando sidebar -->
-    
-    <!-- Script: Visualizador de Implementações -->
-    <script>
-        (function() {
-            const implementacoes = [
-                // Módulos
-                {
-                    id: 'modulo-auth',
-                    tipo: 'modulo',
-                    titulo: 'Módulo de Autenticação',
-                    descricao: 'Sistema completo de autenticação com login, signup, recuperação de senha e integração com Google.',
-                    status: 'completo',
-                    tecnologias: ['Firebase Auth', 'Google Sign-In'],
-                    funcionalidades: ['Login com email/senha', 'Login com Google', 'Recuperação de senha', 'Validação de senha'],
-                    arquivos: ['js/modules/auth/login.js', 'js/modules/auth/password-reset.js'],
-                    view: null
-                },
-                {
-                    id: 'modulo-sprints',
-                    tipo: 'modulo',
-                    titulo: 'Módulo de Sprints',
-                    descricao: 'Gerenciamento completo de sprints com CRUD, modais e sincronização com Firestore.',
-                    status: 'completo',
-                    tecnologias: ['Firestore', 'JavaScript ES6+'],
-                    funcionalidades: ['Criar sprint', 'Editar sprint', 'Excluir sprint', 'Restaurar sprint', 'Compartilhar sprint'],
-                    arquivos: ['js/modules/sprints/sprint-crud.js', 'js/modules/sprints/sprint-list.js', 'js/modules/sprints/sprint-modals.js'],
-                    view: 'app'
-                },
-                {
-                    id: 'modulo-tasks',
-                    tipo: 'modulo',
-                    titulo: 'Módulo de Tarefas',
-                    descricao: 'Gerenciamento de tarefas com Kanban board e organização por sprint.',
-                    status: 'completo',
-                    tecnologias: ['Firestore', 'Drag & Drop'],
-                    funcionalidades: ['Criar tarefa', 'Editar tarefa', 'Excluir tarefa', 'Kanban board', 'Filtros por status'],
-                    arquivos: ['js/modules/tasks/task-crud.js', 'js/modules/tasks/task-modals.js'],
-                    view: 'app'
-                },
-                {
-                    id: 'modulo-scenarios',
-                    tipo: 'modulo',
-                    titulo: 'Módulo de Cenários',
-                    descricao: 'Gerenciamento completo de cenários de teste com editor rico e exportação.',
-                    status: 'completo',
-                    tecnologias: ['Firestore', 'TipTap Editor'],
-                    funcionalidades: ['Criar cenário', 'Editar cenário', 'Formato Gherkin', 'Evidências', 'Status tracking'],
-                    arquivos: ['js/modules/scenarios/scenario-crud.js', 'js/modules/scenarios/scenario-modals.js'],
-                    view: 'app'
-                },
-                {
-                    id: 'modulo-dashboard',
-                    tipo: 'modulo',
-                    titulo: 'Módulo de Dashboard',
-                    descricao: 'Dashboard com métricas, gráficos e visualização de dados do projeto.',
-                    status: 'completo',
-                    tecnologias: ['Chart.js', 'Firestore'],
-                    funcionalidades: ['Métricas de sprints', 'Gráficos de status', 'Resumo de tarefas', 'Estatísticas'],
-                    arquivos: ['js/modules/dashboard/dashboard-render.js'],
-                    view: 'dashboard'
-                },
-                {
-                    id: 'modulo-export',
-                    tipo: 'modulo',
-                    titulo: 'Módulo de Exportação',
-                    descricao: 'Exportação de cenários para Azure DevOps, CSV e outros formatos.',
-                    status: 'completo',
-                    tecnologias: ['Azure DevOps API', 'CSV'],
-                    funcionalidades: ['Exportar para Azure DevOps', 'Exportar para CSV', 'Exportar documentos'],
-                    arquivos: ['js/modules/export/scenario-export.js'],
-                    view: null
-                },
-                {
-                    id: 'modulo-ui',
-                    tipo: 'modulo',
-                    titulo: 'Módulo de UI',
-                    descricao: 'Componentes de interface reutilizáveis: views, modais, notificações e sidebar.',
-                    status: 'completo',
-                    tecnologias: ['Tailwind CSS', 'JavaScript'],
-                    funcionalidades: ['Gerenciamento de views', 'Modais', 'Notificações', 'Sidebar navigation'],
-                    arquivos: ['js/modules/ui/views.js'],
-                    view: null
-                },
-                {
-                    id: 'modulo-sync',
-                    tipo: 'modulo',
-                    titulo: 'Módulo de Sincronização',
-                    descricao: 'Sincronização em tempo real com Firestore para sprints e dados.',
-                    status: 'completo',
-                    tecnologias: ['Firestore', 'Real-time listeners'],
-                    funcionalidades: ['Sincronização em tempo real', 'Cache local', 'Offline support'],
-                    arquivos: ['js/modules/sync/sprint-sync.js'],
-                    view: null
-                },
-                // Funcionalidades
-                {
-                    id: 'func-autenticacao',
-                    tipo: 'funcionalidade',
-                    titulo: 'Sistema de Autenticação',
-                    descricao: 'Login com email/senha, Google Sign-In, recuperação de senha e validações.',
-                    status: 'completo',
-                    tecnologias: ['Firebase Auth'],
-                    funcionalidades: ['Login', 'Signup', 'Password reset', 'Google OAuth'],
-                    arquivos: ['js/modules/auth/', 'js/services/AuthService.js'],
-                    view: 'login'
-                },
-                {
-                    id: 'func-biblioteca-documentos',
-                    tipo: 'funcionalidade',
-                    titulo: 'Biblioteca de Documentos',
-                    descricao: 'Editor de documentos rico com TipTap, organização em pastas e exportação.',
-                    status: 'completo',
-                    tecnologias: ['TipTap', 'Firestore'],
-                    funcionalidades: ['Editor rico', 'Pastas', 'Exportação PDF/DOCX', 'Busca'],
-                    arquivos: ['js/modules/documents/'],
-                    view: 'biblioteca'
-                },
-                {
-                    id: 'func-gerador-usuarios',
-                    tipo: 'funcionalidade',
-                    titulo: 'Gerador de Usuários',
-                    descricao: 'Gera usuários aleatórios com emails @testbmgmoney.com para testes.',
-                    status: 'completo',
-                    tecnologias: ['JavaScript'],
-                    funcionalidades: ['Geração aleatória', 'Cópia para clipboard', 'Múltiplos registros'],
-                    arquivos: ['index.html (inline script)'],
-                    view: 'gerador-usuarios'
-                },
-                {
-                    id: 'func-pwa',
-                    tipo: 'funcionalidade',
-                    titulo: 'Progressive Web App (PWA)',
-                    descricao: 'Aplicativo instalável com service worker, cache e suporte offline.',
-                    status: 'completo',
-                    tecnologias: ['Service Worker', 'Manifest'],
-                    funcionalidades: ['Instalação', 'Offline support', 'Cache', 'Notificações'],
-                    arquivos: ['manifest.json', 'service-worker.js'],
-                    view: null
-                },
-                {
-                    id: 'func-testes',
-                    tipo: 'funcionalidade',
-                    titulo: 'Sistema de Testes',
-                    descricao: 'Testes E2E com Playwright, testes unitários e testes de integração.',
-                    status: 'completo',
-                    tecnologias: ['Playwright', 'Vitest'],
-                    funcionalidades: ['Testes E2E', 'Testes unitários', 'Testes de integração'],
-                    arquivos: ['tests/e2e/', 'tests/crud/', 'tests/integration/'],
-                    view: null
-                },
-                {
-                    id: 'func-ci-cd',
-                    tipo: 'funcionalidade',
-                    titulo: 'CI/CD Pipeline',
-                    descricao: 'Pipeline automatizado com GitHub Actions para testes e deploy.',
-                    status: 'completo',
-                    tecnologias: ['GitHub Actions', 'Firebase'],
-                    funcionalidades: ['Deploy automático', 'Testes automatizados', 'Security scan'],
-                    arquivos: ['.github/workflows/'],
-                    view: null
-                },
-                {
-                    id: 'func-performance',
-                    tipo: 'funcionalidade',
-                    titulo: 'Otimizações de Performance',
-                    descricao: 'Code splitting, lazy loading, cache e otimizações de renderização.',
-                    status: 'completo',
-                    tecnologias: ['Code Splitting', 'Lazy Loading'],
-                    funcionalidades: ['Lazy loading', 'Code splitting', 'Cache', 'Performance metrics'],
-                    arquivos: ['js/modules/code-splitting.js', 'js/modules/lazy-loader.js'],
-                    view: null
-                },
-                {
-                    id: 'func-seguranca',
-                    tipo: 'funcionalidade',
-                    titulo: 'Segurança',
-                    descricao: 'Validações, sanitização, CSP, regras do Firestore e tratamento de erros.',
-                    status: 'completo',
-                    tecnologias: ['CSP', 'Firestore Rules'],
-                    funcionalidades: ['Validações', 'Sanitização', 'CSP', 'Firestore Rules'],
-                    arquivos: ['firestore.rules', 'js/utils/validators.js'],
-                    view: null
-                },
-                {
-                    id: 'func-responsividade',
-                    tipo: 'funcionalidade',
-                    titulo: 'Design Responsivo',
-                    descricao: 'Interface adaptável para mobile, tablet e desktop com menu hambúrguer.',
-                    status: 'completo',
-                    tecnologias: ['Tailwind CSS', 'Media Queries'],
-                    funcionalidades: ['Mobile first', 'Tablet layout', 'Desktop layout', 'Touch gestures'],
-                    arquivos: ['index.html', 'dist/output.css'],
-                    view: null
-                }
-            ];
-
-            function initVisualizador() {
-                const grid = document.getElementById('grid-implementacoes');
-                const busca = document.getElementById('busca-implementacoes');
-                const filtros = document.querySelectorAll('.filtro-btn');
-                
-                if (!grid) return;
-
-                let filtroAtivo = 'todos';
-                let termoBusca = '';
-
-                function renderizarCards() {
-                    grid.innerHTML = '';
-                    
-                    const filtradas = implementacoes.filter(impl => {
-                        const matchFiltro = filtroAtivo === 'todos' || impl.tipo === filtroAtivo;
-                        const matchBusca = !termoBusca || 
-                            impl.titulo.toLowerCase().includes(termoBusca.toLowerCase()) ||
-                            impl.descricao.toLowerCase().includes(termoBusca.toLowerCase()) ||
-                            impl.funcionalidades.some(f => f.toLowerCase().includes(termoBusca.toLowerCase()));
-                        
-                        return matchFiltro && matchBusca;
-                    });
-
-                    filtradas.forEach(impl => {
-                        const card = criarCard(impl);
-                        grid.appendChild(card);
-                    });
-
-                    atualizarEstatisticas();
-                }
-
-                function criarCard(impl) {
-                    const card = document.createElement('div');
-                    card.className = 'bg-white rounded-lg shadow-sm p-6 transition-all hover:shadow-md';
-                    card.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 3px';
-                    
-                    const statusColors = {
-                        'completo': { bg: 'rgba(34, 197, 94, 0.1)', text: 'rgb(34, 197, 94)', label: 'Completo' },
-                        'em-desenvolvimento': { bg: 'rgba(234, 179, 8, 0.1)', text: 'rgb(234, 179, 8)', label: 'Em Desenvolvimento' },
-                        'pendente': { bg: 'rgba(239, 68, 68, 0.1)', text: 'rgb(239, 68, 68)', label: 'Pendente' }
-                    };
-                    
-                    const status = statusColors[impl.status] || statusColors.completo;
-                    const tipoIcon = impl.tipo === 'modulo' ? '📦' : '⚡';
-                    
-                    card.innerHTML = `
-                        <div class="flex items-start justify-between mb-3">
-                            <div class="flex items-center gap-2">
-                                <span class="text-2xl">${tipoIcon}</span>
-                                <h3 class="text-lg font-semibold" style="color: rgb(55, 53, 47);">${impl.titulo}</h3>
-                            </div>
-                            <span class="px-2 py-1 rounded text-xs font-medium" style="background: ${status.bg}; color: ${status.text};">
-                                ${status.label}
-                            </span>
-                        </div>
-                        <p class="text-sm mb-4" style="color: rgba(55, 53, 47, 0.65);">${impl.descricao}</p>
-                        <div class="mb-4">
-                            <div class="text-xs font-medium mb-2" style="color: rgba(55, 53, 47, 0.4);">TECNOLOGIAS</div>
-                            <div class="flex flex-wrap gap-1">
-                                ${impl.tecnologias.map(t => `
-                                    <span class="px-2 py-1 rounded text-xs" style="background: rgba(46, 170, 220, 0.1); color: rgb(46, 170, 220);">
-                                        ${t}
-                                    </span>
-                                `).join('')}
-                            </div>
-                        </div>
-                        <div class="mb-4">
-                            <div class="text-xs font-medium mb-2" style="color: rgba(55, 53, 47, 0.4);">FUNCIONALIDADES</div>
-                            <ul class="text-xs space-y-1" style="color: rgba(55, 53, 47, 0.65);">
-                                ${impl.funcionalidades.slice(0, 3).map(f => `<li>• ${f}</li>`).join('')}
-                                ${impl.funcionalidades.length > 3 ? `<li class="text-xs" style="color: rgba(55, 53, 47, 0.4);">+${impl.funcionalidades.length - 3} mais</li>` : ''}
-                            </ul>
-                        </div>
-                        ${impl.view ? `
-                            <button onclick="window.mostrarView && window.mostrarView('${impl.view}')" 
-                                    class="w-full mt-4 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors"
-                                    style="background: rgb(46, 170, 220);"
-                                    onmouseover="this.style.background='rgb(37, 150, 190)'"
-                                    onmouseout="this.style.background='rgb(46, 170, 220)'">
-                                Acessar
-                            </button>
-                        ` : ''}
-                    `;
-                    
-                    return card;
-                }
-
-                function atualizarEstatisticas() {
-                    const total = implementacoes.length;
-                    const completos = implementacoes.filter(i => i.status === 'completo').length;
-                    const emDev = implementacoes.filter(i => i.status === 'em-desenvolvimento').length;
-                    const modulos = implementacoes.filter(i => i.tipo === 'modulo').length;
-                    
-                    document.getElementById('stat-total').textContent = total;
-                    document.getElementById('stat-completos').textContent = completos;
-                    document.getElementById('stat-em-desenvolvimento').textContent = emDev;
-                    document.getElementById('stat-modulos').textContent = modulos;
-                }
-
-                // Event listeners
-                if (busca) {
-                    busca.addEventListener('input', (e) => {
-                        termoBusca = e.target.value;
-                        renderizarCards();
-                    });
-                }
-
-                filtros.forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        filtros.forEach(b => {
-                            b.classList.remove('active');
-                            b.style.background = 'rgba(55, 53, 47, 0.08)';
-                            b.style.color = 'rgb(55, 53, 47)';
-                        });
-                        btn.classList.add('active');
-                        btn.style.background = 'rgb(46, 170, 220)';
-                        btn.style.color = 'white';
-                        filtroAtivo = btn.getAttribute('data-filtro');
-                        renderizarCards();
-                    });
-                });
-
-                renderizarCards();
-            }
-
-            // Inicializa quando o DOM estiver pronto
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', initVisualizador);
-            } else {
-                initVisualizador();
-            }
-
-            // Re-inicializa quando a view for mostrada
-            const originalMostrarView = window.mostrarView;
-            if (typeof originalMostrarView === 'function') {
-                window.mostrarView = function(view) {
-                    originalMostrarView(view);
-                    if (view === 'implementacoes') {
-                        setTimeout(initVisualizador, 100);
-                    }
-                };
-            }
-        })();
-    </script>
     
     <!-- Script: Gerador de Usuários -->
     <script>

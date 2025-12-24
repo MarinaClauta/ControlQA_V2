@@ -172,12 +172,9 @@ export class SprintService {
      * @returns {Promise<void>}
      */
     async atualizarTarefas(sprintId, tarefas) {
-        // Verifica se a sprint existe (busca do appState ou do banco)
-        // Não precisa buscar a sprint completa, apenas verificar se existe
-        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
-        if (!sprint) {
-            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
-        }
+        // Sempre busca a versão mais recente do banco para evitar conflitos
+        // Isso garante que estamos atualizando com os dados mais atuais
+        const sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
         
         if (!sprint) {
             throw new Error('Sprint não encontrada');
@@ -186,6 +183,7 @@ export class SprintService {
         // Faz deep copy das tarefas para evitar referências compartilhadas
         const tarefasCopiadas = this._deepCopyTarefas(tarefas);
         
+        // Atualiza apenas o campo tarefas, preservando outros campos da sprint
         await this.firestore.update(SPRINT_COLLECTION, sprintId, {
             tarefas: tarefasCopiadas
         });

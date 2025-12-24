@@ -185,6 +185,8 @@ export const atualizarTituloTarefa = async (sprintId, tarefaId, novoTitulo, depe
         getSprint,
         getTarefa,
         sprintService,
+        firestoreService,
+        SPRINT_COLLECTION,
         currentUser,
         ehOwnerRecurso,
         podeEditarRecurso,
@@ -198,13 +200,29 @@ export const atualizarTituloTarefa = async (sprintId, tarefaId, novoTitulo, depe
         throw new Error('Sprint ID e Tarefa ID são obrigatórios.');
     }
     
-    // Busca a sprint para garantir que temos a versão mais atualizada
-    const sprint = getSprint(sprintId);
+    // IMPORTANTE: Busca a sprint atualizada diretamente do banco para garantir dados atualizados
+    // Isso evita problemas de sincronização onde o appState pode estar desatualizado
+    // Usa esta referência consistentemente em todo o código
+    let sprint = null;
+    if (firestoreService && SPRINT_COLLECTION) {
+        try {
+            sprint = await firestoreService.get(SPRINT_COLLECTION, sprintId);
+        } catch (error) {
+            console.warn('Erro ao buscar sprint do banco, tentando appState:', error);
+            // Fallback para appState se houver erro ao buscar do banco
+            sprint = getSprint(sprintId);
+        }
+    } else {
+        // Fallback para appState se firestoreService não estiver disponível
+        sprint = getSprint(sprintId);
+    }
+    
     if (!sprint) {
         throw new Error('Sprint não encontrada.');
     }
     
-    const tarefa = getTarefa(sprintId, tarefaId);
+    // Busca a tarefa da sprint atualizada
+    const tarefa = (sprint.tarefas || []).find(t => t.id === tarefaId);
     if (!tarefa) {
         throw new Error('Tarefa não encontrada.');
     }
@@ -238,18 +256,21 @@ export const atualizarTituloTarefa = async (sprintId, tarefaId, novoTitulo, depe
     }
     
     // Cria uma cópia atualizada do array de tarefas (imutabilidade)
-    const tarefasAtualizadas = sprint.tarefas.map(t => {
+    // Usa a sprint atualizada para garantir que estamos atualizando os dados corretos
+    const tarefasAtualizadas = (sprint.tarefas || []).map(t => {
         if (t.id === tarefaId) {
-            // Cria um novo objeto com o título atualizado
+            // Cria um novo objeto com o título atualizado, preservando todos os outros campos
             return { ...t, titulo: tituloTrimmed };
         }
-        return t;
+        return { ...t }; // Garante cópia de todas as tarefas
     });
     
     // Usa sprintService se disponível
     if (sprintService && sprintService.atualizarTarefas) {
         try {
             await sprintService.atualizarTarefas(sprintId, tarefasAtualizadas);
+            // Aguarda um pouco para garantir que o update foi processado
+            await new Promise(resolve => setTimeout(resolve, 100));
             // onSnapshot cuidará da atualização da UI
             return;
         } catch (error) {
