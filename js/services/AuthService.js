@@ -819,8 +819,8 @@ export let authService = null;
  * @param {FirestoreService} firestoreService - Instância do FirestoreService
  * @param {Function} onUserChange - Callback chamado quando o usuário muda
  */
-export function initAuthService(appStateInstance, firestoreServiceInstance, onUserChange) {
+export async function initAuthService(appStateInstance, firestoreServiceInstance, onUserChange) {
     authService = new AuthService(appStateInstance, firestoreServiceInstance);
-    authService.init(onUserChange);
+    await authService.init(onUserChange);
     return authService;
 } 

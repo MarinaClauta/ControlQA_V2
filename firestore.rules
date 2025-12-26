@@ -45,8 +45,9 @@ service cloud.firestore {
     function isValidSprintData() {
       // Valida estrutura básica de sprint
       // Permite updates parciais - valida apenas campos que estão sendo atualizados
+      // IMPORTANTE: Se nome está sendo atualizado, não pode ser removido ou vazio
       return (
-        // Se nome está sendo atualizado, valida
+        // Se nome está sendo atualizado, valida que não está vazio
         (!request.resource.data.hasAny(['nome']) || 
          (request.resource.data.nome is string &&
           request.resource.data.nome.size() > 0 &&
@@ -57,7 +58,14 @@ service cloud.firestore {
         // Valida tarefas se existirem
         (!request.resource.data.hasAny(['tarefas']) || 
          (request.resource.data.tarefas is list && 
-          request.resource.data.tarefas.size() <= 1000))
+          request.resource.data.tarefas.size() <= 1000)) &&
+        // Garante que se nome está sendo atualizado, não pode ser null ou vazio
+        // Se o recurso já tem nome, o novo nome não pode ser vazio
+        (resource == null || 
+         !resource.data.hasAny(['nome']) || 
+         resource.data.nome == null ||
+         !request.resource.data.hasAny(['nome']) ||
+         (request.resource.data.nome is string && request.resource.data.nome.size() > 0))
       );
     }
     
@@ -110,19 +118,17 @@ service cloud.firestore {
                        resource != null &&
                        (
                          // Caso 1: Migração - permite adicionar ownerId se não existir
-                         isMigrationUpdate()
-                       ) ||
-                       (
+                         isMigrationUpdate() ||
                          // Caso 2: Update normal - precisa ser owner ou editor
-                         canWrite(resource.data) && 
-                         // Não permite alterar ownerId (apenas owner pode transferir)
-                         // Só valida ownerId se estiver sendo atualizado
-                         (!request.resource.data.hasAny(['ownerId']) || 
-                          request.resource.data.ownerId == resource.data.ownerId || 
-                          isOwner(resource.data)) &&
-                         isValidSharedWith() &&
-                         isValidSprintData() &&
-                         isValidTarefasList()
+                         (canWrite(resource.data) && 
+                          // Não permite alterar ownerId (apenas owner pode transferir)
+                          // Só valida ownerId se estiver sendo atualizado
+                          (!request.resource.data.hasAny(['ownerId']) || 
+                           request.resource.data.ownerId == resource.data.ownerId || 
+                           isOwner(resource.data)) &&
+                          isValidSharedWith() &&
+                          isValidSprintData() &&
+                          isValidTarefasList())
                        );
       allow delete: if request.auth != null && 
                        resource != null &&
@@ -291,6 +297,47 @@ service cloud.firestore {
       allow create: if request.auth != null;
       allow update: if false; // Logs não devem ser editados
       allow delete: if false; // Logs não devem ser deletados
+    }
+    
+    // Regras para Time Entries (Controle de Horas)
+    match /timeEntries/{entryId} {
+      // Permite listar registros (queries) - qualquer usuário autenticado pode listar
+      // IMPORTANTE: Para queries com where(), o Firestore também verifica allow get em cada documento
+      // Por isso, allow get precisa permitir leitura quando ownerId corresponde ao usuário
+      allow list: if request.auth != null;
+      
+      // Permite ler registro específico se for owner
+      // Para queries com where('ownerId', '==', uid), o Firestore verifica allow get em cada documento
+      // Permite leitura se:
+      // 1. ownerId existe e corresponde ao usuário autenticado
+      // 2. ownerId não existe no documento (para migração/legado)
+      allow get: if request.auth != null && 
+                    resource != null &&
+                    (resource.data.ownerId == request.auth.uid ||
+                     !resource.data.hasAny(['ownerId']));
+      
+      // Permite criar se o ownerId for do usuário autenticado
+      // Garante que ownerId existe, é string e corresponde ao usuário autenticado
+      allow create: if request.auth != null && 
+                       request.resource.data.hasAny(['ownerId']) &&
+                       request.resource.data.ownerId is string &&
+                       request.resource.data.ownerId == request.auth.uid;
+      
+      // Permite atualizar se for owner
+      allow update: if request.auth != null && 
+                       resource != null &&
+                       (resource.data.ownerId == request.auth.uid ||
+                        (!resource.data.hasAny(['ownerId']) || resource.data.ownerId == null)) &&
+                       // Não permite alterar ownerId (exceto para adicionar se não existir)
+                       (!request.resource.data.hasAny(['ownerId']) || 
+                        request.resource.data.ownerId == resource.data.ownerId ||
+                        (!resource.data.hasAny(['ownerId']) && request.resource.data.ownerId == request.auth.uid));
+      
+      // Permite excluir se for owner
+      allow delete: if request.auth != null && 
+                       resource != null &&
+                       (resource.data.ownerId == request.auth.uid ||
+                        (!resource.data.hasAny(['ownerId']) || resource.data.ownerId == null));
     }
     
     // Regra padrão: nega acesso a qualquer outra coleção
