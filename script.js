@@ -16276,8 +16276,28 @@ function fecharModalRegistroHoras() {
 // Função para salvar registro
 async function salvarRegistroHoras(dados) {
     try {
-        if (!currentUser || !currentUser.uid) {
-            mostrarModalErro('Você precisa estar autenticado para salvar registros.');
+        // Obtém o usuário atual de múltiplas fontes para garantir que está disponível
+        let user = currentUser;
+        if (!user || !user.uid) {
+            // Tenta obter do appState
+            if (appState && appState.currentUser) {
+                user = appState.currentUser;
+            }
+            // Tenta obter diretamente do auth
+            if ((!user || !user.uid) && typeof auth !== 'undefined' && auth.currentUser) {
+                user = auth.currentUser;
+            }
+        }
+        
+        if (!user || !user.uid) {
+            mostrarModalErro('Você precisa estar autenticado para salvar registros. Por favor, faça login novamente.');
+            return;
+        }
+        
+        // Garante que ownerId é uma string válida
+        const ownerId = String(user.uid).trim();
+        if (!ownerId) {
+            mostrarModalErro('Erro: ID do usuário inválido. Por favor, faça login novamente.');
             return;
         }
         
@@ -16297,11 +16317,17 @@ async function salvarRegistroHoras(dados) {
             horaInicio: dados.horaInicio,
             horaFim: dados.horaFim,
             total,
-            ownerId: currentUser.uid,
+            ownerId: ownerId, // Garantido como string válida
             criadoEm: new Date().toISOString(),
             atualizadoEm: new Date().toISOString(),
             excluido: false
         };
+        
+        // Validação adicional: verifica se ownerId corresponde ao usuário autenticado
+        if (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid !== ownerId) {
+            console.warn('Aviso: ownerId não corresponde ao usuário autenticado. Usando auth.currentUser.uid');
+            registro.ownerId = auth.currentUser.uid;
+        }
         
         // Salvar no Firestore
         const TIME_ENTRIES_COLLECTION = 'timeEntries';
@@ -16325,7 +16351,16 @@ async function salvarRegistroHoras(dados) {
         
     } catch (error) {
         console.error('Erro ao salvar registro:', error);
-        mostrarModalErro('Erro ao salvar registro. Tente novamente.');
+        
+        // Mensagem de erro mais detalhada
+        let mensagemErro = 'Erro ao salvar registro.';
+        if (error.code === 'permission-denied' || error.message?.includes('permission')) {
+            mensagemErro = 'Erro de permissão: Você não tem permissão para criar este registro. Verifique se está autenticado corretamente.';
+        } else if (error.message) {
+            mensagemErro = `Erro ao salvar registro: ${error.message}`;
+        }
+        
+        mostrarModalErro(mensagemErro);
     }
 }
 

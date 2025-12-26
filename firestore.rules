@@ -318,7 +318,10 @@ service cloud.firestore {
                      resource.data.ownerId == request.auth.uid);
       
       // Permite criar se o ownerId for do usuário autenticado
+      // Garante que ownerId existe, é string e corresponde ao usuário autenticado
       allow create: if request.auth != null && 
+                       request.resource.data.hasAny(['ownerId']) &&
+                       request.resource.data.ownerId is string &&
                        request.resource.data.ownerId == request.auth.uid;
       
       // Permite atualizar se for owner
