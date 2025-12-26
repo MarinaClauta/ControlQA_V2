@@ -293,6 +293,37 @@ service cloud.firestore {
       allow delete: if false; // Logs não devem ser deletados
     }
     
+    // Regras para Time Entries (Controle de Horas)
+    match /timeEntries/{entryId} {
+      // Permite listar registros (queries)
+      allow list: if request.auth != null;
+      
+      // Permite ler registro específico se for owner
+      allow get: if request.auth != null && 
+                    (resource == null || 
+                     !resource.data.hasAny(['ownerId']) || 
+                     resource.data.ownerId == null ||
+                     resource.data.ownerId == request.auth.uid);
+      
+      // Permite criar se o ownerId for do usuário autenticado
+      allow create: if request.auth != null && 
+                       request.resource.data.ownerId == request.auth.uid;
+      
+      // Permite atualizar se for owner
+      allow update: if request.auth != null && 
+                       resource != null &&
+                       resource.data.ownerId == request.auth.uid &&
+                       // Não permite alterar ownerId
+                       (!request.resource.data.hasAny(['ownerId']) || 
+                        request.resource.data.ownerId == resource.data.ownerId);
+      
+      // Permite excluir se for owner
+      allow delete: if request.auth != null && 
+                       resource != null &&
+                       (resource.data.ownerId == request.auth.uid ||
+                        (!resource.data.hasAny(['ownerId']) || resource.data.ownerId == null));
+    }
+    
     // Regra padrão: nega acesso a qualquer outra coleção
     match /{document=**} {
       allow read, write: if false;

@@ -74,6 +74,7 @@ import {
     onSnapshot,
     addDoc,
     updateDoc,
+    getDocs,
     doc as docFn
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -16275,6 +16276,11 @@ function fecharModalRegistroHoras() {
 // Função para salvar registro
 async function salvarRegistroHoras(dados) {
     try {
+        if (!currentUser || !currentUser.uid) {
+            mostrarModalErro('Você precisa estar autenticado para salvar registros.');
+            return;
+        }
+        
         // Calcular dia da semana
         const diaSemana = obterDiaSemana(dados.data);
         
@@ -16282,29 +16288,243 @@ async function salvarRegistroHoras(dados) {
         const total = calcularTotalHoras(dados.horaInicio, dados.horaFim);
         
         const registro = {
-            ...dados,
+            data: dados.data,
             diaSemana,
+            tipo: dados.tipo,
+            idExterno: dados.idExterno || '',
+            nomeAtividade: dados.nomeAtividade,
+            tarefaDescricao: dados.tarefaDescricao,
+            horaInicio: dados.horaInicio,
+            horaFim: dados.horaFim,
             total,
-            ownerId: currentUser?.uid || '',
+            ownerId: currentUser.uid,
             criadoEm: new Date().toISOString(),
             atualizadoEm: new Date().toISOString(),
             excluido: false
         };
         
-        // TODO: Salvar no Firestore
-        console.log('Salvar registro:', registro);
+        // Salvar no Firestore
+        const TIME_ENTRIES_COLLECTION = 'timeEntries';
+        
+        // Tenta usar firestoreService se disponível
+        const firestoreSvc = window.firestoreService;
+        if (firestoreSvc && firestoreSvc.add) {
+            await firestoreSvc.add(TIME_ENTRIES_COLLECTION, registro);
+        } else {
+            // Fallback: usa Firestore diretamente (db já está importado)
+            await addDoc(collection(db, TIME_ENTRIES_COLLECTION), registro);
+        }
         
         mostrarModalSucesso('Registro de horas salvo com sucesso!');
         fecharModalRegistroHoras();
         
         // Recarregar lista
-        // TODO: carregarRegistrosHoras();
+        if (typeof carregarRegistrosHoras === 'function') {
+            carregarRegistrosHoras();
+        }
         
     } catch (error) {
         console.error('Erro ao salvar registro:', error);
         mostrarModalErro('Erro ao salvar registro. Tente novamente.');
     }
 }
+
+// Função para formatar data para exibição
+function formatarData(data) {
+    if (!data) return '';
+    const dataObj = new Date(data);
+    return dataObj.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+// Função para obter cor do badge por tipo
+function obterCorBadgeTipo(tipo) {
+    const cores = {
+        'Testing': { bg: 'rgba(79, 70, 229, 0.1)', text: 'rgb(79, 70, 229)' },
+        'Suporte': { bg: 'rgba(239, 68, 68, 0.1)', text: 'rgb(239, 68, 68)' },
+        'Reunião': { bg: 'rgba(34, 197, 94, 0.1)', text: 'rgb(34, 197, 94)' },
+        'Outro': { bg: 'rgba(107, 114, 128, 0.1)', text: 'rgb(107, 114, 128)' }
+    };
+    return cores[tipo] || cores['Outro'];
+}
+
+// Função para renderizar registros na tabela
+function renderizarRegistrosHoras(registros) {
+    const tbody = document.getElementById('tabela-registros-horas');
+    if (!tbody) return;
+    
+    if (!registros || registros.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="10" class="px-4 py-8 text-center text-sm" style="color: rgba(55, 53, 47, 0.65);">
+                    Nenhum registro encontrado. Clique em "Novo Registro" para começar.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = registros.map(registro => {
+        const corBadge = obterCorBadgeTipo(registro.tipo);
+        return `
+            <tr class="hover:bg-gray-50 transition-colors">
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${formatarData(registro.data)}</td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.diaSemana || ''}</td>
+                <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs font-medium rounded" style="background: ${corBadge.bg}; color: ${corBadge.text};">${registro.tipo || ''}</span>
+                </td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.idExterno || '-'}</td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.nomeAtividade || ''}</td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.tarefaDescricao || ''}</td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.horaInicio || ''}</td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.horaFim || ''}</td>
+                <td class="px-4 py-3 text-sm font-semibold" style="color: rgb(55, 53, 47);">${registro.total || '00:00'}</td>
+                <td class="px-4 py-3">
+                    <div class="flex items-center gap-2">
+                        <button onclick="editarRegistroHoras('${registro.id}')" class="p-1 rounded hover:bg-gray-100" title="Editar">
+                            <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                            </svg>
+                        </button>
+                        <button onclick="excluirRegistroHoras('${registro.id}')" class="p-1 rounded hover:bg-red-50" title="Excluir">
+                            <svg class="w-4 h-4" style="color: rgb(235, 87, 87);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// Função para calcular totais
+function calcularTotaisHoras(registros) {
+    const hoje = new Date().toISOString().split('T')[0];
+    const hojeObj = new Date(hoje);
+    const inicioSemana = new Date(hojeObj);
+    inicioSemana.setDate(hojeObj.getDate() - hojeObj.getDay());
+    const inicioMes = new Date(hojeObj.getFullYear(), hojeObj.getMonth(), 1);
+    
+    let totalHoje = 0;
+    let totalSemana = 0;
+    let totalMes = 0;
+    
+    registros.forEach(registro => {
+        if (registro.excluido) return;
+        
+        const [horas, minutos] = (registro.total || '00:00').split(':').map(Number);
+        const totalMinutos = horas * 60 + minutos;
+        
+        const dataRegistro = new Date(registro.data + 'T00:00:00');
+        
+        if (registro.data === hoje) {
+            totalHoje += totalMinutos;
+        }
+        
+        if (dataRegistro >= inicioSemana) {
+            totalSemana += totalMinutos;
+        }
+        
+        if (dataRegistro >= inicioMes) {
+            totalMes += totalMinutos;
+        }
+    });
+    
+    function formatarMinutos(minutos) {
+        const h = Math.floor(minutos / 60);
+        const m = minutos % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+    
+    const totalHojeEl = document.getElementById('total-hoje');
+    const totalSemanaEl = document.getElementById('total-semana');
+    const totalMesEl = document.getElementById('total-mes');
+    
+    if (totalHojeEl) totalHojeEl.textContent = formatarMinutos(totalHoje);
+    if (totalSemanaEl) totalSemanaEl.textContent = formatarMinutos(totalSemana);
+    if (totalMesEl) totalMesEl.textContent = formatarMinutos(totalMes);
+}
+
+// Função para carregar registros do Firestore
+async function carregarRegistrosHoras() {
+    try {
+        if (!currentUser || !currentUser.uid) {
+            renderizarRegistrosHoras([]);
+            calcularTotaisHoras([]);
+            return;
+        }
+        
+        const TIME_ENTRIES_COLLECTION = 'timeEntries';
+        
+        // Tenta usar firestoreService se disponível
+        const firestoreSvc = window.firestoreService;
+        let registros = [];
+        
+        if (firestoreSvc && firestoreSvc.getAll) {
+            registros = await firestoreSvc.getAll(TIME_ENTRIES_COLLECTION, [
+                { field: 'ownerId', operator: '==', value: currentUser.uid },
+                { field: 'excluido', operator: '==', value: false }
+            ]);
+        } else {
+            // Fallback: usa Firestore diretamente
+            const q = query(
+                collection(db, TIME_ENTRIES_COLLECTION),
+                where('ownerId', '==', currentUser.uid),
+                where('excluido', '==', false)
+            );
+            const snapshot = await getDocs(q);
+            registros = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+        }
+        
+        // Ordena por data (mais recente primeiro)
+        registros.sort((a, b) => {
+            const dataA = new Date(a.data + 'T00:00:00');
+            const dataB = new Date(b.data + 'T00:00:00');
+            return dataB - dataA;
+        });
+        
+        renderizarRegistrosHoras(registros);
+        calcularTotaisHoras(registros);
+        
+    } catch (error) {
+        console.error('Erro ao carregar registros:', error);
+        mostrarModalErro('Erro ao carregar registros de horas.');
+    }
+}
+
+// Funções para editar e excluir (placeholders)
+window.editarRegistroHoras = function(registroId) {
+    // TODO: Implementar edição
+    console.log('Editar registro:', registroId);
+    abrirModalRegistroHoras(registroId);
+};
+
+window.excluirRegistroHoras = async function(registroId) {
+    if (!confirm('Tem certeza que deseja excluir este registro?')) {
+        return;
+    }
+    
+    try {
+        const TIME_ENTRIES_COLLECTION = 'timeEntries';
+        const firestoreSvc = window.firestoreService;
+        
+        if (firestoreSvc && firestoreSvc.update) {
+            await firestoreSvc.update(TIME_ENTRIES_COLLECTION, registroId, { excluido: true });
+        } else {
+            const { updateDoc: updateDocFn, doc: docFn } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+            await updateDocFn(docFn(db, TIME_ENTRIES_COLLECTION, registroId), { excluido: true });
+        }
+        
+        mostrarModalSucesso('Registro excluído com sucesso!');
+        carregarRegistrosHoras();
+    } catch (error) {
+        console.error('Erro ao excluir registro:', error);
+        mostrarModalErro('Erro ao excluir registro.');
+    }
+};
 
 // Event Listeners para Controle de Horas (adicionar ao DOMContentLoaded existente)
 const initControleHoras = () => {
@@ -16362,6 +16582,11 @@ const initControleHoras = () => {
         horaFim.addEventListener('input', atualizarTotalCalculado);
     }
 };
+
+// Expor funções globalmente
+window.carregarRegistrosHoras = carregarRegistrosHoras;
+window.renderizarRegistrosHoras = renderizarRegistrosHoras;
+window.calcularTotaisHoras = calcularTotaisHoras;
 
 // Inicializar quando DOM estiver pronto
 if (document.readyState === 'loading') {
