@@ -145,9 +145,104 @@ style {
     border-color: var(--color-border-hover);
 }
 
-/* Aplicar tema ao body */
+/* Aplicar tema ao body e elementos principais */
 body {
     background-color: var(--color-bg);
     color: var(--color-text);
+}
+
+/* Sidebar */
+#sidebar-navigation {
+    background-color: var(--color-bg) !important;
+    border-color: var(--color-border) !important;
+}
+
+/* Headers */
+header {
+    background-color: var(--color-bg) !important;
+    border-color: var(--color-border) !important;
+}
+
+header h1,
+header h2,
+header h3 {
+    color: var(--color-text) !important;
+}
+
+header p {
+    color: var(--color-text-secondary) !important;
+}
+
+/* Cards e containers */
+.bg-white,
+.sprint-card,
+.cenario-card {
+    background-color: var(--color-bg) !important;
+    border-color: var(--color-border) !important;
+    color: var(--color-text) !important;
+}
+
+/* Modais */
+[id^="modal-"] {
+    background-color: var(--color-modal-backdrop) !important;
+}
+
+[id^="modal-"] > div {
+    background-color: var(--color-bg) !important;
+    border-color: var(--color-border) !important;
+}
+
+/* Painéis */
+#painel-sprints,
+#painel-cenarios {
+    background-color: var(--color-bg) !important;
+    border-color: var(--color-border) !important;
+}
+
+/* Inputs e formulários */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+textarea,
+select {
+    background-color: var(--color-bg) !important;
+    color: var(--color-text) !important;
+    border-color: var(--color-border) !important;
+}
+
+input[type="text"]::placeholder,
+input[type="email"]::placeholder,
+input[type="password"]::placeholder,
+textarea::placeholder {
+    color: var(--color-text-tertiary) !important;
+}
+
+/* Botões de navegação */
+.nav-menu-item {
+    color: var(--color-text) !important;
+}
+
+.nav-menu-item:hover:not(.active) {
+    background-color: var(--color-bg-hover) !important;
+}
+
+.nav-menu-item.active {
+    background-color: var(--color-bg-hover) !important;
+    color: var(--color-action-primary) !important;
+}
+
+/* Textos secundários */
+.text-secondary,
+.text-muted {
+    color: var(--color-text-secondary) !important;
+}
+
+/* View principal */
+#view-app,
+#view-dashboard,
+#view-biblioteca-documentos,
+#view-gerador-usuarios,
+#view-controle-horas {
+    background-color: var(--color-bg-secondary) !important;
 }
 
