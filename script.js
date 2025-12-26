@@ -999,11 +999,11 @@ const alternarModoSelecao = () => {
             btnModoSelecao.onmouseout = function() { this.style.backgroundColor = 'rgba(46, 170, 220, 0.1)'; };
         } else {
             textoModoSelecao.textContent = 'Ativar Seleção Múltipla';
-            btnModoSelecao.style.background = 'rgba(55, 53, 47, 0.06)';
-            btnModoSelecao.style.color = 'rgb(55, 53, 47)';
+            btnModoSelecao.style.background = 'var(--color-bg-secondary)';
+            btnModoSelecao.style.color = 'var(--color-text)';
             // Restaura hover padrão
-            btnModoSelecao.onmouseover = function() { this.style.backgroundColor = 'rgba(55, 53, 47, 0.1)'; };
-            btnModoSelecao.onmouseout = function() { this.style.backgroundColor = 'rgba(55, 53, 47, 0.06)'; };
+            btnModoSelecao.onmouseover = function() { this.style.backgroundColor = 'var(--color-bg-hover)'; };
+            btnModoSelecao.onmouseout = function() { this.style.backgroundColor = 'var(--color-bg-secondary)'; };
         }
     }
     
@@ -2542,7 +2542,7 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
             </div>
             ${
                 dataFormatada
-                    ? `<div class="mt-2 flex"><span class="text-xs whitespace-nowrap" style="color: rgba(55, 53, 47, 0.4);">${dataFormatada}</span></div>`
+                    ? `<div class="mt-2 flex"><span class="text-xs whitespace-nowrap" style="color: var(--color-text-tertiary);">${dataFormatada}</span></div>`
                     : ''
             }
         </div>
@@ -2635,11 +2635,11 @@ const renderizarTarefas = () => {
         kanbanBoard.innerHTML = `
             <div class="flex-1 flex items-center justify-center">
                 <div class="text-center">
-                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(55, 53, 47, 0.4);">
+                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--color-text-tertiary);">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
-                    <p class="text-xl font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhuma Sprint selecionada</p>
-                    <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Selecione uma sprint no painel lateral para visualizar as tarefas</p>
+                    <p class="text-xl font-semibold mb-2" style="color: var(--color-text);">Nenhuma Sprint selecionada</p>
+                    <p class="text-sm" style="color: var(--color-text-secondary);">Selecione uma sprint no painel lateral para visualizar as tarefas</p>
                 </div>
             </div>
         `;
@@ -2747,11 +2747,11 @@ const renderizarTarefas = () => {
         kanbanBoard.innerHTML = `
             <div class="flex-1 flex items-center justify-center">
                 <div class="text-center">
-                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(55, 53, 47, 0.4);">
+                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--color-text-tertiary);">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                 </svg>
-                    <p class="text-xl font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhuma tarefa nesta Sprint</p>
-                    <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Clique em "Nova Tarefa" para começar</p>
+                    <p class="text-xl font-semibold mb-2" style="color: var(--color-text);">Nenhuma tarefa nesta Sprint</p>
+                    <p class="text-sm" style="color: var(--color-text-secondary);">Clique em "Nova Tarefa" para começar</p>
                 </div>
             </div>
         `;
@@ -2775,8 +2775,8 @@ const renderizarTarefas = () => {
                 <div class="px-3 py-2 flex items-center flex-shrink-0">
                     <div class="flex items-center gap-2 min-w-0">
                         <div class="w-3 h-3 rounded flex-shrink-0" style="background: ${status.cor};"></div>
-                        <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${status.nome}</h3>
-                        <span class="px-1.5 py-0.5 text-xs rounded flex-shrink-0 coluna-contador-${status.id}" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">
+                        <h3 class="text-sm font-semibold truncate" style="color: var(--color-text);">${status.nome}</h3>
+                        <span class="px-1.5 py-0.5 text-xs rounded flex-shrink-0 coluna-contador-${status.id}" style="background: var(--color-bg-secondary); color: var(--color-text-secondary);">
                             ${tarefasStatus.length}
                         </span>
                     </div>
@@ -2789,7 +2789,7 @@ const renderizarTarefas = () => {
                     }).join('')}
                     ${tarefasStatus.length === 0 ? `
                         <div class="text-center py-8 px-4">
-                            <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">${status.id === 'falhou' ? 'Nenhuma tarefa falhou' : `Nenhuma tarefa ${status.id}`}</p>
+                            <p class="text-xs" style="color: var(--color-text-tertiary);">${status.id === 'falhou' ? 'Nenhuma tarefa falhou' : `Nenhuma tarefa ${status.id}`}</p>
                         </div>
                     ` : ''}
                 </div>
@@ -3075,7 +3075,7 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
                 </div>
             </div>
             <!-- Segunda linha: Título -->
-            <h3 class="text-base font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+            <h3 class="text-base font-semibold mb-1 truncate" style="color: var(--color-text);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
             <!-- Funcionalidade -->
             <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
         </div>

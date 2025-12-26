@@ -246,3 +246,48 @@ textarea::placeholder {
     background-color: var(--color-bg-secondary) !important;
 }
 
+/* Garantir que todos os elementos principais usem variáveis de tema */
+header,
+aside,
+main,
+section {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+}
+
+/* Modais - garantir background */
+[id^="modal-"] > div {
+    background-color: var(--color-bg) !important;
+}
+
+/* Cards e containers */
+.card,
+.sprint-card,
+.cenario-card,
+.tarefa-card {
+    background-color: var(--color-bg) !important;
+    border-color: var(--color-border) !important;
+    color: var(--color-text) !important;
+}
+
+/* Botões primários */
+button[style*="rgb(46, 170, 220)"],
+button[style*="background: rgb(46"] {
+    background-color: var(--color-action-primary) !important;
+}
+
+/* Override para elementos com bg-white */
+.bg-white,
+[class*="bg-white"] {
+    background-color: var(--color-bg) !important;
+}
+
+/* Garantir que inputs e selects usem tema */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+    background-color: var(--color-bg) !important;
+    color: var(--color-text) !important;
+    border-color: var(--color-border) !important;
+}
+
