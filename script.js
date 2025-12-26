@@ -16231,12 +16231,15 @@ function atualizarTotalCalculado() {
 }
 
 // Função para abrir modal de novo registro
-function abrirModalRegistroHoras(registroId = null) {
+async function abrirModalRegistroHoras(registroId = null) {
     const modal = document.getElementById('modal-novo-registro-horas');
     const form = document.getElementById('form-registro-horas');
     const titulo = document.getElementById('modal-titulo-horas');
     
-    if (!modal || !form) return;
+    if (!modal || !form) {
+        console.error('Modal ou formulário não encontrado');
+        return;
+    }
     
     // Limpar formulário
     form.reset();
@@ -16253,15 +16256,67 @@ function abrirModalRegistroHoras(registroId = null) {
         titulo.textContent = registroId ? 'Editar Registro de Horas' : 'Novo Registro de Horas';
     }
     
-    // Mostrar modal
-    modal.classList.remove('hidden');
-    modal.style.display = 'flex';
+    // Armazenar ID do registro para edição
+    form.dataset.registroId = registroId || '';
     
     // Se for edição, carregar dados do registro
     if (registroId) {
-        // TODO: Carregar dados do Firestore
-        console.log('Carregar registro:', registroId);
+        try {
+            const TIME_ENTRIES_COLLECTION = 'timeEntries';
+            const firestoreSvc = window.firestoreService;
+            let registro = null;
+            
+            if (firestoreSvc && firestoreSvc.get) {
+                registro = await firestoreSvc.get(TIME_ENTRIES_COLLECTION, registroId);
+            } else {
+                const { getDoc, doc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+                const docRef = doc(db, TIME_ENTRIES_COLLECTION, registroId);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    registro = { id: docSnap.id, ...docSnap.data() };
+                }
+            }
+            
+            if (registro && !registro.excluido) {
+                // Preencher formulário com dados do registro
+                if (document.getElementById('registro-data')) {
+                    document.getElementById('registro-data').value = registro.data || hoje;
+                }
+                if (document.getElementById('registro-tipo')) {
+                    document.getElementById('registro-tipo').value = registro.tipo || 'Testing';
+                }
+                if (document.getElementById('registro-id-externo')) {
+                    document.getElementById('registro-id-externo').value = registro.idExterno || '';
+                }
+                if (document.getElementById('registro-atividade')) {
+                    document.getElementById('registro-atividade').value = registro.nomeAtividade || '';
+                }
+                if (document.getElementById('registro-descricao')) {
+                    document.getElementById('registro-descricao').value = registro.tarefaDescricao || '';
+                }
+                if (document.getElementById('registro-hora-inicio')) {
+                    document.getElementById('registro-hora-inicio').value = registro.horaInicio || '';
+                }
+                if (document.getElementById('registro-hora-fim')) {
+                    document.getElementById('registro-hora-fim').value = registro.horaFim || '';
+                }
+                
+                // Atualizar total calculado
+                atualizarTotalCalculado();
+            } else {
+                mostrarModalErro('Registro não encontrado ou foi excluído.');
+                return;
+            }
+        } catch (error) {
+            console.error('Erro ao carregar registro para edição:', error);
+            mostrarModalErro('Erro ao carregar registro para edição: ' + (error.message || 'Erro desconhecido'));
+            return;
+        }
     }
+    
+    // Mostrar modal
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
 }
 
 // Função para fechar modal
@@ -16274,8 +16329,25 @@ function fecharModalRegistroHoras() {
 }
 
 // Função para salvar registro
-async function salvarRegistroHoras(dados) {
+async function salvarRegistroHoras(dados, registroId = null) {
     try {
+        // Validações básicas
+        if (!dados.data || !dados.tipo || !dados.nomeAtividade || !dados.tarefaDescricao || !dados.horaInicio || !dados.horaFim) {
+            mostrarModalErro('Por favor, preencha todos os campos obrigatórios.');
+            return;
+        }
+        
+        // Validar que hora fim é maior que hora início
+        const total = calcularTotalHoras(dados.horaInicio, dados.horaFim);
+        if (total === '00:00' && dados.horaInicio && dados.horaFim) {
+            const [hInicio] = dados.horaInicio.split(':').map(Number);
+            const [hFim] = dados.horaFim.split(':').map(Number);
+            if (hFim <= hInicio) {
+                mostrarModalErro('A hora de fim deve ser maior que a hora de início.');
+                return;
+            }
+        }
+        
         // Obtém o usuário atual de múltiplas fontes para garantir que está disponível
         let user = currentUser;
         if (!user || !user.uid) {
@@ -16295,53 +16367,117 @@ async function salvarRegistroHoras(dados) {
         }
         
         // Garante que ownerId é uma string válida
-        const ownerId = String(user.uid).trim();
-        if (!ownerId) {
+        // Prioriza auth.currentUser.uid se disponível, pois é a fonte mais confiável
+        let ownerId = null;
+        if (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid) {
+            ownerId = String(auth.currentUser.uid).trim();
+        } else if (user && user.uid) {
+            ownerId = String(user.uid).trim();
+        }
+        
+        if (!ownerId || ownerId.length === 0) {
+            console.error('Erro: Não foi possível obter o ID do usuário autenticado.', {
+                hasAuth: typeof auth !== 'undefined',
+                hasCurrentUser: typeof auth !== 'undefined' && auth.currentUser,
+                authUid: typeof auth !== 'undefined' && auth.currentUser ? auth.currentUser.uid : null,
+                userUid: user ? user.uid : null
+            });
             mostrarModalErro('Erro: ID do usuário inválido. Por favor, faça login novamente.');
             return;
         }
         
+        // Validação final: garante que ownerId corresponde ao usuário autenticado
+        if (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid !== ownerId) {
+            console.warn('Aviso: ownerId não corresponde ao usuário autenticado. Corrigindo...', {
+                ownerId,
+                authUid: auth.currentUser.uid
+            });
+            ownerId = String(auth.currentUser.uid).trim();
+        }
+        
         // Calcular dia da semana
         const diaSemana = obterDiaSemana(dados.data);
-        
-        // Calcular total
-        const total = calcularTotalHoras(dados.horaInicio, dados.horaFim);
         
         const registro = {
             data: dados.data,
             diaSemana,
             tipo: dados.tipo,
             idExterno: dados.idExterno || '',
-            nomeAtividade: dados.nomeAtividade,
-            tarefaDescricao: dados.tarefaDescricao,
+            nomeAtividade: dados.nomeAtividade.trim(),
+            tarefaDescricao: dados.tarefaDescricao.trim(),
             horaInicio: dados.horaInicio,
             horaFim: dados.horaFim,
             total,
-            ownerId: ownerId, // Garantido como string válida
-            criadoEm: new Date().toISOString(),
+            ownerId: ownerId, // Garantido como string válida e correspondente ao usuário autenticado
             atualizadoEm: new Date().toISOString(),
             excluido: false
         };
         
-        // Validação adicional: verifica se ownerId corresponde ao usuário autenticado
-        if (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid !== ownerId) {
-            console.warn('Aviso: ownerId não corresponde ao usuário autenticado. Usando auth.currentUser.uid');
-            registro.ownerId = auth.currentUser.uid;
+        // Se for novo registro, adiciona criadoEm
+        if (!registroId) {
+            registro.criadoEm = new Date().toISOString();
+        }
+        
+        // Validação final antes de salvar: garante que ownerId está presente e é válido
+        if (!registro.ownerId || typeof registro.ownerId !== 'string' || registro.ownerId.trim().length === 0) {
+            console.error('Erro crítico: ownerId inválido antes de salvar', registro);
+            mostrarModalErro('Erro interno: ID do usuário inválido. Por favor, recarregue a página e tente novamente.');
+            return;
         }
         
         // Salvar no Firestore
         const TIME_ENTRIES_COLLECTION = 'timeEntries';
         
-        // Tenta usar firestoreService se disponível
-        const firestoreSvc = window.firestoreService;
-        if (firestoreSvc && firestoreSvc.add) {
-            await firestoreSvc.add(TIME_ENTRIES_COLLECTION, registro);
-        } else {
-            // Fallback: usa Firestore diretamente (db já está importado)
-            await addDoc(collection(db, TIME_ENTRIES_COLLECTION), registro);
+        // Log de debug (apenas em desenvolvimento)
+        if (localStorage.getItem('controlqa_debug') === 'true') {
+            console.log('Salvando registro de horas:', {
+                registroId,
+                ownerId: registro.ownerId,
+                hasOwnerId: !!registro.ownerId,
+                ownerIdType: typeof registro.ownerId,
+                ownerIdLength: registro.ownerId ? registro.ownerId.length : 0
+            });
         }
         
-        mostrarModalSucesso('Registro de horas salvo com sucesso!');
+        // Tenta usar firestoreService se disponível
+        const firestoreSvc = window.firestoreService;
+        try {
+            if (registroId) {
+                // Atualizar registro existente
+                if (firestoreSvc && firestoreSvc.update) {
+                    await firestoreSvc.update(TIME_ENTRIES_COLLECTION, registroId, registro);
+                } else {
+                    // Fallback: usa Firestore diretamente
+                    const { updateDoc, doc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+                    await updateDoc(doc(db, TIME_ENTRIES_COLLECTION, registroId), registro);
+                }
+                mostrarModalSucesso('Registro de horas atualizado com sucesso!');
+            } else {
+                // Criar novo registro
+                if (firestoreSvc && firestoreSvc.add) {
+                    await firestoreSvc.add(TIME_ENTRIES_COLLECTION, registro);
+                } else {
+                    // Fallback: usa Firestore diretamente (db já está importado)
+                    await addDoc(collection(db, TIME_ENTRIES_COLLECTION), registro);
+                }
+                mostrarModalSucesso('Registro de horas salvo com sucesso!');
+            }
+        } catch (firestoreError) {
+            // Tratamento específico para erros de permissão
+            if (firestoreError.code === 'permission-denied') {
+                console.error('Erro de permissão ao salvar registro:', {
+                    code: firestoreError.code,
+                    message: firestoreError.message,
+                    ownerId: registro.ownerId,
+                    authUid: typeof auth !== 'undefined' && auth.currentUser ? auth.currentUser.uid : null,
+                    registro: { ...registro, ownerId: '[REDACTED]' } // Não loga ownerId completo por segurança
+                });
+                mostrarModalErro('Erro de permissão: Você não tem permissão para criar este registro. Verifique se está autenticado corretamente e tente fazer login novamente.');
+                return;
+            }
+            throw firestoreError; // Re-lança outros erros para tratamento geral
+        }
+        
         fecharModalRegistroHoras();
         
         // Recarregar lista
@@ -16355,7 +16491,7 @@ async function salvarRegistroHoras(dados) {
         // Mensagem de erro mais detalhada
         let mensagemErro = 'Erro ao salvar registro.';
         if (error.code === 'permission-denied' || error.message?.includes('permission')) {
-            mensagemErro = 'Erro de permissão: Você não tem permissão para criar este registro. Verifique se está autenticado corretamente.';
+            mensagemErro = 'Erro de permissão: Você não tem permissão para salvar este registro. Verifique se está autenticado corretamente.';
         } else if (error.message) {
             mensagemErro = `Erro ao salvar registro: ${error.message}`;
         }
@@ -16520,6 +16656,12 @@ function atualizarGraficoDistribuicaoTipo(registros) {
     const ctx = document.getElementById('chart-horas-tipo');
     if (!ctx) return;
     
+    // Verifica se Chart.js está disponível
+    if (typeof Chart === 'undefined') {
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Chart.js não está disponível. Gráficos não podem ser exibidos.</div>';
+        return;
+    }
+    
     // Agrupa por tipo
     const horasPorTipo = {};
     registros.forEach(registro => {
@@ -16547,11 +16689,11 @@ function atualizarGraficoDistribuicaoTipo(registros) {
     
     const coresArray = tipos.map(tipo => cores[tipo] || 'rgba(156, 163, 175, 0.8)');
     
-    if (chartHorasTipo) {
-        chartHorasTipo.destroy();
-    }
-    
-    if (typeof Chart !== 'undefined') {
+    try {
+        if (chartHorasTipo) {
+            chartHorasTipo.destroy();
+        }
+        
         chartHorasTipo = new Chart(ctx, {
             type: 'doughnut',
             data: {
@@ -16590,6 +16732,9 @@ function atualizarGraficoDistribuicaoTipo(registros) {
                 }
             }
         });
+    } catch (error) {
+        console.error('Erro ao criar gráfico de distribuição:', error);
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(235, 87, 87, 0.8);">Erro ao renderizar gráfico</div>';
     }
 }
 
@@ -16597,6 +16742,12 @@ function atualizarGraficoDistribuicaoTipo(registros) {
 function atualizarGraficoEvolucaoHoras(registros) {
     const ctx = document.getElementById('chart-evolucao-horas');
     if (!ctx) return;
+    
+    // Verifica se Chart.js está disponível
+    if (typeof Chart === 'undefined') {
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Chart.js não está disponível. Gráficos não podem ser exibidos.</div>';
+        return;
+    }
     
     const periodo = parseInt(document.getElementById('chart-evolucao-periodo')?.value || '30');
     const hoje = new Date();
@@ -16630,11 +16781,11 @@ function atualizarGraficoEvolucaoHoras(registros) {
         return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
     });
     
-    if (chartEvolucaoHoras) {
-        chartEvolucaoHoras.destroy();
-    }
-    
-    if (typeof Chart !== 'undefined') {
+    try {
+        if (chartEvolucaoHoras) {
+            chartEvolucaoHoras.destroy();
+        }
+        
         chartEvolucaoHoras = new Chart(ctx, {
             type: 'line',
             data: {
@@ -16686,6 +16837,9 @@ function atualizarGraficoEvolucaoHoras(registros) {
                 }
             }
         });
+    } catch (error) {
+        console.error('Erro ao criar gráfico de evolução:', error);
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(235, 87, 87, 0.8);">Erro ao renderizar gráfico</div>';
     }
 }
 
@@ -16979,11 +17133,13 @@ async function carregarRegistrosHoras() {
     }
 }
 
-// Funções para editar e excluir (placeholders)
-window.editarRegistroHoras = function(registroId) {
-    // TODO: Implementar edição
-    console.log('Editar registro:', registroId);
-    abrirModalRegistroHoras(registroId);
+// Funções para editar e excluir
+window.editarRegistroHoras = async function(registroId) {
+    if (!registroId) {
+        console.error('ID do registro não fornecido');
+        return;
+    }
+    await abrirModalRegistroHoras(registroId);
 };
 
 window.excluirRegistroHoras = async function(registroId) {
@@ -17156,6 +17312,8 @@ const initControleHoras = () => {
         formRegistro.addEventListener('submit', async (e) => {
             e.preventDefault();
             
+            const registroId = formRegistro.dataset.registroId || null;
+            
             const dados = {
                 data: document.getElementById('registro-data').value,
                 tipo: document.getElementById('registro-tipo').value,
@@ -17166,7 +17324,7 @@ const initControleHoras = () => {
                 horaFim: document.getElementById('registro-hora-fim').value
             };
             
-            await salvarRegistroHoras(dados);
+            await salvarRegistroHoras(dados, registroId);
         });
     }
     
