@@ -8676,6 +8676,15 @@ onAuthStateChanged(auth, async (user) => {
     await ensureUserProfile(user);
     await loadCurrentUserProfile();
     
+    // Carrega tema do Firestore quando usuário faz login
+    if (window.themeService && window.themeService.loadFromFirestore) {
+        try {
+            await window.themeService.loadFromFirestore();
+        } catch (error) {
+            console.warn('Erro ao carregar tema do Firestore após login:', error);
+        }
+    }
+    
     // Executa migração de dados uma vez (migra sprints sem ownerId)
     if (typeof migrarDadosParaSistemaCompartilhamento === 'function') {
         await migrarDadosParaSistemaCompartilhamento(user);
@@ -12545,7 +12554,73 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
                 
+                // Atualiza estado do toggle de tema
+                updateThemeToggleUI();
+                
                 modal.classList.remove('hidden');
+            }
+        });
+    }
+    
+    // Função para atualizar UI do toggle de tema
+    function updateThemeToggleUI() {
+        const themeService = window.themeService;
+        if (!themeService) return;
+        
+        const currentTheme = themeService.getTheme();
+        const toggle = document.getElementById('settings-theme-toggle');
+        const toggleThumb = document.getElementById('settings-theme-toggle-thumb');
+        const themeLabel = document.getElementById('settings-theme-label');
+        const iconLight = document.getElementById('settings-theme-icon-light');
+        const iconDark = document.getElementById('settings-theme-icon-dark');
+        
+        if (toggle) {
+            const isDark = currentTheme === 'dark';
+            toggle.setAttribute('aria-checked', isDark.toString());
+            
+            // Atualiza posição do thumb
+            if (toggleThumb) {
+                if (isDark) {
+                    toggleThumb.style.transform = 'translateX(1.25rem)'; // translate-x-5
+                    toggle.style.background = 'rgb(46, 170, 220)'; // Mantém cor primária
+                } else {
+                    toggleThumb.style.transform = 'translateX(0.25rem)'; // translate-x-1
+                    toggle.style.background = 'rgb(156, 163, 175)'; // gray-400
+                }
+            }
+        }
+        
+        if (themeLabel) {
+            themeLabel.textContent = currentTheme === 'dark' ? 'Escuro' : 'Claro';
+        }
+        
+        if (iconLight && iconDark) {
+            if (currentTheme === 'dark') {
+                iconLight.classList.add('hidden');
+                iconDark.classList.remove('hidden');
+            } else {
+                iconLight.classList.remove('hidden');
+                iconDark.classList.add('hidden');
+            }
+        }
+    }
+    
+    // Handler do toggle de tema
+    const themeToggle = document.getElementById('settings-theme-toggle');
+    if (themeToggle) {
+        themeToggle.addEventListener('click', async () => {
+            const themeService = window.themeService;
+            if (!themeService) {
+                console.warn('ThemeService não está disponível');
+                return;
+            }
+            
+            try {
+                await themeService.toggleTheme();
+                updateThemeToggleUI();
+            } catch (error) {
+                console.error('Erro ao alternar tema:', error);
+                mostrarModalErro('Erro ao alterar tema. Tente novamente.');
             }
         });
     }

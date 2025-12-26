@@ -4,6 +4,7 @@ import { initFirestoreService } from './services/FirestoreService.js';
 import { initAuthService } from './services/AuthService.js';
 import { initSprintService } from './services/SprintService.js';
 import { initSharingService } from './services/SharingService.js';
+import { initThemeService } from './services/ThemeService.js';
 import { initErrorReporting, reportError } from './utils/error-reporting.js';
 import { initHealthChecks } from './utils/health-check.js';
 import { initPerformanceMetrics } from './utils/performance-metrics.js';
@@ -45,6 +46,7 @@ let authService;
 })();
 const sprintService = initSprintService(appState, firestoreService);
 const sharingService = initSharingService(appState, firestoreService);
+const themeService = initThemeService(appState, firestoreService);
 
 // Exporta instâncias para uso global (compatibilidade com código legado)
 window.appState = appState;
@@ -53,6 +55,7 @@ window.firestoreService = firestoreService;
 // Código que depende dele deve verificar se está disponível ou usar window.authService
 window.sprintService = sprintService;
 window.sharingService = sharingService;
+window.themeService = themeService;
 
 // Detecta ambiente (browser-safe)
 const getEnvironment = () => {

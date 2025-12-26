@@ -63,9 +63,10 @@
             padding: 1.5rem 2rem;
             min-height: 500px;
             cursor: text;
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
             font-size: 16px;
             line-height: 1.6;
+            background: var(--color-bg);
         }
 
         /* Aplica estilos de tipografia para o conteúdo do editor - Estilo Notion */
@@ -78,14 +79,14 @@
         .ProseMirror blockquote,
         .ProseMirror pre {
             margin-bottom: 1em;
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
         }
 
         /* Estilos de título - Estilo Notion */
         .ProseMirror h1 { 
             font-size: 2rem; 
             font-weight: 700; 
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
             margin-top: 2em;
             margin-bottom: 4px;
         }
@@ -95,21 +96,21 @@
         .ProseMirror h2 { 
             font-size: 1.5rem; 
             font-weight: 600; 
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
             margin-top: 1.4em;
             margin-bottom: 1px;
         }
         .ProseMirror h3 { 
             font-size: 1.25rem; 
             font-weight: 600; 
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
             margin-top: 1em;
             margin-bottom: 1px;
         }
 
         /* Estilos de parágrafo - Estilo Notion */
         .ProseMirror p {
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
             line-height: 1.6;
         }
 
@@ -117,42 +118,42 @@
         .ProseMirror ul { 
             list-style: disc; 
             padding-left: 1.5rem; 
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
         }
         .ProseMirror ol { 
             list-style: decimal; 
             padding-left: 1.5rem; 
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
         }
         .ProseMirror li {
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
         }
 
         /* Estilos de citação - Estilo Notion */
         .ProseMirror blockquote {
-            border-left: 3px solid rgba(55, 53, 47, 0.2);
+            border-left: 3px solid var(--color-border);
             padding-left: 1rem;
             margin-left: 0;
             padding-top: 0.5rem;
             padding-bottom: 0.5rem;
-            color: rgba(55, 53, 47, 0.8);
-            background: rgba(55, 53, 47, 0.03);
+            color: var(--color-text-secondary);
+            background: var(--color-bg-hover);
             border-radius: 3px;
         }
 
         /* Estilos de código - Estilo Notion */
         .ProseMirror pre {
-            background: rgba(55, 53, 47, 0.06);
-            color: rgb(55, 53, 47);
+            background: var(--color-bg-secondary);
+            color: var(--color-text);
             padding: 1rem;
             border-radius: 3px;
             font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
             overflow-x: auto;
-            border: 1px solid rgba(55, 53, 47, 0.09);
+            border: 1px solid var(--color-border);
         }
         .ProseMirror code {
-            background: rgba(55, 53, 47, 0.06);
-            color: rgb(55, 53, 47);
+            background: var(--color-bg-secondary);
+            color: var(--color-text);
             padding: 0.2em 0.4em;
             border-radius: 3px;
             font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
@@ -166,26 +167,26 @@
         /* Estilos de texto formatado - Estilo Notion */
         .ProseMirror strong {
             font-weight: 600;
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
         }
         .ProseMirror em {
             font-style: italic;
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
         }
         .ProseMirror s {
             text-decoration: line-through;
-            color: rgba(55, 53, 47, 0.6);
+            color: var(--color-text-tertiary);
         }
 
         /* Placeholder do título do documento - Estilo Notion */
         #document-title-input::placeholder {
-            color: rgba(55, 53, 47, 0.4);
+            color: var(--color-text-tertiary);
         }
 
         /* Scrollbar personalizado estilo Notion */
         .kanban-scroll {
             scrollbar-width: thin;
-            scrollbar-color: rgba(55, 53, 47, 0.2) transparent;
+            scrollbar-color: var(--color-scrollbar) transparent;
         }
 
         .kanban-scroll::-webkit-scrollbar {
@@ -198,12 +199,12 @@
         }
 
         .kanban-scroll::-webkit-scrollbar-thumb {
-            background: rgba(55, 53, 47, 0.2);
+            background: var(--color-scrollbar);
             border-radius: 4px;
         }
 
         .kanban-scroll::-webkit-scrollbar-thumb:hover {
-            background: rgba(55, 53, 47, 0.3);
+            background: var(--color-scrollbar-hover);
         }
 
         /* Line clamp utilities */
@@ -2940,12 +2941,12 @@
     </div>
 
     <!-- Modal: Configurações do Usuário -->
-    <div id="modal-settings" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
-        <div class="bg-white rounded-lg shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-hidden flex flex-col" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+    <div id="modal-settings" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: var(--color-modal-backdrop);">
+        <div class="rounded-lg shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-hidden flex flex-col" style="background: var(--color-bg); box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
             <!-- Header -->
-            <div class="px-6 py-4 border-b flex items-center justify-between flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
-                <h3 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Configurações</h3>
-                <button id="btn-fechar-modal-settings" class="p-1 rounded transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
+            <div class="px-6 py-4 border-b flex items-center justify-between flex-shrink-0" style="border-color: var(--color-border);">
+                <h3 class="text-xl font-semibold" style="color: var(--color-text);">Configurações</h3>
+                <button id="btn-fechar-modal-settings" class="p-1 rounded transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'; this.style.color='var(--color-text)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-text-secondary)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -3018,6 +3019,48 @@
                                     <button type="button" id="btn-toggle-confirmar-senha" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'">Mostrar</button>
                                 </div>
                                 <p id="settings-confirmar-senha-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Seção: Aparência -->
+                    <div class="pb-4" style="border-bottom: 1px solid rgba(55, 53, 47, 0.09);">
+                        <h4 class="text-base font-semibold mb-3" style="color: rgb(55, 53, 47);">Aparência</h4>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="flex items-center justify-center w-10 h-10 rounded-lg" style="background: rgba(55, 53, 47, 0.05);">
+                                        <!-- Ícone Sol (tema claro) -->
+                                        <svg id="settings-theme-icon-light" class="w-5 h-5" style="color: rgb(55, 53, 47);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                                        </svg>
+                                        <!-- Ícone Lua (tema escuro) -->
+                                        <svg id="settings-theme-icon-dark" class="w-5 h-5 hidden" style="color: rgb(55, 53, 47);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium" style="color: rgb(55, 53, 47);">Tema</label>
+                                        <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                                            <span id="settings-theme-label">Claro</span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <!-- Toggle Switch -->
+                                <button 
+                                    type="button"
+                                    id="settings-theme-toggle"
+                                    class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
+                                    style="background: rgb(46, 170, 220);"
+                                    role="switch"
+                                    aria-checked="false"
+                                    aria-label="Alternar tema"
+                                >
+                                    <span 
+                                        class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1"
+                                        id="settings-theme-toggle-thumb"
+                                    ></span>
+                                </button>
                             </div>
                         </div>
                     </div>
