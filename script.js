@@ -16329,12 +16329,8 @@ async function salvarRegistroHoras(dados) {
     }
 }
 
-// Função para formatar data para exibição
-function formatarData(data) {
-    if (!data) return '';
-    const dataObj = new Date(data);
-    return dataObj.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-}
+// Função formatarData já existe anteriormente no código (linha 13862)
+// Removida duplicação para evitar erro de sintaxe
 
 // Função para obter cor do badge por tipo
 function obterCorBadgeTipo(tipo) {
