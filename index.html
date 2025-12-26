@@ -414,6 +414,7 @@
         body:not(.authenticated) #view-editar-cenario,
         body:not(.authenticated) #view-editor-documentos,
         body:not(.authenticated) #view-biblioteca-documentos,
+        body:not(.authenticated) #view-controle-horas,
         body:not(.authenticated) #view-signup,
         body:not(.authenticated) #view-forgot-password,
         body:not(.authenticated) #view-reset-password,
@@ -607,6 +608,7 @@
                     'view-app', 'view-dashboard', 'view-cenarios', 
                     'view-editar-cenario', 'view-editor-documentos', 
                     'view-biblioteca-documentos', 'view-gerador-usuarios',
+                    'view-controle-horas',
                     'view-signup', 'view-forgot-password', 'view-reset-password'
                 ];
                 viewsToHide.forEach(id => {
@@ -788,6 +790,12 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
                         </svg>
                         <span class="truncate">Gerador de Usuários</span>
+                    </button>
+                    <button id="btn-open-controle-horas" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="controle-horas">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span class="truncate">Controle de Horas</span>
                     </button>
                 </div>
             </div>
@@ -2221,6 +2229,113 @@
         </div>
     </section>
 
+    <!-- View: Controle de Horas -->
+    <section id="view-controle-horas" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+            <!-- Header -->
+            <header class="bg-white border-b px-6 py-6 mb-6 rounded-lg shadow-sm" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h1 class="text-2xl font-semibold mb-1 flex items-center gap-2" style="color: rgb(55, 53, 47);">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Controle de Horas
+                        </h1>
+                        <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Registre e acompanhe suas horas trabalhadas</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-exportar-horas" class="px-4 py-2 text-sm rounded-lg transition-colors flex items-center gap-2" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            Exportar
+                        </button>
+                        <button id="btn-novo-registro-horas" class="px-4 py-2 text-sm font-medium rounded-lg transition-colors text-white flex items-center gap-2" style="background: rgb(46, 170, 220);" onmouseover="this.style.background='rgb(37, 150, 190)'" onmouseout="this.style.background='rgb(46, 170, 220)'">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            Novo Registro
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filtros -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-4">
+                    <div>
+                        <label class="block text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">Data</label>
+                        <input type="date" id="filtro-data" class="w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">Tipo</label>
+                        <select id="filtro-tipo" class="w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                            <option value="">Todos</option>
+                            <option value="Desenvolvimento">Desenvolvimento</option>
+                            <option value="Suporte">Suporte</option>
+                            <option value="Reunião">Reunião</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">Período</label>
+                        <select id="filtro-periodo" class="w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                            <option value="hoje">Hoje</option>
+                            <option value="semana">Esta Semana</option>
+                            <option value="mes" selected>Este Mês</option>
+                            <option value="custom">Personalizado</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button id="btn-aplicar-filtros" class="w-full px-4 py-2 text-sm font-medium rounded-lg text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.background='rgb(37, 150, 190)'" onmouseout="this.style.background='rgb(46, 170, 220)'">
+                            Aplicar
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Resumo -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="bg-white rounded-lg p-4 border shadow-sm" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Total Hoje</div>
+                    <div class="text-2xl font-semibold mt-2" style="color: rgb(55, 53, 47);" id="total-hoje">00:00</div>
+                </div>
+                <div class="bg-white rounded-lg p-4 border shadow-sm" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Total Semana</div>
+                    <div class="text-2xl font-semibold mt-2" style="color: rgb(55, 53, 47);" id="total-semana">00:00</div>
+                </div>
+                <div class="bg-white rounded-lg p-4 border shadow-sm" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Total Mês</div>
+                    <div class="text-2xl font-semibold mt-2" style="color: rgb(55, 53, 47);" id="total-mes">00:00</div>
+                </div>
+            </div>
+
+            <!-- Tabela -->
+            <div class="bg-white rounded-lg border shadow-sm overflow-hidden" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50" style="background: rgba(55, 53, 47, 0.03);">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.65);">Data</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.65);">Dia da Semana</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.65);">Tipo</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.65);">ID</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.65);">Atividade / Projeto</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.65);">Tarefa / Descrição</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.65);">Início</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.65);">Fim</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.65);">Total</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.65);">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-registros-horas" class="divide-y" style="border-color: rgba(55, 53, 47, 0.09);">
+                            <!-- Registros serão inseridos aqui via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Modal: Nova Pasta -->
     <div id="modal-nova-pasta" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
         <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
@@ -2277,6 +2392,71 @@
                     Criar
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal: Novo Registro de Horas -->
+    <div id="modal-novo-registro-horas" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-50" style="display: none;">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="color: rgb(55, 53, 47);">
+            <div class="px-6 py-4 border-b flex items-center justify-between sticky top-0 bg-white" style="border-color: rgba(55, 53, 47, 0.09);">
+                <h2 class="text-xl font-semibold" id="modal-titulo-horas">Novo Registro de Horas</h2>
+                <button id="btn-fechar-modal-horas" class="p-1 rounded transition-colors hover:bg-gray-100">
+                    <svg class="w-5 h-5" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <form id="form-registro-horas" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Data *</label>
+                        <input type="date" id="registro-data" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Tipo *</label>
+                        <select id="registro-tipo" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                            <option value="Desenvolvimento">Desenvolvimento</option>
+                            <option value="Suporte">Suporte</option>
+                            <option value="Reunião">Reunião</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">ID (Azure, Zendesk)</label>
+                    <input type="text" id="registro-id-externo" placeholder="AZ-12345 ou ZD-67890" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Nome Atividade / Projeto *</label>
+                    <input type="text" id="registro-atividade" required placeholder="Ex: Projeto Control QA" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Tarefa / Descrição *</label>
+                    <textarea id="registro-descricao" required rows="3" placeholder="Descreva a tarefa realizada..." class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200 resize-none" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);"></textarea>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Hora Início *</label>
+                        <input type="time" id="registro-hora-inicio" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Hora Fim *</label>
+                        <input type="time" id="registro-hora-fim" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                    </div>
+                </div>
+                <div class="bg-blue-50 rounded-lg p-3 mt-4" style="background: rgba(46, 170, 220, 0.1);">
+                    <div class="text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Total Calculado:</div>
+                    <div class="text-xl font-semibold" style="color: rgb(46, 170, 220);" id="registro-total-calculado">00:00</div>
+                </div>
+                <div class="flex justify-end gap-3 pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <button type="button" id="btn-cancelar-registro-horas" class="px-4 py-2 text-sm rounded-lg transition-colors" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium rounded-lg text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.background='rgb(37, 150, 190)'" onmouseout="this.style.background='rgb(46, 170, 220)'">
+                        Salvar
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 

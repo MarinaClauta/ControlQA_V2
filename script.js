@@ -11961,6 +11961,19 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // 16.2. Navegação: Controle de Horas
+    const btnOpenControleHoras = document.getElementById('btn-open-controle-horas');
+    if (btnOpenControleHoras) {
+        btnOpenControleHoras.addEventListener('click', () => {
+            try {
+                mostrarView('controle-horas');
+            } catch (error) {
+                console.error('Erro ao abrir view controle-horas via mostrarView:', error);
+            }
+            fecharMenuMobile();
+        });
+    }
+
     
     // 16.1. Navegação Mobile
     // Menu mobile do topo foi removido - usando barra de navegação no rodapé
@@ -16174,6 +16187,188 @@ window.exportarCenariosParaImportacaoControlQA = () => {
 window.insertGherkinTemplate = insertGherkinTemplate;
 window.updateCharCountCenario = updateCharCountCenario;
 window.atualizarStatusBadge = atualizarStatusBadge;
+
+// ===============================
+// CONTROLE DE HORAS - FUNÇÕES
+// ===============================
+
+// Função para calcular dia da semana
+function obterDiaSemana(data) {
+    const dias = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+    const dataObj = new Date(data + 'T00:00:00');
+    return dias[dataObj.getDay()];
+}
+
+// Função para calcular total de horas
+function calcularTotalHoras(horaInicio, horaFim) {
+    if (!horaInicio || !horaFim) return '00:00';
+    
+    const [hInicio, mInicio] = horaInicio.split(':').map(Number);
+    const [hFim, mFim] = horaFim.split(':').map(Number);
+    
+    const totalMinutos = (hFim * 60 + mFim) - (hInicio * 60 + mInicio);
+    
+    if (totalMinutos < 0) {
+        return '00:00'; // Hora fim menor que início
+    }
+    
+    const horas = Math.floor(totalMinutos / 60);
+    const minutos = totalMinutos % 60;
+    
+    return `${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}`;
+}
+
+// Função para atualizar total calculado no modal
+function atualizarTotalCalculado() {
+    const horaInicio = document.getElementById('registro-hora-inicio')?.value || '';
+    const horaFim = document.getElementById('registro-hora-fim')?.value || '';
+    const totalCalculado = document.getElementById('registro-total-calculado');
+    
+    if (totalCalculado) {
+        totalCalculado.textContent = calcularTotalHoras(horaInicio, horaFim);
+    }
+}
+
+// Função para abrir modal de novo registro
+function abrirModalRegistroHoras(registroId = null) {
+    const modal = document.getElementById('modal-novo-registro-horas');
+    const form = document.getElementById('form-registro-horas');
+    const titulo = document.getElementById('modal-titulo-horas');
+    
+    if (!modal || !form) return;
+    
+    // Limpar formulário
+    form.reset();
+    
+    // Definir data padrão como hoje
+    const hoje = new Date().toISOString().split('T')[0];
+    const dataInput = document.getElementById('registro-data');
+    if (dataInput) {
+        dataInput.value = hoje;
+    }
+    
+    // Atualizar título
+    if (titulo) {
+        titulo.textContent = registroId ? 'Editar Registro de Horas' : 'Novo Registro de Horas';
+    }
+    
+    // Mostrar modal
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+    
+    // Se for edição, carregar dados do registro
+    if (registroId) {
+        // TODO: Carregar dados do Firestore
+        console.log('Carregar registro:', registroId);
+    }
+}
+
+// Função para fechar modal
+function fecharModalRegistroHoras() {
+    const modal = document.getElementById('modal-novo-registro-horas');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+    }
+}
+
+// Função para salvar registro
+async function salvarRegistroHoras(dados) {
+    try {
+        // Calcular dia da semana
+        const diaSemana = obterDiaSemana(dados.data);
+        
+        // Calcular total
+        const total = calcularTotalHoras(dados.horaInicio, dados.horaFim);
+        
+        const registro = {
+            ...dados,
+            diaSemana,
+            total,
+            ownerId: currentUser?.uid || '',
+            criadoEm: new Date().toISOString(),
+            atualizadoEm: new Date().toISOString(),
+            excluido: false
+        };
+        
+        // TODO: Salvar no Firestore
+        console.log('Salvar registro:', registro);
+        
+        mostrarModalSucesso('Registro de horas salvo com sucesso!');
+        fecharModalRegistroHoras();
+        
+        // Recarregar lista
+        // TODO: carregarRegistrosHoras();
+        
+    } catch (error) {
+        console.error('Erro ao salvar registro:', error);
+        mostrarModalErro('Erro ao salvar registro. Tente novamente.');
+    }
+}
+
+// Event Listeners para Controle de Horas (adicionar ao DOMContentLoaded existente)
+const initControleHoras = () => {
+    // Botão novo registro
+    const btnNovoRegistro = document.getElementById('btn-novo-registro-horas');
+    if (btnNovoRegistro) {
+        btnNovoRegistro.addEventListener('click', () => {
+            abrirModalRegistroHoras();
+        });
+    }
+    
+    // Botão fechar modal
+    const btnFecharModal = document.getElementById('btn-fechar-modal-horas');
+    if (btnFecharModal) {
+        btnFecharModal.addEventListener('click', fecharModalRegistroHoras);
+    }
+    
+    // Botão cancelar
+    const btnCancelar = document.getElementById('btn-cancelar-registro-horas');
+    if (btnCancelar) {
+        btnCancelar.addEventListener('click', fecharModalRegistroHoras);
+    }
+    
+    // Form submit
+    const formRegistro = document.getElementById('form-registro-horas');
+    if (formRegistro) {
+        formRegistro.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const dados = {
+                data: document.getElementById('registro-data').value,
+                tipo: document.getElementById('registro-tipo').value,
+                idExterno: document.getElementById('registro-id-externo').value || '',
+                nomeAtividade: document.getElementById('registro-atividade').value,
+                tarefaDescricao: document.getElementById('registro-descricao').value,
+                horaInicio: document.getElementById('registro-hora-inicio').value,
+                horaFim: document.getElementById('registro-hora-fim').value
+            };
+            
+            await salvarRegistroHoras(dados);
+        });
+    }
+    
+    // Atualizar total quando horas mudarem
+    const horaInicio = document.getElementById('registro-hora-inicio');
+    const horaFim = document.getElementById('registro-hora-fim');
+    
+    if (horaInicio) {
+        horaInicio.addEventListener('change', atualizarTotalCalculado);
+        horaInicio.addEventListener('input', atualizarTotalCalculado);
+    }
+    
+    if (horaFim) {
+        horaFim.addEventListener('change', atualizarTotalCalculado);
+        horaFim.addEventListener('input', atualizarTotalCalculado);
+    }
+};
+
+// Inicializar quando DOM estiver pronto
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initControleHoras);
+} else {
+    initControleHoras();
+}
 
 // =================================================================
 // 5. EVENT LISTENERS

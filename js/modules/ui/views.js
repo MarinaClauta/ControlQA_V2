@@ -26,6 +26,7 @@ export const mostrarView = (view) => {
     const editorView = document.getElementById('view-editor-documentos');
     const bibliotecaView = document.getElementById('view-biblioteca-documentos');
     const geradorUsuariosView = document.getElementById('view-gerador-usuarios');
+    const controleHorasView = document.getElementById('view-controle-horas');
     const viewCenarios = document.getElementById('view-cenarios');
     const header = document.querySelector('header');
     const sidebar = document.getElementById('sidebar-navigation');
@@ -42,6 +43,7 @@ export const mostrarView = (view) => {
         if (editorView) editorView.classList.add('hidden');
         if (bibliotecaView) bibliotecaView.classList.add('hidden');
         if (geradorUsuariosView) geradorUsuariosView.classList.add('hidden');
+        if (controleHorasView) controleHorasView.classList.add('hidden');
         if (viewCenarios) viewCenarios.classList.add('hidden');
         if (header) header.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
@@ -102,6 +104,10 @@ export const mostrarView = (view) => {
         geradorUsuariosView.classList.add('hidden');
         geradorUsuariosView.style.setProperty('display', 'none', 'important');
     }
+    if (controleHorasView) {
+        controleHorasView.classList.add('hidden');
+        controleHorasView.style.setProperty('display', 'none', 'important');
+    }
     if (viewCenarios) {
         viewCenarios.classList.add('hidden');
         viewCenarios.style.setProperty('display', 'none', 'important');
@@ -145,6 +151,11 @@ export const mostrarView = (view) => {
             geradorUsuariosView.classList.remove('hidden');
             geradorUsuariosView.style.setProperty('display', 'block', 'important');
         }
+    } else if (view === 'controle-horas') {
+        if (controleHorasView) {
+            controleHorasView.classList.remove('hidden');
+            controleHorasView.style.setProperty('display', 'block', 'important');
+        }
     }
     
     // Atualizar estado ativo do menu
@@ -157,6 +168,7 @@ export const mostrarView = (view) => {
             (view === 'app' && dataView === 'app') ||
             (view === 'dashboard' && dataView === 'dashboard') ||
             (view === 'gerador-usuarios' && dataView === 'gerador-usuarios') ||
+            (view === 'controle-horas' && dataView === 'controle-horas') ||
             (view === 'settings' && dataView === 'settings')) {
             item.classList.add('active');
             // Aplicar estilo ativo inline para garantir
