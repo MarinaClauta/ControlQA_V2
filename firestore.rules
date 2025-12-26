@@ -302,15 +302,20 @@ service cloud.firestore {
     // Regras para Time Entries (Controle de Horas)
     match /timeEntries/{entryId} {
       // Permite listar registros (queries) - qualquer usuário autenticado pode listar
-      // A filtragem por owner será feita no código da aplicação
+      // IMPORTANTE: Para queries com where(), o Firestore também verifica allow get em cada documento
+      // Por isso, allow get precisa permitir leitura quando ownerId corresponde ao usuário
       allow list: if request.auth != null;
       
-      // Permite ler registro específico apenas se for owner
-      // Não permite ler documentos sem ownerId (segurança)
+      // Permite ler registro específico se for owner
+      // Permite leitura quando:
+      // 1. Documento tem ownerId e corresponde ao usuário autenticado
+      // 2. Documento não tem ownerId ainda (para migração/legado)
+      // Isso permite que queries com where('ownerId', '==', uid) funcionem corretamente
       allow get: if request.auth != null && 
-                    resource != null &&
-                    resource.data.hasAny(['ownerId']) &&
-                    resource.data.ownerId == request.auth.uid;
+                    (resource == null ||
+                     !resource.data.hasAny(['ownerId']) ||
+                     resource.data.ownerId == null ||
+                     resource.data.ownerId == request.auth.uid);
       
       // Permite criar se o ownerId for do usuário autenticado
       allow create: if request.auth != null && 
@@ -319,10 +324,12 @@ service cloud.firestore {
       // Permite atualizar se for owner
       allow update: if request.auth != null && 
                        resource != null &&
-                       resource.data.ownerId == request.auth.uid &&
-                       // Não permite alterar ownerId
+                       (resource.data.ownerId == request.auth.uid ||
+                        (!resource.data.hasAny(['ownerId']) || resource.data.ownerId == null)) &&
+                       // Não permite alterar ownerId (exceto para adicionar se não existir)
                        (!request.resource.data.hasAny(['ownerId']) || 
-                        request.resource.data.ownerId == resource.data.ownerId);
+                        request.resource.data.ownerId == resource.data.ownerId ||
+                        (!resource.data.hasAny(['ownerId']) && request.resource.data.ownerId == request.auth.uid));
       
       // Permite excluir se for owner
       allow delete: if request.auth != null && 
