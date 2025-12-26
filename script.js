@@ -1863,8 +1863,10 @@ const _renderizarSprintsDashboardOriginal = async () => {
     // Renderiza cada sprint
     sprintsOrdenadas.forEach(sprint => {
         const card = document.createElement('div');
-        card.className = 'sprint-card bg-white rounded-lg border p-6 cursor-pointer fade-in';
-        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.className = 'sprint-card rounded-lg border p-6 cursor-pointer fade-in';
+        card.style.backgroundColor = 'var(--color-bg)';
+        card.style.borderColor = 'var(--color-border)';
+        card.style.color = 'var(--color-text)';
         card.setAttribute('data-sprint-id', sprint.id);
         
         // Hover effects (exatamente como no exemplo)
@@ -1932,10 +1934,10 @@ const _renderizarSprintsDashboardOriginal = async () => {
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
                         </div>
-                        <h3 class="text-base font-semibold truncate" style="color: rgb(55, 53, 47);">${escapeHtml(sprint.nome)}</h3>
+                        <h3 class="text-base font-semibold truncate" style="color: var(--color-text);">${escapeHtml(sprint.nome)}</h3>
                     </div>
                     ${sprint.descricao ? `
-                    <p class="text-sm mt-2 line-clamp-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(sprint.descricao)}</p>
+                    <p class="text-sm mt-2 line-clamp-2" style="color: var(--color-text-secondary);">${escapeHtml(sprint.descricao)}</p>
                     ` : ''}
                 </div>
                 <!-- Menu de ações -->
@@ -1959,9 +1961,9 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     <button 
                         class="btn-editar-sprint-dashboard p-1.5 rounded transition-colors"
                         data-sprint-id="${sprint.id}"
-                        style="color: rgba(55, 53, 47, 0.65);"
-                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'"
-                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'"
+                        style="color: var(--color-text-secondary);"
+                        onmouseover="this.style.backgroundColor='var(--color-bg-hover)'; this.style.color='var(--color-text)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-text-secondary)'"
                         title="Editar Sprint"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1973,9 +1975,9 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     <button 
                         class="btn-compartilhar-sprint-dashboard p-1.5 rounded transition-colors"
                         data-sprint-id="${sprint.id}"
-                        style="color: rgba(55, 53, 47, 0.65);"
-                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'"
-                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'"
+                        style="color: var(--color-text-secondary);"
+                        onmouseover="this.style.backgroundColor='var(--color-bg-hover)'; this.style.color='var(--color-text)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-text-secondary)'"
                         title="Compartilhar Sprint"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2006,18 +2008,18 @@ const _renderizarSprintsDashboardOriginal = async () => {
                         <svg width="13.9" height="13.9" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                         </svg>
-                        <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Tarefas</span>
+                        <span class="text-xs font-medium" style="color: var(--color-text-secondary);">Tarefas</span>
                     </div>
-                    <div class="text-xl font-semibold" style="color: rgb(55, 53, 47);">${tarefasCount}</div>
+                    <div class="text-xl font-semibold" style="color: var(--color-text);">${tarefasCount}</div>
                 </div>
                 <div class="px-3 py-2 rounded flex-1" style="background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.2); width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
                     <div class="flex items-center gap-2 mb-1">
                         <svg width="13.9" height="13.9" style="color: rgb(34, 197, 94);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
-                        <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Cenários</span>
+                        <span class="text-xs font-medium" style="color: var(--color-text-secondary);">Cenários</span>
                     </div>
-                    <div class="text-xl font-semibold" style="color: rgb(55, 53, 47);">${cenariosCount}</div>
+                    <div class="text-xl font-semibold" style="color: var(--color-text);">${cenariosCount}</div>
                 </div>
             </div>
             
@@ -2044,7 +2046,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
                 ` : ''}
                 ${sprint.sharedWith && Object.keys(sprint.sharedWith).length > 0 ? `
                 <div class="space-y-2">
-                    <div class="text-xs font-semibold mb-2" style="color: rgba(55, 53, 47, 0.65);">Compartilhado com:</div>
+                    <div class="text-xs font-semibold mb-2" style="color: var(--color-text-secondary);">Compartilhado com:</div>
                     <div id="shared-users-${sprint.id}" class="space-y-2">
                         <!-- Usuários compartilhados serão renderizados aqui -->
                     </div>
@@ -2054,7 +2056,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
             
             ${!estaNaLixeira ? `
             <!-- Indicador de clique -->
-            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: rgba(55, 53, 47, 0.09); color: rgba(55, 53, 47, 0.4);">
+            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: var(--color-border); color: var(--color-text-tertiary);">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path>
                 </svg>
@@ -2062,7 +2064,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
             </div>
             ` : `
             <!-- Indicador de lixeira -->
-            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: rgba(55, 53, 47, 0.09); color: rgba(235, 87, 87, 0.6);">
+            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: var(--color-border); color: var(--color-action-danger); opacity: 0.6;">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                 </svg>
@@ -2170,10 +2172,10 @@ const renderizarUsuariosCompartilhadosCard = async (sprintId, sprint) => {
                         <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                     </svg>
                 </div>
-                <span class="font-semibold" style="color: rgb(55, 53, 47);">${escapeHtml(userEmail)}</span>
-                <span class="font-normal" style="color: rgba(55, 53, 47, 0.65);">(${escapeHtml(userEmail)})</span>
-                <span class="w-1 h-1 rounded-full flex-shrink-0" style="background: rgba(55, 53, 47, 0.3);"></span>
-                <span style="color: rgba(55, 53, 47, 0.65);">Permissão:</span>
+                <span class="font-semibold" style="color: var(--color-text);">${escapeHtml(userEmail)}</span>
+                <span class="font-normal" style="color: var(--color-text-secondary);">(${escapeHtml(userEmail)})</span>
+                <span class="w-1 h-1 rounded-full flex-shrink-0" style="background: var(--color-text-tertiary);"></span>
+                <span style="color: var(--color-text-secondary);">Permissão:</span>
                 <button 
                     class="px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1.5 transition-colors flex-shrink-0"
                     style="background: rgba(46, 170, 220, 0.15); color: rgb(46, 170, 220);"
@@ -2234,8 +2236,8 @@ const renderizarSprintsAtivas = (lista) => {
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                     </svg>
                 </div>
-                <p class="text-sm font-semibold mb-1" style="color: rgb(55, 53, 47);">Nenhuma sprint encontrada</p>
-                <p class="text-xs mb-4" style="color: rgba(55, 53, 47, 0.65);">Crie sua primeira sprint para começar</p>
+                <p class="text-sm font-semibold mb-1" style="color: var(--color-text);">Nenhuma sprint encontrada</p>
+                <p class="text-xs mb-4" style="color: var(--color-text-secondary);">Crie sua primeira sprint para começar</p>
                 <button 
                     id="btn-criar-primeira-sprint" 
                     class="px-3 py-1.5 rounded text-sm text-white transition-colors" 
@@ -2279,7 +2281,7 @@ const renderizarSprintsAtivas = (lista) => {
         // Hover effects inline (para garantir funcionamento)
         if (!isSelected) {
             item.onmouseover = function() {
-                this.style.backgroundColor = 'rgba(55, 53, 47, 0.03)';
+                this.style.backgroundColor = 'var(--color-bg-hover)';
                 this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
             };
             item.onmouseout = function() {
@@ -2294,15 +2296,15 @@ const renderizarSprintsAtivas = (lista) => {
         
         item.innerHTML = `
             <div class="flex items-center gap-2 ${totalTarefas > 0 || totalCenarios > 0 ? 'mb-1' : ''}">
-                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: ${isSelected ? 'rgb(46, 170, 220)' : 'rgba(55, 53, 47, 0.4)'};">
+                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: ${isSelected ? 'var(--color-action-primary)' : 'var(--color-text-tertiary)'};">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
-                <span class="text-sm font-medium flex-1 truncate sprint-name" style="color: rgb(55, 53, 47);">
+                <span class="text-sm font-medium flex-1 truncate sprint-name" style="color: var(--color-text);">
                     ${escapeHtml(sprint.nome)}
                 </span>
             </div>
             ${totalTarefas > 0 || totalCenarios > 0 ? `
-                <div class="flex items-center gap-3 text-xs ml-5" style="color: rgba(55, 53, 47, 0.4);">
+                <div class="flex items-center gap-3 text-xs ml-5" style="color: var(--color-text-tertiary);">
                     <span class="flex items-center gap-1 whitespace-nowrap">
                         <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
@@ -2364,7 +2366,7 @@ const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
         
         item.className = 'px-2 py-1.5 rounded mb-0.5 border border-transparent opacity-75';
         item.style.backgroundColor = 'rgba(242, 241, 238, 0.6)';
-        item.style.color = 'rgba(55, 53, 47, 0.65)';
+        item.style.color = 'var(--color-text-secondary)';
         item.innerHTML = `
             <div class="flex items-start justify-between mb-1">
                 <div class="flex items-center flex-1 min-w-0">
