@@ -16428,7 +16428,21 @@ function renderizarRegistrosHoras(registros) {
     }).join('');
 }
 
-// Função para calcular totais
+// Função para converter horas:minutos em minutos
+function converterParaMinutos(tempo) {
+    if (!tempo || tempo === '00:00') return 0;
+    const [horas, minutos] = tempo.split(':').map(Number);
+    return horas * 60 + minutos;
+}
+
+// Função para formatar minutos em horas:minutos
+function formatarMinutos(minutos) {
+    const h = Math.floor(minutos / 60);
+    const m = minutos % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+// Função para calcular totais e métricas avançadas
 function calcularTotaisHoras(registros) {
     const hoje = new Date().toISOString().split('T')[0];
     const hojeObj = new Date(hoje);
@@ -16439,41 +16453,452 @@ function calcularTotaisHoras(registros) {
     let totalHoje = 0;
     let totalSemana = 0;
     let totalMes = 0;
+    let totalAcumulado = 0;
+    let diasComRegistro = new Set();
+    let diasSemanaComRegistro = new Set();
+    let diasMesComRegistro = new Set();
     
     registros.forEach(registro => {
         if (registro.excluido) return;
         
-        const [horas, minutos] = (registro.total || '00:00').split(':').map(Number);
-        const totalMinutos = horas * 60 + minutos;
+        const totalMinutos = converterParaMinutos(registro.total);
+        totalAcumulado += totalMinutos;
         
         const dataRegistro = new Date(registro.data + 'T00:00:00');
         
         if (registro.data === hoje) {
             totalHoje += totalMinutos;
+            diasComRegistro.add(registro.data);
         }
         
         if (dataRegistro >= inicioSemana) {
             totalSemana += totalMinutos;
+            diasSemanaComRegistro.add(registro.data);
         }
         
         if (dataRegistro >= inicioMes) {
             totalMes += totalMinutos;
+            diasMesComRegistro.add(registro.data);
         }
     });
     
-    function formatarMinutos(minutos) {
-        const h = Math.floor(minutos / 60);
-        const m = minutos % 60;
-        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    }
+    // Calcula médias
+    const mediaHoje = totalHoje; // Já é o total do dia
+    const mediaSemana = diasSemanaComRegistro.size > 0 ? totalSemana / diasSemanaComRegistro.size : 0;
+    const mediaMes = diasMesComRegistro.size > 0 ? totalMes / diasMesComRegistro.size : 0;
     
+    // Atualiza elementos
     const totalHojeEl = document.getElementById('total-hoje');
     const totalSemanaEl = document.getElementById('total-semana');
     const totalMesEl = document.getElementById('total-mes');
+    const totalAcumuladoEl = document.getElementById('total-acumulado');
+    const mediaHojeEl = document.getElementById('media-hoje');
+    const mediaSemanaEl = document.getElementById('media-semana');
+    const mediaMesEl = document.getElementById('media-mes');
+    const registrosTotalEl = document.getElementById('registros-total');
     
     if (totalHojeEl) totalHojeEl.textContent = formatarMinutos(totalHoje);
     if (totalSemanaEl) totalSemanaEl.textContent = formatarMinutos(totalSemana);
     if (totalMesEl) totalMesEl.textContent = formatarMinutos(totalMes);
+    if (totalAcumuladoEl) totalAcumuladoEl.textContent = formatarMinutos(totalAcumulado);
+    if (mediaHojeEl) mediaHojeEl.textContent = `Hoje: ${formatarMinutos(mediaHoje)}`;
+    if (mediaSemanaEl) mediaSemanaEl.textContent = `Média diária: ${formatarMinutos(Math.round(mediaSemana))}`;
+    if (mediaMesEl) mediaMesEl.textContent = `Média diária: ${formatarMinutos(Math.round(mediaMes))}`;
+    if (registrosTotalEl) registrosTotalEl.textContent = `${registros.filter(r => !r.excluido).length} registros`;
+    
+    // Atualiza gráficos e estatísticas
+    atualizarGraficosHoras(registros);
+    atualizarEstatisticasProjetos(registros);
+}
+
+// Variáveis globais para gráficos
+let chartHorasTipo = null;
+let chartEvolucaoHoras = null;
+
+// Função para atualizar gráfico de distribuição por tipo
+function atualizarGraficoDistribuicaoTipo(registros) {
+    const ctx = document.getElementById('chart-horas-tipo');
+    if (!ctx) return;
+    
+    // Agrupa por tipo
+    const horasPorTipo = {};
+    registros.forEach(registro => {
+        if (registro.excluido) return;
+        const tipo = registro.tipo || 'Outro';
+        const minutos = converterParaMinutos(registro.total);
+        horasPorTipo[tipo] = (horasPorTipo[tipo] || 0) + minutos;
+    });
+    
+    const tipos = Object.keys(horasPorTipo);
+    const valores = Object.values(horasPorTipo);
+    
+    if (tipos.length === 0) {
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Nenhum dado para exibir</div>';
+        return;
+    }
+    
+    // Cores para cada tipo
+    const cores = {
+        'Testing': 'rgba(46, 170, 220, 0.8)',
+        'Suporte': 'rgba(34, 197, 94, 0.8)',
+        'Reunião': 'rgba(168, 85, 247, 0.8)',
+        'Outro': 'rgba(251, 146, 60, 0.8)'
+    };
+    
+    const coresArray = tipos.map(tipo => cores[tipo] || 'rgba(156, 163, 175, 0.8)');
+    
+    if (chartHorasTipo) {
+        chartHorasTipo.destroy();
+    }
+    
+    if (typeof Chart !== 'undefined') {
+        chartHorasTipo = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: tipos,
+                datasets: [{
+                    data: valores,
+                    backgroundColor: coresArray,
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true,
+                            font: { size: 12 }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const minutos = context.parsed;
+                                const horas = Math.floor(minutos / 60);
+                                const mins = minutos % 60;
+                                const total = valores.reduce((a, b) => a + b, 0);
+                                const porcentagem = total > 0 ? ((minutos / total) * 100).toFixed(1) : 0;
+                                return `${context.label}: ${horas}h ${mins}m (${porcentagem}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+}
+
+// Função para atualizar gráfico de evolução temporal
+function atualizarGraficoEvolucaoHoras(registros) {
+    const ctx = document.getElementById('chart-evolucao-horas');
+    if (!ctx) return;
+    
+    const periodo = parseInt(document.getElementById('chart-evolucao-periodo')?.value || '30');
+    const hoje = new Date();
+    const dataInicio = new Date(hoje);
+    dataInicio.setDate(hoje.getDate() - periodo);
+    
+    // Agrupa por data
+    const horasPorData = {};
+    registros.forEach(registro => {
+        if (registro.excluido) return;
+        const dataRegistro = new Date(registro.data + 'T00:00:00');
+        if (dataRegistro >= dataInicio) {
+            const dataStr = registro.data;
+            const minutos = converterParaMinutos(registro.total);
+            horasPorData[dataStr] = (horasPorData[dataStr] || 0) + minutos;
+        }
+    });
+    
+    // Cria array de datas ordenadas
+    const datas = Object.keys(horasPorData).sort();
+    const valores = datas.map(data => horasPorData[data]);
+    
+    if (datas.length === 0) {
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Nenhum dado para exibir</div>';
+        return;
+    }
+    
+    // Formata datas para exibição
+    const datasFormatadas = datas.map(data => {
+        const d = new Date(data + 'T00:00:00');
+        return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    });
+    
+    if (chartEvolucaoHoras) {
+        chartEvolucaoHoras.destroy();
+    }
+    
+    if (typeof Chart !== 'undefined') {
+        chartEvolucaoHoras = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: datasFormatadas,
+                datasets: [{
+                    label: 'Horas Trabalhadas',
+                    data: valores,
+                    borderColor: 'rgb(46, 170, 220)',
+                    backgroundColor: 'rgba(46, 170, 220, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: 'rgb(46, 170, 220)',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const minutos = context.parsed.y;
+                                const horas = Math.floor(minutos / 60);
+                                const mins = minutos % 60;
+                                return `Horas: ${horas}h ${mins}m`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                const horas = Math.floor(value / 60);
+                                const mins = value % 60;
+                                return `${horas}h ${mins}m`;
+                            }
+                        },
+                        grid: { color: 'rgba(55, 53, 47, 0.05)' }
+                    },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+}
+
+// Função para atualizar todos os gráficos
+function atualizarGraficosHoras(registros) {
+    atualizarGraficoDistribuicaoTipo(registros);
+    atualizarGraficoEvolucaoHoras(registros);
+}
+
+// Função para atualizar estatísticas por projeto
+function atualizarEstatisticasProjetos(registros) {
+    const container = document.getElementById('estatisticas-projetos');
+    if (!container) return;
+    
+    // Agrupa por projeto/atividade
+    const horasPorProjeto = {};
+    registros.forEach(registro => {
+        if (registro.excluido) return;
+        const projeto = registro.nomeAtividade || 'Sem projeto';
+        const minutos = converterParaMinutos(registro.total);
+        if (!horasPorProjeto[projeto]) {
+            horasPorProjeto[projeto] = {
+                total: 0,
+                registros: 0,
+                tipos: {}
+            };
+        }
+        horasPorProjeto[projeto].total += minutos;
+        horasPorProjeto[projeto].registros += 1;
+        const tipo = registro.tipo || 'Outro';
+        horasPorProjeto[projeto].tipos[tipo] = (horasPorProjeto[projeto].tipos[tipo] || 0) + minutos;
+    });
+    
+    // Ordena por total de horas (decrescente)
+    const projetosOrdenados = Object.entries(horasPorProjeto)
+        .sort((a, b) => b[1].total - a[1].total)
+        .slice(0, 10); // Top 10 projetos
+    
+    if (projetosOrdenados.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-8 text-sm" style="color: rgba(55, 53, 47, 0.65);">
+                Nenhum projeto encontrado nos registros.
+            </div>
+        `;
+        return;
+    }
+    
+    // Calcula total geral para porcentagem
+    const totalGeral = projetosOrdenados.reduce((sum, [_, data]) => sum + data.total, 0);
+    
+    container.innerHTML = projetosOrdenados.map(([projeto, data]) => {
+        const porcentagem = totalGeral > 0 ? ((data.total / totalGeral) * 100).toFixed(1) : 0;
+        const barraWidth = totalGeral > 0 ? (data.total / totalGeral) * 100 : 0;
+        
+        return `
+            <div class="border rounded-lg p-4 hover:shadow-md transition-shadow mb-3" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex-1">
+                        <h4 class="font-semibold text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(projeto)}</h4>
+                        <p class="text-xs mt-1" style="color: rgba(55, 53, 47, 0.65);">
+                            ${data.registros} registro${data.registros !== 1 ? 's' : ''} • ${porcentagem}% do total
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-lg font-bold" style="color: rgb(55, 53, 47);">${formatarMinutos(data.total)}</div>
+                        <div class="text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                            Média: ${formatarMinutos(Math.round(data.total / data.registros))}
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="h-2 bg-gray-200 rounded-full overflow-hidden" style="background: rgba(55, 53, 47, 0.08);">
+                        <div class="h-full rounded-full transition-all" style="background: rgb(46, 170, 220); width: ${barraWidth}%;"></div>
+                    </div>
+                </div>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    ${Object.entries(data.tipos).map(([tipo, minutos]) => {
+                        const corBadge = obterCorBadgeTipo(tipo);
+                        return `
+                            <span class="px-2 py-1 text-xs rounded" style="background: ${corBadge.bg}; color: ${corBadge.text};">
+                                ${tipo}: ${formatarMinutos(minutos)}
+                            </span>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// Função para exportar relatório CSV
+function exportarRelatorioHorasCSV(registros) {
+    if (!registros || registros.length === 0) {
+        mostrarModalAviso('Não há registros para exportar.');
+        return;
+    }
+    
+    // Headers
+    const headers = ['Data', 'Dia da Semana', 'Tipo', 'ID Externo', 'Atividade/Projeto', 'Tarefa/Descrição', 'Hora Início', 'Hora Fim', 'Total'];
+    
+    // Linhas
+    const linhas = registros
+        .filter(r => !r.excluido)
+        .map(registro => [
+            registro.data || '',
+            registro.diaSemana || '',
+            registro.tipo || '',
+            registro.idExterno || '',
+            registro.nomeAtividade || '',
+            registro.tarefaDescricao || '',
+            registro.horaInicio || '',
+            registro.horaFim || '',
+            registro.total || '00:00'
+        ]);
+    
+    // Cria CSV
+    const csvContent = [
+        headers.join(','),
+        ...linhas.map(linha => linha.map(campo => `"${String(campo).replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+    
+    // Download
+    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `relatorio_horas_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    mostrarModalSucesso('Relatório CSV exportado com sucesso!');
+}
+
+// Função para exportar relatório PDF (usando jsPDF se disponível)
+function exportarRelatorioHorasPDF(registros) {
+    if (!registros || registros.length === 0) {
+        mostrarModalAviso('Não há registros para exportar.');
+        return;
+    }
+    
+    // Verifica se jsPDF está disponível
+    if (typeof window.jspdf === 'undefined' && typeof window.jsPDF === 'undefined') {
+        mostrarModalAviso('Biblioteca jsPDF não está disponível. Exportando como CSV.');
+        exportarRelatorioHorasCSV(registros);
+        return;
+    }
+    
+    try {
+        const { jsPDF } = window.jspdf || window;
+        const doc = new jsPDF();
+        
+        // Título
+        doc.setFontSize(18);
+        doc.text('Relatório de Horas Trabalhadas', 14, 20);
+        
+        // Data de geração
+        doc.setFontSize(10);
+        doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')}`, 14, 30);
+        
+        // Resumo
+        let totalAcumulado = 0;
+        registros.filter(r => !r.excluido).forEach(r => {
+            totalAcumulado += converterParaMinutos(r.total);
+        });
+        
+        doc.setFontSize(12);
+        doc.text(`Total de Registros: ${registros.filter(r => !r.excluido).length}`, 14, 40);
+        doc.text(`Total de Horas: ${formatarMinutos(totalAcumulado)}`, 14, 46);
+        
+        // Tabela
+        let y = 56;
+        doc.setFontSize(9);
+        
+        // Headers
+        const headers = ['Data', 'Tipo', 'Projeto', 'Total'];
+        doc.setFont(undefined, 'bold');
+        doc.text(headers[0], 14, y);
+        doc.text(headers[1], 50, y);
+        doc.text(headers[2], 90, y);
+        doc.text(headers[3], 160, y);
+        
+        y += 6;
+        doc.setDrawColor(200, 200, 200);
+        doc.line(14, y, 200, y);
+        y += 4;
+        
+        // Dados
+        doc.setFont(undefined, 'normal');
+        registros
+            .filter(r => !r.excluido)
+            .slice(0, 30) // Limita a 30 registros por página
+            .forEach(registro => {
+                if (y > 280) {
+                    doc.addPage();
+                    y = 20;
+                }
+                
+                doc.text(registro.data || '', 14, y);
+                doc.text((registro.tipo || '').substring(0, 15), 50, y);
+                doc.text((registro.nomeAtividade || '').substring(0, 25), 90, y);
+                doc.text(registro.total || '00:00', 160, y);
+                y += 6;
+            });
+        
+        // Download
+        doc.save(`relatorio_horas_${new Date().toISOString().split('T')[0]}.pdf`);
+        mostrarModalSucesso('Relatório PDF gerado com sucesso!');
+    } catch (error) {
+        console.error('Erro ao gerar PDF:', error);
+        mostrarModalErro('Erro ao gerar PDF. Exportando como CSV.');
+        exportarRelatorioHorasCSV(registros);
+    }
 }
 
 // Função para carregar registros do Firestore
@@ -16533,8 +16958,12 @@ async function carregarRegistrosHoras() {
             return dataB - dataA;
         });
         
-        renderizarRegistrosHoras(registros);
-        calcularTotaisHoras(registros);
+        // Armazena registros globalmente para uso em gráficos e exportação
+        window.registrosHorasGlobal = registros;
+        registrosHorasFiltrados = registros;
+        
+        // Aplica filtros padrão (este mês)
+        aplicarFiltrosHoras();
         
     } catch (error) {
         console.error('Erro ao carregar registros:', error);
@@ -16582,12 +17011,130 @@ window.excluirRegistroHoras = async function(registroId) {
 };
 
 // Event Listeners para Controle de Horas (adicionar ao DOMContentLoaded existente)
+// Variável global para armazenar registros filtrados
+let registrosHorasFiltrados = [];
+
+// Função para aplicar filtros de horas
+function aplicarFiltrosHoras() {
+    const registros = window.registrosHorasGlobal || [];
+    if (!registros || registros.length === 0) {
+        registrosHorasFiltrados = [];
+        renderizarRegistrosHoras([]);
+        calcularTotaisHoras([]);
+        return;
+    }
+    
+    const filtroData = document.getElementById('filtro-data')?.value || '';
+    const filtroTipo = document.getElementById('filtro-tipo')?.value || '';
+    const filtroPeriodo = document.getElementById('filtro-periodo')?.value || 'mes';
+    
+    let registrosFiltrados = [...registros];
+    
+    // Filtro por data específica
+    if (filtroData) {
+        registrosFiltrados = registrosFiltrados.filter(r => r.data === filtroData);
+    }
+    
+    // Filtro por tipo
+    if (filtroTipo) {
+        registrosFiltrados = registrosFiltrados.filter(r => r.tipo === filtroTipo);
+    }
+    
+    // Filtro por período
+    if (filtroPeriodo && !filtroData) {
+        const hoje = new Date();
+        const hojeStr = hoje.toISOString().split('T')[0];
+        let dataInicio;
+        
+        switch (filtroPeriodo) {
+            case 'hoje':
+                registrosFiltrados = registrosFiltrados.filter(r => r.data === hojeStr);
+                break;
+            case 'semana':
+                dataInicio = new Date(hoje);
+                dataInicio.setDate(hoje.getDate() - hoje.getDay());
+                registrosFiltrados = registrosFiltrados.filter(r => {
+                    const dataRegistro = new Date(r.data + 'T00:00:00');
+                    return dataRegistro >= dataInicio;
+                });
+                break;
+            case 'mes':
+                dataInicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+                registrosFiltrados = registrosFiltrados.filter(r => {
+                    const dataRegistro = new Date(r.data + 'T00:00:00');
+                    return dataRegistro >= dataInicio;
+                });
+                break;
+            case 'custom':
+                // Para período customizado, precisa de duas datas (implementar depois)
+                break;
+        }
+    }
+    
+    // Ordena por data (mais recente primeiro)
+    registrosFiltrados.sort((a, b) => {
+        const dataA = new Date(a.data + 'T00:00:00');
+        const dataB = new Date(b.data + 'T00:00:00');
+        return dataB - dataA;
+    });
+    
+    registrosHorasFiltrados = registrosFiltrados;
+    renderizarRegistrosHoras(registrosFiltrados);
+    calcularTotaisHoras(registrosFiltrados);
+}
+
 const initControleHoras = () => {
     // Botão novo registro
     const btnNovoRegistro = document.getElementById('btn-novo-registro-horas');
     if (btnNovoRegistro) {
         btnNovoRegistro.addEventListener('click', () => {
             abrirModalRegistroHoras();
+        });
+    }
+    
+    // Botão exportar
+    const btnExportar = document.getElementById('btn-exportar-horas');
+    if (btnExportar) {
+        btnExportar.addEventListener('click', () => {
+            const registros = registrosHorasFiltrados.length > 0 ? registrosHorasFiltrados : window.registrosHorasGlobal || [];
+            if (registros.length === 0) {
+                mostrarModalAviso('Não há registros para exportar.');
+                return;
+            }
+            
+            // Menu de exportação
+            const opcao = confirm('Escolha o formato:\n\nOK = PDF\nCancelar = CSV');
+            if (opcao) {
+                exportarRelatorioHorasPDF(registros);
+            } else {
+                exportarRelatorioHorasCSV(registros);
+            }
+        });
+    }
+    
+    // Botão aplicar filtros
+    const btnAplicarFiltros = document.getElementById('btn-aplicar-filtros');
+    if (btnAplicarFiltros) {
+        btnAplicarFiltros.addEventListener('click', () => {
+            aplicarFiltrosHoras();
+        });
+    }
+    
+    // Listener para mudança de período no gráfico
+    const selectPeriodo = document.getElementById('chart-evolucao-periodo');
+    if (selectPeriodo) {
+        selectPeriodo.addEventListener('change', () => {
+            const registros = window.registrosHorasGlobal || [];
+            atualizarGraficoEvolucaoHoras(registros);
+        });
+    }
+    
+    // Botão refresh gráfico tipo
+    const btnRefreshTipo = document.getElementById('btn-refresh-chart-tipo');
+    if (btnRefreshTipo) {
+        btnRefreshTipo.addEventListener('click', () => {
+            const registros = window.registrosHorasGlobal || [];
+            atualizarGraficoDistribuicaoTipo(registros);
         });
     }
     
@@ -16642,6 +17189,9 @@ const initControleHoras = () => {
 window.carregarRegistrosHoras = carregarRegistrosHoras;
 window.renderizarRegistrosHoras = renderizarRegistrosHoras;
 window.calcularTotaisHoras = calcularTotaisHoras;
+window.aplicarFiltrosHoras = aplicarFiltrosHoras;
+window.exportarRelatorioHorasCSV = exportarRelatorioHorasCSV;
+window.exportarRelatorioHorasPDF = exportarRelatorioHorasPDF;
 
 // Inicializar quando DOM estiver pronto
 if (document.readyState === 'loading') {
