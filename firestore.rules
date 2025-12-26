@@ -307,15 +307,12 @@ service cloud.firestore {
       allow list: if request.auth != null;
       
       // Permite ler registro específico se for owner
-      // Permite leitura quando:
-      // 1. Documento tem ownerId e corresponde ao usuário autenticado
-      // 2. Documento não tem ownerId ainda (para migração/legado)
-      // Isso permite que queries com where('ownerId', '==', uid) funcionem corretamente
+      // Para queries com where('ownerId', '==', uid), o Firestore verifica allow get em cada documento
+      // Simplificado: permite leitura se ownerId corresponde OU se não tem ownerId (migração)
       allow get: if request.auth != null && 
-                    (resource == null ||
-                     !resource.data.hasAny(['ownerId']) ||
-                     resource.data.ownerId == null ||
-                     resource.data.ownerId == request.auth.uid);
+                    resource != null &&
+                    (resource.data.ownerId == request.auth.uid ||
+                     !('ownerId' in resource.data));
       
       // Permite criar se o ownerId for do usuário autenticado
       // Garante que ownerId existe, é string e corresponde ao usuário autenticado
