@@ -156,13 +156,12 @@ export const mostrarView = (view) => {
             controleHorasView.classList.remove('hidden');
             controleHorasView.style.setProperty('display', 'block', 'important');
             // Carrega registros quando a view é aberta
-            if (typeof carregarRegistrosHoras === 'function') {
+            // Usa window.carregarRegistrosHoras para garantir que está disponível globalmente
+            if (typeof window.carregarRegistrosHoras === 'function') {
+                window.carregarRegistrosHoras();
+            } else if (typeof carregarRegistrosHoras === 'function') {
                 carregarRegistrosHoras();
             }
-        }
-        if (controleHorasView) {
-            controleHorasView.classList.remove('hidden');
-            controleHorasView.style.setProperty('display', 'block', 'important');
         }
     }
     
