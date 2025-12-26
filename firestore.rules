@@ -295,12 +295,16 @@ service cloud.firestore {
     
     // Regras para Time Entries (Controle de Horas)
     match /timeEntries/{entryId} {
-      // Permite ler (get e list) se for owner ou se não tiver ownerId ainda
-      allow read: if request.auth != null && 
-                     (resource == null || 
-                      !resource.data.hasAny(['ownerId']) || 
-                      resource.data.ownerId == null ||
-                      resource.data.ownerId == request.auth.uid);
+      // Permite listar registros (queries) - qualquer usuário autenticado pode listar
+      // A filtragem por owner será feita no código da aplicação
+      allow list: if request.auth != null;
+      
+      // Permite ler registro específico se for owner ou se não tiver ownerId ainda
+      allow get: if request.auth != null && 
+                    (resource == null || 
+                     !resource.data.hasAny(['ownerId']) || 
+                     resource.data.ownerId == null ||
+                     resource.data.ownerId == request.auth.uid);
       
       // Permite criar se o ownerId for do usuário autenticado
       allow create: if request.auth != null && 

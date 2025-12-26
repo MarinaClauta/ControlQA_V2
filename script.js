@@ -16458,10 +16458,12 @@ async function carregarRegistrosHoras() {
         
         if (firestoreSvc && firestoreSvc.getAll) {
             try {
+                // Busca apenas por ownerId - filtra excluídos no cliente
                 registros = await firestoreSvc.getAll(TIME_ENTRIES_COLLECTION, [
-                    { field: 'ownerId', operator: '==', value: currentUser.uid },
-                    { field: 'excluido', operator: '==', value: false }
+                    { field: 'ownerId', operator: '==', value: currentUser.uid }
                 ]);
+                // Filtra excluídos no cliente
+                registros = registros.filter(reg => !reg.excluido);
             } catch (error) {
                 console.warn('Erro ao usar firestoreService.getAll, tentando método direto:', error);
                 // Fallback para método direto
@@ -16476,31 +16478,17 @@ async function carregarRegistrosHoras() {
                 })).filter(reg => !reg.excluido); // Filtra excluídos no cliente
             }
         } else {
-            // Usa Firestore diretamente - primeiro busca apenas por ownerId
+            // Usa Firestore diretamente - busca apenas por ownerId
             // Filtra excluídos no cliente para evitar necessidade de índice composto
-            try {
-                const q = query(
-                    collection(db, TIME_ENTRIES_COLLECTION),
-                    where('ownerId', '==', currentUser.uid)
-                );
-                const snapshot = await getDocs(q);
-                registros = snapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                })).filter(reg => !reg.excluido); // Filtra excluídos no cliente
-            } catch (error) {
-                console.error('Erro na query do Firestore:', error);
-                // Se falhar, tenta sem filtro de excluido
-                const q = query(
-                    collection(db, TIME_ENTRIES_COLLECTION),
-                    where('ownerId', '==', currentUser.uid)
-                );
-                const snapshot = await getDocs(q);
-                registros = snapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                }));
-            }
+            const q = query(
+                collection(db, TIME_ENTRIES_COLLECTION),
+                where('ownerId', '==', currentUser.uid)
+            );
+            const snapshot = await getDocs(q);
+            registros = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            })).filter(reg => !reg.excluido); // Filtra excluídos no cliente
         }
         
         // Ordena por data (mais recente primeiro)
