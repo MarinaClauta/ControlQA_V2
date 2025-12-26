@@ -16457,22 +16457,50 @@ async function carregarRegistrosHoras() {
         let registros = [];
         
         if (firestoreSvc && firestoreSvc.getAll) {
-            registros = await firestoreSvc.getAll(TIME_ENTRIES_COLLECTION, [
-                { field: 'ownerId', operator: '==', value: currentUser.uid },
-                { field: 'excluido', operator: '==', value: false }
-            ]);
+            try {
+                registros = await firestoreSvc.getAll(TIME_ENTRIES_COLLECTION, [
+                    { field: 'ownerId', operator: '==', value: currentUser.uid },
+                    { field: 'excluido', operator: '==', value: false }
+                ]);
+            } catch (error) {
+                console.warn('Erro ao usar firestoreService.getAll, tentando método direto:', error);
+                // Fallback para método direto
+                const q = query(
+                    collection(db, TIME_ENTRIES_COLLECTION),
+                    where('ownerId', '==', currentUser.uid)
+                );
+                const snapshot = await getDocs(q);
+                registros = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                })).filter(reg => !reg.excluido); // Filtra excluídos no cliente
+            }
         } else {
-            // Fallback: usa Firestore diretamente
-            const q = query(
-                collection(db, TIME_ENTRIES_COLLECTION),
-                where('ownerId', '==', currentUser.uid),
-                where('excluido', '==', false)
-            );
-            const snapshot = await getDocs(q);
-            registros = snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
+            // Usa Firestore diretamente - primeiro busca apenas por ownerId
+            // Filtra excluídos no cliente para evitar necessidade de índice composto
+            try {
+                const q = query(
+                    collection(db, TIME_ENTRIES_COLLECTION),
+                    where('ownerId', '==', currentUser.uid)
+                );
+                const snapshot = await getDocs(q);
+                registros = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                })).filter(reg => !reg.excluido); // Filtra excluídos no cliente
+            } catch (error) {
+                console.error('Erro na query do Firestore:', error);
+                // Se falhar, tenta sem filtro de excluido
+                const q = query(
+                    collection(db, TIME_ENTRIES_COLLECTION),
+                    where('ownerId', '==', currentUser.uid)
+                );
+                const snapshot = await getDocs(q);
+                registros = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                }));
+            }
         }
         
         // Ordena por data (mais recente primeiro)
@@ -16487,7 +16515,15 @@ async function carregarRegistrosHoras() {
         
     } catch (error) {
         console.error('Erro ao carregar registros:', error);
-        mostrarModalErro('Erro ao carregar registros de horas.');
+        console.error('Detalhes do erro:', {
+            message: error.message,
+            code: error.code,
+            stack: error.stack
+        });
+        mostrarModalErro(`Erro ao carregar registros de horas: ${error.message || 'Erro desconhecido'}`);
+        // Renderiza lista vazia em caso de erro
+        renderizarRegistrosHoras([]);
+        calcularTotaisHoras([]);
     }
 }
 
