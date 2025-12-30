@@ -37,6 +37,9 @@ export class AuthService {
         this.lastActivity = Date.now();
         this.authStateUnsubscribe = null;
         this.tokenUnsubscribe = null;
+        this.tokenRefreshInProgress = false; // Flag para evitar múltiplas renovações simultâneas
+        this.lastTokenRefresh = 0; // Timestamp da última renovação
+        this.TOKEN_REFRESH_DEBOUNCE = 5000; // 5 segundos de debounce entre renovações
     }
     
     /**
@@ -88,16 +91,35 @@ export class AuthService {
         });
         
         // Renovação automática de tokens
+        // Não força renovação - o Firebase renova automaticamente quando necessário
         this.tokenUnsubscribe = onIdTokenChanged(auth, async (user) => {
             if (user) {
                 try {
-                    await user.getIdToken(true); // Força renovação
+                    // Obtém token sem forçar renovação - o Firebase já renova quando necessário
+                    // Isso evita múltiplas tentativas simultâneas que podem causar quota-exceeded
+                    await user.getIdToken();
                 } catch (e) {
-                    console.error('Erro ao renovar token:', e);
+                    // Trata erros de quota sem quebrar a operação
+                    if (e.code === 'auth/quota-exceeded') {
+                        console.warn('⚠️ Quota de renovação de token excedida. Usando token em cache se disponível.');
+                        // Tenta obter token em cache sem forçar renovação
+                        try {
+                            await user.getIdToken(false);
+                        } catch (cacheError) {
+                            console.error('Erro ao obter token em cache:', cacheError);
+                        }
+                    } else {
+                        console.error('Erro ao obter token:', e);
+                    }
                 }
             }
         }, (error) => {
-            console.error('Erro no monitoramento de token:', error);
+            // Trata erros de quota no listener
+            if (error.code === 'auth/quota-exceeded') {
+                console.warn('⚠️ Quota de renovação de token excedida no listener. Continuando com token atual.');
+            } else {
+                console.error('Erro no monitoramento de token:', error);
+            }
         });
     }
     
@@ -700,9 +722,39 @@ export class AuthService {
             }
             
             // Keep-alive se ainda estiver ativo
+            // Só renova token se necessário (não força renovação)
             if (inactivityTime < KEEP_ALIVE_THRESHOLD) {
                 try {
-                    await this.appState.currentUser.getIdToken(true);
+                    // Verifica se já houve renovação recente para evitar múltiplas chamadas
+                    const timeSinceLastRefresh = Date.now() - this.lastTokenRefresh;
+                    if (timeSinceLastRefresh < this.TOKEN_REFRESH_DEBOUNCE) {
+                        return; // Evita renovação muito frequente
+                    }
+                    
+                    // Não força renovação - o Firebase renova automaticamente quando necessário
+                    // Isso evita erros de quota-exceeded
+                    if (!this.tokenRefreshInProgress) {
+                        this.tokenRefreshInProgress = true;
+                        try {
+                            await this.appState.currentUser.getIdToken();
+                            this.lastTokenRefresh = Date.now();
+                        } catch (e) {
+                            // Trata erros de quota sem quebrar a sessão
+                            if (e.code === 'auth/quota-exceeded') {
+                                console.warn('⚠️ Quota de renovação excedida no keep-alive. Usando token em cache.');
+                                // Tenta obter token em cache
+                                try {
+                                    await this.appState.currentUser.getIdToken(false);
+                                } catch (cacheError) {
+                                    // Ignora erro de cache - token pode ainda ser válido
+                                }
+                            } else {
+                                console.error('Erro no keep-alive:', e);
+                            }
+                        } finally {
+                            this.tokenRefreshInProgress = false;
+                        }
+                    }
                 } catch (e) {
                     console.error('Erro no keep-alive:', e);
                 }
@@ -770,7 +822,8 @@ export class AuthService {
             'auth/invalid-api-key': 'Chave de API inválida. Contate o suporte.',
             'auth/app-not-authorized': 'Aplicativo não autorizado. Contate o suporte.',
             'auth/account-exists-with-different-credential': 'Uma conta já existe com o mesmo email mas com credenciais diferentes.',
-            'auth/credential-already-in-use': 'Esta credencial já está associada a outra conta.'
+            'auth/credential-already-in-use': 'Esta credencial já está associada a outra conta.',
+            'auth/quota-exceeded': 'Limite de requisições de autenticação excedido. O sistema continuará usando o token atual. Se o problema persistir, aguarde alguns minutos ou faça login novamente.'
         };
         
         const message = errorMessages[errorCode] || error.message || 'Erro ao autenticar. Tente novamente.';

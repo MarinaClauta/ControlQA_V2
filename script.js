@@ -80,7 +80,6 @@ import {
 // Importa funções do Auth
 import {
     onAuthStateChanged,
-    onIdTokenChanged,
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
     GoogleAuthProvider,
@@ -8520,20 +8519,6 @@ const alterarSenha = async (novaSenha, confirmacaoSenha, senhaAtual) => {
     await reautenticarUsuario(senhaAtual);
     await updatePassword(currentUser, novaSenha);
 };
-
-// Renovação automática de tokens
-onIdTokenChanged(auth, async (user) => {
-    if (user) {
-        try {
-            // Renova o token automaticamente antes de expirar
-            await user.getIdToken(true); // Força renovação
-        } catch (e) {
-            console.error('Erro ao renovar token:', e);
-        }
-    }
-}, (error) => {
-    console.error('Erro no monitoramento de token:', error);
-});
 
 // Heart-beat para manter sessão ativa
 let lastActivity = Date.now();
