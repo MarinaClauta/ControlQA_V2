@@ -3556,6 +3556,71 @@ let draggedCenarioElement = null;
 let draggedCenarioData = null;
 let dragOverElement = null;
 
+// Variáveis para rastrear movimento do mouse e distinguir clique de drag
+let dragStartPos = null;
+let hasMoved = false;
+let isDragging = false;
+
+/**
+ * Handler para mousedown - inicia rastreamento de movimento
+ */
+const handleMouseDown = (e) => {
+    const card = e.target.closest('.cenario-card');
+    if (!card || card.getAttribute('draggable') !== 'true') {
+        return;
+    }
+    
+    // Não rastrear se clicar em elementos interativos
+    const interactiveElements = ['select', 'button', 'input', 'a'];
+    if (interactiveElements.includes(e.target.tagName.toLowerCase()) || 
+        e.target.closest('select, button, input, a')) {
+        return;
+    }
+    
+    // Inicializar rastreamento
+    dragStartPos = { x: e.clientX, y: e.clientY };
+    hasMoved = false;
+    isDragging = false;
+    
+    // Adicionar listener temporário para mousemove
+    const handleMouseMove = (moveEvent) => {
+        if (!dragStartPos) return;
+        
+        const deltaX = Math.abs(moveEvent.clientX - dragStartPos.x);
+        const deltaY = Math.abs(moveEvent.clientY - dragStartPos.y);
+        const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+        
+        // Se moveu mais de 5px, considera como drag
+        if (distance > 5) {
+            hasMoved = true;
+            isDragging = true;
+        }
+    };
+    
+    // Adicionar listener temporário para mouseup
+    const handleMouseUp = (upEvent) => {
+        document.removeEventListener('mousemove', handleMouseMove);
+        document.removeEventListener('mouseup', handleMouseUp);
+        
+        // Se não houve movimento, resetar imediatamente para permitir click
+        if (!hasMoved) {
+            dragStartPos = null;
+            hasMoved = false;
+            isDragging = false;
+        } else {
+            // Se houve movimento, resetar após um delay para permitir que o drag seja processado
+            setTimeout(() => {
+                dragStartPos = null;
+                hasMoved = false;
+                isDragging = false;
+            }, 200);
+        }
+    };
+    
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp, { once: true });
+};
+
 /**
  * Handler para início do drag
  */
@@ -3577,6 +3642,12 @@ const handleDragStart = (e) => {
     const interactiveElements = ['select', 'button', 'input', 'a'];
     if (interactiveElements.includes(e.target.tagName.toLowerCase()) || 
         e.target.closest('select, button, input, a')) {
+        e.preventDefault();
+        return false;
+    }
+    
+    // Se não houve movimento significativo, cancelar drag e permitir click
+    if (!hasMoved || !isDragging) {
         e.preventDefault();
         return false;
     }
@@ -3748,46 +3819,39 @@ const handleDragEnd = (e) => {
     draggedCenarioElement = null;
     draggedCenarioData = null;
     dragOverElement = null;
+    dragStartPos = null;
+    hasMoved = false;
+    isDragging = false;
 };
 
-/**
- * Configura event listeners de drag and drop para os cards de cenários
- */
-const configurarDragAndDropCenarios = () => {
-    const cards = document.querySelectorAll('.draggable-cenario');
-    
-    cards.forEach(card => {
-        // Remover listeners anteriores se existirem
-        const newCard = card.cloneNode(true);
-        card.parentNode.replaceChild(newCard, card);
-        
-        // Adicionar listeners de drag
-        newCard.addEventListener('dragstart', handleDragStart);
-        newCard.addEventListener('dragend', handleDragEnd);
-    });
-    
-    // Configurar zonas de drop
-    const dropZones = document.querySelectorAll('.cenario-drop-zone');
-    dropZones.forEach(zone => {
-        zone.addEventListener('dragover', handleDragOver);
-        zone.addEventListener('dragleave', handleDragLeave);
-        zone.addEventListener('drop', handleDrop);
-    });
-};
-
-// Função para adicionar event listeners aos cards de cenários
+// Função unificada para adicionar todos os event listeners aos cards de cenários
 const adicionarEventListenersCenarios = () => {
     const cards = document.querySelectorAll('[data-cenario-id]');
+    
+    // Clonar cards uma única vez para remover listeners anteriores
     cards.forEach(card => {
-        // Remove listeners anteriores
         const newCard = card.cloneNode(true);
         card.parentNode.replaceChild(newCard, card);
         
+        // Verificar se o card é draggable
+        const isDraggable = newCard.getAttribute('draggable') === 'true';
+        
+        // Adicionar listener de click (só funciona se não houver drag)
+        // Usar uma variável local para rastrear se este card específico foi arrastado
+        let cardHasMoved = false;
+        
         newCard.addEventListener('click', (e) => {
+            // Não processar click se houve drag significativo neste card
+            if (cardHasMoved) {
+                cardHasMoved = false;
+                return;
+            }
+            
             // Não abrir se clicar no botão Editar, no select de status ou no checkbox
             if (e.target.closest('.btn-detalhes-cenario, select, [data-cenario-status-id], .checkbox-cenario')) {
                 return;
             }
+            
             const cenarioId = newCard.dataset.cenarioId;
             debugLog('Clique no card de cenário:', cenarioId);
             if (cenarioId) {
@@ -3801,6 +3865,77 @@ const adicionarEventListenersCenarios = () => {
                 debugLog('Cenário ID não encontrado no card');
             }
         });
+        
+        // Adicionar listeners de drag apenas se o card for draggable
+        if (isDraggable) {
+            // Criar handler de mousedown específico para este card
+            const cardMouseDownHandler = (e) => {
+                const card = e.target.closest('.cenario-card');
+                if (!card || card.getAttribute('draggable') !== 'true') {
+                    return;
+                }
+                
+                // Não rastrear se clicar em elementos interativos
+                const interactiveElements = ['select', 'button', 'input', 'a'];
+                if (interactiveElements.includes(e.target.tagName.toLowerCase()) || 
+                    e.target.closest('select, button, input, a')) {
+                    return;
+                }
+                
+                // Inicializar rastreamento
+                dragStartPos = { x: e.clientX, y: e.clientY };
+                hasMoved = false;
+                isDragging = false;
+                
+                // Adicionar listener temporário para mousemove
+                const handleMouseMove = (moveEvent) => {
+                    if (!dragStartPos) return;
+                    
+                    const deltaX = Math.abs(moveEvent.clientX - dragStartPos.x);
+                    const deltaY = Math.abs(moveEvent.clientY - dragStartPos.y);
+                    const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                    
+                    // Se moveu mais de 5px, considera como drag
+                    if (distance > 5) {
+                        hasMoved = true;
+                        isDragging = true;
+                        cardHasMoved = true;
+                    }
+                };
+                
+                // Adicionar listener temporário para mouseup
+                const handleMouseUp = (upEvent) => {
+                    document.removeEventListener('mousemove', handleMouseMove);
+                    document.removeEventListener('mouseup', handleMouseUp);
+                    
+                    // Se não houve movimento, resetar imediatamente para permitir click
+                    if (!hasMoved) {
+                        dragStartPos = null;
+                        hasMoved = false;
+                        isDragging = false;
+                        cardHasMoved = false;
+                    } else {
+                        // Se houve movimento, resetar após um delay para permitir que o drag seja processado
+                        setTimeout(() => {
+                            dragStartPos = null;
+                            hasMoved = false;
+                            isDragging = false;
+                            cardHasMoved = false;
+                        }, 200);
+                    }
+                };
+                
+                document.addEventListener('mousemove', handleMouseMove);
+                document.addEventListener('mouseup', handleMouseUp, { once: true });
+            };
+            
+            // Listener de mousedown para rastrear movimento
+            newCard.addEventListener('mousedown', cardMouseDownHandler);
+            
+            // Listeners de drag
+            newCard.addEventListener('dragstart', handleDragStart);
+            newCard.addEventListener('dragend', handleDragEnd);
+        }
         
         // Event listener para checkbox
         const checkbox = newCard.querySelector('.checkbox-cenario');
@@ -3833,8 +3968,17 @@ const adicionarEventListenersCenarios = () => {
         // Por isso não avisamos quando o botão não é encontrado
     });
     
-    // Configurar drag and drop após adicionar outros listeners
-    configurarDragAndDropCenarios();
+    // Configurar zonas de drop (apenas uma vez, não precisa clonar)
+    const dropZones = document.querySelectorAll('.cenario-drop-zone');
+    dropZones.forEach(zone => {
+        // Remover listeners anteriores se existirem
+        const newZone = zone.cloneNode(true);
+        zone.parentNode.replaceChild(newZone, zone);
+        
+        newZone.addEventListener('dragover', handleDragOver);
+        newZone.addEventListener('dragleave', handleDragLeave);
+        newZone.addEventListener('drop', handleDrop);
+    });
 };
 
 
