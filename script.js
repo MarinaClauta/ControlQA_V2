@@ -14,7 +14,7 @@ if (window.appState) {
 }
 
 // Importa constantes e utilitários dos módulos refatorados
-import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField } from './js/utils/helpers.js';
+import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField, reatribuirIdsCenarios } from './js/utils/helpers.js';
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from './js/utils/validators.js';
 import { mostrarModalSucesso, mostrarModalErro, mostrarModalAviso, mostrarModalInfo, fecharModalNotificacao } from './js/utils/notifications.js';
 import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP, SUPPORT_EMAIL } from './js/config/constants.js';
@@ -3138,6 +3138,89 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
     return item;
 };
 
+/**
+ * Reordena cenários e atualiza IDs baseado na nova posição
+ * @param {string} sprintId - ID da sprint
+ * @param {string} tarefaId - ID da tarefa
+ * @param {string} cenarioId - ID do cenário sendo movido
+ * @param {number|null} novaPosicao - Nova posição no array (null = adicionar no final)
+ * @param {string} novoStatus - Novo status do cenário
+ */
+const reordenarCenarios = async (sprintId, tarefaId, cenarioId, novaPosicao, novoStatus) => {
+    try {
+        // Obter tarefa atual
+        const tarefa = getTarefa(sprintId, tarefaId);
+        if (!tarefa || !tarefa.cenarios) {
+            throw new Error('Tarefa não encontrada ou sem cenários');
+        }
+        
+        // Verificar permissões
+        const sprint = getSprint(sprintId);
+        if (!sprint) {
+            throw new Error('Sprint não encontrada');
+        }
+        
+        const apenasVisualizador = ehApenasVisualizador(sprint);
+        const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
+        const apenasVisualizadorFinal = apenasVisualizadorTarefa || apenasVisualizador;
+        
+        if (apenasVisualizadorFinal) {
+            mostrarModalAviso('Você não tem permissão para reordenar cenários.', 'Permissão negada');
+            return;
+        }
+        
+        // Criar cópia do array de cenários
+        let cenarios = [...tarefa.cenarios];
+        
+        // Encontrar índice do cenário sendo movido
+        const indiceAtual = cenarios.findIndex(c => c.id === cenarioId);
+        if (indiceAtual === -1) {
+            throw new Error('Cenário não encontrado');
+        }
+        
+        // Remover cenário do array
+        const [cenarioMovido] = cenarios.splice(indiceAtual, 1);
+        
+        // Atualizar status se mudou
+        if (novoStatus && novoStatus !== cenarioMovido.status) {
+            cenarioMovido.status = novoStatus;
+        }
+        
+        // Inserir na nova posição
+        if (novaPosicao === null || novaPosicao >= cenarios.length) {
+            // Adicionar no final
+            cenarios.push(cenarioMovido);
+        } else {
+            // Inserir na posição especificada
+            cenarios.splice(novaPosicao, 0, cenarioMovido);
+        }
+        
+        // Reatribuir IDs baseado na nova ordem
+        const cenariosComNovosIds = reatribuirIdsCenarios(cenarios);
+        
+        // Atualizar via SprintService
+        if (sprintService && sprintService.reordenarCenarios) {
+            await sprintService.reordenarCenarios(sprintId, tarefaId, cenariosComNovosIds);
+        } else {
+            // Fallback: atualizar manualmente
+            const tarefas = (sprint.tarefas || []).map(t => 
+                t.id === tarefaId ? { ...t, cenarios: cenariosComNovosIds } : t
+            );
+            
+            if (sprintService && sprintService.atualizarTarefas) {
+                await sprintService.atualizarTarefas(sprintId, tarefas);
+            } else {
+                throw new Error('SprintService não disponível');
+            }
+        }
+        
+        // A UI será atualizada automaticamente via onSnapshot
+    } catch (error) {
+        console.error('Erro ao reordenar cenários:', error);
+        throw error;
+    }
+};
+
 const renderizarCenarios = () => {
     try {
         const elements = getPainelCenariosElements();
@@ -3290,6 +3373,12 @@ const renderizarCenarios = () => {
         };
 
         // Renderiza colunas Kanban
+        // Criar mapa de índice para cada cenário na tarefa completa
+        const indicesCenarios = new Map();
+        (tarefa.cenarios || []).forEach((c, index) => {
+            indicesCenarios.set(c.id, index);
+        });
+        
         kanbanBoard.innerHTML = statuses.map(status => {
             const cenariosStatus = tarefa.cenarios.filter(c => {
                 const statusNormalizado = normalizarStatus(c.status);
@@ -3307,10 +3396,11 @@ const renderizarCenarios = () => {
                             </span>
                         </div>
                     </div>
-                    <div class="flex-1 overflow-y-auto px-3 py-3 space-y-3 kanban-scroll" style="scrollbar-width: thin; min-height: 200px;">
+                    <div class="flex-1 overflow-y-auto px-3 py-3 space-y-3 kanban-scroll cenario-drop-zone" data-status="${status.id}" style="scrollbar-width: thin; min-height: 200px;">
                         ${cenariosStatus.map(cenario => {
                             // Usa permissões da tarefa (mais restritivas)
-                            const card = criarCardCenarioKanban(cenario, apenasVisualizadorFinal, sprint.id, tarefa.id);
+                            const indice = indicesCenarios.get(cenario.id) ?? null;
+                            const card = criarCardCenarioKanban(cenario, apenasVisualizadorFinal, sprint.id, tarefa.id, indice);
                             return card.outerHTML;
                         }).join('')}
                         ${cenariosStatus.length === 0 ? `
@@ -3333,7 +3423,7 @@ const renderizarCenarios = () => {
 };
 
 // Função para criar card de cenário no estilo Kanban (compacto)
-const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId) => {
+const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId, indiceCenario = null) => {
     // Normalizar status
     const normalizarStatus = (status) => {
         if (!status) return 'pendente';
@@ -3367,12 +3457,26 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
     item.style.background = '#ffffff';
     item.style.borderRadius = '8px';
     item.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
-    item.style.transition = 'box-shadow 100ms ease-in 0s, transform 100ms ease-in 0s';
+    item.style.transition = 'box-shadow 100ms ease-in 0s, transform 100ms ease-in 0s, opacity 200ms ease-in 0s';
     item.style.wordWrap = 'break-word';
     item.style.overflowWrap = 'break-word';
     item.style.padding = '12px';
     item.style.marginBottom = '0';
     item.setAttribute('data-cenario-id', cenario.id);
+    item.setAttribute('data-sprint-id', sprintId);
+    item.setAttribute('data-tarefa-id', tarefaId);
+    item.setAttribute('data-status', statusNormalizado);
+    
+    // Adicionar atributos draggable apenas se não for apenas visualizador
+    if (!apenasVisualizador) {
+        item.setAttribute('draggable', 'true');
+        item.classList.add('draggable-cenario');
+        if (indiceCenario !== null) {
+            item.setAttribute('data-cenario-index', indiceCenario);
+        }
+    } else {
+        item.setAttribute('draggable', 'false');
+    }
     
     // Hover effects
     item.onmouseover = function() {
@@ -3447,6 +3551,230 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
     return item;
 };
 
+// Variáveis globais para rastrear estado do drag and drop
+let draggedCenarioElement = null;
+let draggedCenarioData = null;
+let dragOverElement = null;
+
+/**
+ * Handler para início do drag
+ */
+const handleDragStart = (e) => {
+    draggedCenarioElement = e.target.closest('.cenario-card');
+    if (!draggedCenarioElement) {
+        e.preventDefault();
+        return false;
+    }
+    
+    // Verificar permissões - apenas editores podem arrastar
+    const isDraggable = draggedCenarioElement.getAttribute('draggable') === 'true';
+    if (!isDraggable) {
+        e.preventDefault();
+        return false;
+    }
+    
+    // Não permitir drag se clicar em elementos interativos
+    const interactiveElements = ['select', 'button', 'input', 'a'];
+    if (interactiveElements.includes(e.target.tagName.toLowerCase()) || 
+        e.target.closest('select, button, input, a')) {
+        e.preventDefault();
+        return false;
+    }
+    
+    // Armazenar dados do cenário sendo arrastado
+    draggedCenarioData = {
+        cenarioId: draggedCenarioElement.getAttribute('data-cenario-id'),
+        sprintId: draggedCenarioElement.getAttribute('data-sprint-id'),
+        tarefaId: draggedCenarioElement.getAttribute('data-tarefa-id'),
+        statusAtual: draggedCenarioElement.getAttribute('data-status'),
+        indice: draggedCenarioElement.getAttribute('data-cenario-index')
+    };
+    
+    // Adicionar classe visual
+    draggedCenarioElement.classList.add('dragging');
+    draggedCenarioElement.style.opacity = '0.5';
+    
+    // Definir dados de transferência
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/html', draggedCenarioElement.outerHTML);
+    
+    return true;
+};
+
+/**
+ * Handler para drag over (quando arrasta sobre um elemento)
+ */
+const handleDragOver = (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    
+    const dropZone = e.target.closest('.cenario-drop-zone');
+    const cenarioCard = e.target.closest('.cenario-card');
+    
+    // Remover classe de drag-over anterior
+    if (dragOverElement && dragOverElement !== e.target) {
+        dragOverElement.classList.remove('drag-over');
+    }
+    
+    // Adicionar feedback visual na zona de drop ou no card
+    if (dropZone) {
+        dropZone.classList.add('drag-over');
+        dragOverElement = dropZone;
+    } else if (cenarioCard && cenarioCard !== draggedCenarioElement) {
+        cenarioCard.classList.add('drag-over');
+        dragOverElement = cenarioCard;
+    }
+    
+    return false;
+};
+
+/**
+ * Handler para drag leave (quando sai de um elemento)
+ */
+const handleDragLeave = (e) => {
+    const dropZone = e.target.closest('.cenario-drop-zone');
+    const cenarioCard = e.target.closest('.cenario-card');
+    
+    if (dropZone) {
+        dropZone.classList.remove('drag-over');
+    }
+    if (cenarioCard) {
+        cenarioCard.classList.remove('drag-over');
+    }
+};
+
+/**
+ * Handler para drop (quando solta o elemento)
+ */
+const handleDrop = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (!draggedCenarioData || !draggedCenarioElement) {
+        return false;
+    }
+    
+    // Remover classes de feedback visual
+    document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    
+    const dropZone = e.target.closest('.cenario-drop-zone');
+    const targetCard = e.target.closest('.cenario-card');
+    
+    if (!dropZone) {
+        return false;
+    }
+    
+    // Obter novo status da zona de drop
+    const novoStatus = dropZone.getAttribute('data-status');
+    
+    // Calcular nova posição
+    let novaPosicao = null;
+    
+    // Obter tarefa para calcular posição correta
+    const tarefa = getTarefa(draggedCenarioData.sprintId, draggedCenarioData.tarefaId);
+    if (!tarefa || !tarefa.cenarios) {
+        return false;
+    }
+    
+    // Se soltou sobre um card específico, usar a posição desse card
+    if (targetCard && targetCard !== draggedCenarioElement) {
+        const targetIndex = targetCard.getAttribute('data-cenario-index');
+        if (targetIndex !== null) {
+            novaPosicao = parseInt(targetIndex, 10);
+            // Se arrastou para baixo, incrementar posição
+            const rect = targetCard.getBoundingClientRect();
+            const dropY = e.clientY;
+            const cardCenterY = rect.top + rect.height / 2;
+            if (dropY > cardCenterY) {
+                novaPosicao++;
+            }
+            // Garantir que não exceda o tamanho do array
+            if (novaPosicao > tarefa.cenarios.length) {
+                novaPosicao = tarefa.cenarios.length;
+            }
+        }
+    } else {
+        // Se soltou na zona vazia, calcular posição baseada nos cenários do mesmo status
+        const cenariosMesmoStatus = tarefa.cenarios.filter(c => {
+            const statusNormalizado = (c.status || '').toLowerCase();
+            if (novoStatus === 'pendente') return statusNormalizado === 'pendente' || statusNormalizado === 'penden';
+            if (novoStatus === 'em-progresso') return statusNormalizado === 'em-progresso' || statusNormalizado.includes('progresso');
+            if (novoStatus === 'aprovado') return statusNormalizado === 'aprovado' || statusNormalizado === 'aprovad';
+            if (novoStatus === 'falhou') return statusNormalizado === 'falhou' || statusNormalizado === 'falh';
+            return false;
+        });
+        
+        // Se há cenários do mesmo status, adicionar após o último
+        if (cenariosMesmoStatus.length > 0) {
+            const ultimoCenario = cenariosMesmoStatus[cenariosMesmoStatus.length - 1];
+            const ultimoIndice = tarefa.cenarios.findIndex(c => c.id === ultimoCenario.id);
+            novaPosicao = ultimoIndice + 1;
+        } else {
+            // Se não há cenários do mesmo status, adicionar no final
+            novaPosicao = tarefa.cenarios.length;
+        }
+    }
+    
+    // Chamar função de reordenação
+    try {
+        await reordenarCenarios(
+            draggedCenarioData.sprintId,
+            draggedCenarioData.tarefaId,
+            draggedCenarioData.cenarioId,
+            novaPosicao,
+            novoStatus
+        );
+    } catch (error) {
+        console.error('Erro ao reordenar cenários:', error);
+        mostrarModalErro('Não foi possível reordenar o cenário. Tente novamente.');
+    }
+    
+    return false;
+};
+
+/**
+ * Handler para fim do drag
+ */
+const handleDragEnd = (e) => {
+    // Remover classes visuais
+    if (draggedCenarioElement) {
+        draggedCenarioElement.classList.remove('dragging');
+        draggedCenarioElement.style.opacity = '';
+    }
+    
+    document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    
+    // Limpar variáveis
+    draggedCenarioElement = null;
+    draggedCenarioData = null;
+    dragOverElement = null;
+};
+
+/**
+ * Configura event listeners de drag and drop para os cards de cenários
+ */
+const configurarDragAndDropCenarios = () => {
+    const cards = document.querySelectorAll('.draggable-cenario');
+    
+    cards.forEach(card => {
+        // Remover listeners anteriores se existirem
+        const newCard = card.cloneNode(true);
+        card.parentNode.replaceChild(newCard, card);
+        
+        // Adicionar listeners de drag
+        newCard.addEventListener('dragstart', handleDragStart);
+        newCard.addEventListener('dragend', handleDragEnd);
+    });
+    
+    // Configurar zonas de drop
+    const dropZones = document.querySelectorAll('.cenario-drop-zone');
+    dropZones.forEach(zone => {
+        zone.addEventListener('dragover', handleDragOver);
+        zone.addEventListener('dragleave', handleDragLeave);
+        zone.addEventListener('drop', handleDrop);
+    });
+};
+
 // Função para adicionar event listeners aos cards de cenários
 const adicionarEventListenersCenarios = () => {
     const cards = document.querySelectorAll('[data-cenario-id]');
@@ -3504,6 +3832,9 @@ const adicionarEventListenersCenarios = () => {
         // Nota: Nem todos os cards de cenário têm botão "Editar" (ex: cards no dashboard)
         // Por isso não avisamos quando o botão não é encontrado
     });
+    
+    // Configurar drag and drop após adicionar outros listeners
+    configurarDragAndDropCenarios();
 };
 
 

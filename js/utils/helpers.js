@@ -185,3 +185,23 @@ export const escapeCsvField = (field) => {
     return str;
 };
 
+/**
+ * Reatribui IDs dos cenários baseado na posição no array
+ * Gera IDs sequenciais no formato CT-000001, CT-000002, etc.
+ * @param {Array<Object>} cenarios - Array de cenários ordenados
+ * @returns {Array<Object>} Array de cenários com IDs reatribuídos
+ */
+export const reatribuirIdsCenarios = (cenarios = []) => {
+    if (!Array.isArray(cenarios) || cenarios.length === 0) {
+        return cenarios;
+    }
+    
+    return cenarios.map((cenario, index) => {
+        const novoId = `CT-${String(index + 1).padStart(6, '0')}`;
+        return {
+            ...cenario,
+            id: novoId
+        };
+    });
+};
+
