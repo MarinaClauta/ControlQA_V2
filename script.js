@@ -3646,11 +3646,9 @@ const handleDragStart = (e) => {
         return false;
     }
     
-    // Se não houve movimento significativo, cancelar drag e permitir click
-    if (!hasMoved || !isDragging) {
-        e.preventDefault();
-        return false;
-    }
+    // Marcar que está arrastando para prevenir click
+    isDragging = true;
+    hasMoved = true;
     
     // Armazenar dados do cenário sendo arrastado
     draggedCenarioData = {
@@ -3815,13 +3813,15 @@ const handleDragEnd = (e) => {
     
     document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
     
-    // Limpar variáveis
-    draggedCenarioElement = null;
-    draggedCenarioData = null;
-    dragOverElement = null;
-    dragStartPos = null;
-    hasMoved = false;
-    isDragging = false;
+    // Limpar variáveis após um pequeno delay para permitir que o drop seja processado
+    setTimeout(() => {
+        draggedCenarioElement = null;
+        draggedCenarioData = null;
+        dragOverElement = null;
+        dragStartPos = null;
+        hasMoved = false;
+        isDragging = false;
+    }, 100);
 };
 
 // Função unificada para adicionar todos os event listeners aos cards de cenários
@@ -3836,14 +3836,15 @@ const adicionarEventListenersCenarios = () => {
         // Verificar se o card é draggable
         const isDraggable = newCard.getAttribute('draggable') === 'true';
         
-        // Adicionar listener de click (só funciona se não houver drag)
-        // Usar uma variável local para rastrear se este card específico foi arrastado
-        let cardHasMoved = false;
+        // Usar propriedade no elemento para rastrear se foi arrastado
+        // Isso persiste entre eventos e é acessível em todos os handlers
+        newCard._cardWasDragged = false;
         
+        // Adicionar listener de click (só funciona se não houver drag)
         newCard.addEventListener('click', (e) => {
-            // Não processar click se houve drag significativo neste card
-            if (cardHasMoved) {
-                cardHasMoved = false;
+            // Não processar click se houve drag neste card ou se está arrastando
+            if (newCard._cardWasDragged || isDragging) {
+                newCard._cardWasDragged = false;
                 return;
             }
             
@@ -3868,13 +3869,8 @@ const adicionarEventListenersCenarios = () => {
         
         // Adicionar listeners de drag apenas se o card for draggable
         if (isDraggable) {
-            // Criar handler de mousedown específico para este card
-            const cardMouseDownHandler = (e) => {
-                const card = e.target.closest('.cenario-card');
-                if (!card || card.getAttribute('draggable') !== 'true') {
-                    return;
-                }
-                
+            // Listener de mousedown para rastrear movimento e prevenir click se houver drag
+            newCard.addEventListener('mousedown', (e) => {
                 // Não rastrear se clicar em elementos interativos
                 const interactiveElements = ['select', 'button', 'input', 'a'];
                 if (interactiveElements.includes(e.target.tagName.toLowerCase()) || 
@@ -3885,7 +3881,7 @@ const adicionarEventListenersCenarios = () => {
                 // Inicializar rastreamento
                 dragStartPos = { x: e.clientX, y: e.clientY };
                 hasMoved = false;
-                isDragging = false;
+                newCard._cardWasDragged = false;
                 
                 // Adicionar listener temporário para mousemove
                 const handleMouseMove = (moveEvent) => {
@@ -3898,39 +3894,28 @@ const adicionarEventListenersCenarios = () => {
                     // Se moveu mais de 5px, considera como drag
                     if (distance > 5) {
                         hasMoved = true;
-                        isDragging = true;
-                        cardHasMoved = true;
+                        newCard._cardWasDragged = true;
                     }
                 };
                 
                 // Adicionar listener temporário para mouseup
-                const handleMouseUp = (upEvent) => {
+                const handleMouseUp = () => {
                     document.removeEventListener('mousemove', handleMouseMove);
                     document.removeEventListener('mouseup', handleMouseUp);
                     
-                    // Se não houve movimento, resetar imediatamente para permitir click
-                    if (!hasMoved) {
-                        dragStartPos = null;
-                        hasMoved = false;
-                        isDragging = false;
-                        cardHasMoved = false;
-                    } else {
-                        // Se houve movimento, resetar após um delay para permitir que o drag seja processado
-                        setTimeout(() => {
+                    // Reset após um delay para permitir que o drag seja processado
+                    setTimeout(() => {
+                        if (!hasMoved) {
                             dragStartPos = null;
                             hasMoved = false;
-                            isDragging = false;
-                            cardHasMoved = false;
-                        }, 200);
-                    }
+                            newCard._cardWasDragged = false;
+                        }
+                    }, 100);
                 };
                 
                 document.addEventListener('mousemove', handleMouseMove);
                 document.addEventListener('mouseup', handleMouseUp, { once: true });
-            };
-            
-            // Listener de mousedown para rastrear movimento
-            newCard.addEventListener('mousedown', cardMouseDownHandler);
+            });
             
             // Listeners de drag
             newCard.addEventListener('dragstart', handleDragStart);
