@@ -3646,6 +3646,15 @@ const handleDragStart = (e) => {
         return false;
     }
     
+    // Verificar se houve movimento real antes de permitir drag
+    // Se não houve movimento, cancelar drag para permitir click
+    const cardWasDragged = draggedCenarioElement._cardWasDragged === true;
+    if (!hasMoved && !cardWasDragged) {
+        // Cancelar drag para permitir click
+        e.preventDefault();
+        return false;
+    }
+    
     // Marcar que está arrastando para prevenir click
     isDragging = true;
     hasMoved = true;
@@ -3842,8 +3851,9 @@ const adicionarEventListenersCenarios = () => {
         
         // Adicionar listener de click (só funciona se não houver drag)
         newCard.addEventListener('click', (e) => {
-            // Não processar click se houve drag neste card ou se está arrastando
-            if (newCard._cardWasDragged || isDragging) {
+            // Não processar click se houve drag neste card
+            // _cardWasDragged é setado apenas quando há movimento > 5px, então é mais confiável
+            if (newCard._cardWasDragged) {
                 newCard._cardWasDragged = false;
                 return;
             }
