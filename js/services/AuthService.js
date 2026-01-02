@@ -25,6 +25,7 @@ import {
 import { USERS_COLLECTION } from '../config/constants.js';
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from '../utils/validators.js';
 import { mostrarModalAviso } from '../utils/notifications.js';
+import { sanitizeError } from '../utils/helpers.js';
 
 /**
  * Serviço para operações de autenticação e gerenciamento de usuários
@@ -59,7 +60,7 @@ export class AuthService {
                     await this.loadCurrentUserProfile();
                     if (onUserChange) onUserChange(redirectResult.user);
                 } catch (profileError) {
-                    console.warn('⚠️ Erro ao criar/atualizar perfil após redirect:', profileError);
+                    console.warn('⚠️ Erro ao criar/atualizar perfil após redirect:', sanitizeError(profileError));
                     // Continua mesmo se o perfil falhar
                     if (onUserChange) onUserChange(redirectResult.user);
                 }
@@ -67,7 +68,7 @@ export class AuthService {
         } catch (redirectError) {
             // Não há redirect pendente ou erro ao processar - isso é normal
             if (redirectError.code !== 'auth/no-auth-event') {
-                console.warn('Erro ao processar redirect result:', redirectError);
+                console.warn('Erro ao processar redirect result:', sanitizeError(redirectError));
             }
         }
         
@@ -106,10 +107,10 @@ export class AuthService {
                         try {
                             await user.getIdToken(false);
                         } catch (cacheError) {
-                            console.error('Erro ao obter token em cache:', cacheError);
+                            console.error('Erro ao obter token em cache:', sanitizeError(cacheError));
                         }
                     } else {
-                        console.error('Erro ao obter token:', e);
+                        console.error('Erro ao obter token:', sanitizeError(e));
                     }
                 }
             }
@@ -118,7 +119,7 @@ export class AuthService {
             if (error.code === 'auth/quota-exceeded') {
                 console.warn('⚠️ Quota de renovação de token excedida no listener. Continuando com token atual.');
             } else {
-                console.error('Erro no monitoramento de token:', error);
+                console.error('Erro no monitoramento de token:', sanitizeError(error));
             }
         });
     }
@@ -140,7 +141,8 @@ export class AuthService {
         try {
             await setPersistence(auth, browserSessionPersistence);
         } catch (persistenceError) {
-            console.warn('Erro ao configurar persistência:', persistenceError);
+            // Sanitiza erro antes de logar para não expor dados sensíveis
+            console.warn('Erro ao configurar persistência:', sanitizeError(persistenceError));
             // Continua mesmo se houver erro na persistência
         }
         
@@ -153,6 +155,15 @@ export class AuthService {
                 return userCredential.user;
             } catch (error) {
                 lastError = error;
+                
+                // Trata erros do Google Identity Platform (formato diferente)
+                if (error.error && error.error.code === 400 && error.error.message === 'INVALID_LOGIN_CREDENTIALS') {
+                    throw this.handleAuthError(error);
+                }
+                
+                if (error.code === 400 && error.message === 'INVALID_LOGIN_CREDENTIALS') {
+                    throw this.handleAuthError(error);
+                }
                 
                 // Não tenta novamente para erros de credenciais ou validação
                 if (error.code === 'auth/user-not-found' ||
@@ -203,12 +214,12 @@ export class AuthService {
                 try {
                     await this.ensureUserProfile(redirectResult.user);
                 } catch (profileError) {
-                    console.warn('⚠️ Erro ao criar/atualizar perfil do usuário, mas login foi bem-sucedido:', profileError);
+                    console.warn('⚠️ Erro ao criar/atualizar perfil do usuário, mas login foi bem-sucedido:', sanitizeError(profileError));
                 }
                 return redirectResult.user;
             }
         } catch (redirectError) {
-            console.warn('Nenhum resultado de redirect pendente ou erro ao processar:', redirectError);
+            console.warn('Nenhum resultado de redirect pendente ou erro ao processar:', sanitizeError(redirectError));
         }
         
         // Tenta login com popup primeiro
@@ -232,8 +243,9 @@ export class AuthService {
                     await this.ensureUserProfile(userCredential.user);
                 } catch (profileError) {
                     // Log do erro mas não falha o login
-                    console.warn('⚠️ Erro ao criar/atualizar perfil do usuário, mas login foi bem-sucedido:', profileError);
-                    console.warn('Código do erro do perfil:', profileError.code);
+                    const sanitized = sanitizeError(profileError);
+                    console.warn('⚠️ Erro ao criar/atualizar perfil do usuário, mas login foi bem-sucedido:', sanitized);
+                    console.warn('Código do erro do perfil:', sanitized.code);
                     console.warn('O usuário pode precisar de permissões adicionais no Firestore.');
                     // Continua mesmo se o perfil não foi criado/atualizado
                     // O perfil será criado na próxima vez que o usuário fizer login
@@ -242,9 +254,10 @@ export class AuthService {
             
             return userCredential.user;
         } catch (popupError) {
-            console.error('Erro ao fazer login com Google (popup):', popupError);
-            console.error('Código do erro:', popupError.code);
-            console.error('Mensagem completa:', popupError.message);
+            const sanitized = sanitizeError(popupError);
+            console.error('Erro ao fazer login com Google (popup):', sanitized);
+            console.error('Código do erro:', sanitized.code);
+            console.error('Mensagem completa:', sanitized.message);
             
             // Se popup foi bloqueado ou falhou, tenta com redirect
             if (popupError.code === 'auth/popup-blocked' || 
@@ -268,7 +281,7 @@ export class AuthService {
                     // O resultado será processado na próxima vez que a página carregar
                     return null;
                 } catch (redirectError) {
-                    console.error('Erro ao fazer login com Google (redirect):', redirectError);
+                    console.error('Erro ao fazer login com Google (redirect):', sanitizeError(redirectError));
                     // Se redirect também falhar, lança o erro original do popup
                     throw this.handleAuthError(popupError);
                 }
@@ -345,7 +358,7 @@ export class AuthService {
             // O onAuthStateChanged vai detectar a mudança e mostrar a tela de login automaticamente
             await signOut(auth);
         } catch (error) {
-            console.error('Erro ao fazer logout:', error);
+            console.error('Erro ao fazer logout:', sanitizeError(error));
             throw error;
         }
     }
@@ -802,13 +815,28 @@ export class AuthService {
      * @returns {Error} Erro com mensagem amigável
      */
     handleAuthError(error) {
+        // Trata erros do Google Identity Platform (formato diferente)
+        if (error.error && error.error.code === 400 && error.error.message === 'INVALID_LOGIN_CREDENTIALS') {
+            const newError = new Error('Email ou senha incorretos. Verifique se está usando o ambiente correto (staging ou produção) e se o usuário existe no projeto Firebase correto.');
+            newError.code = 'auth/invalid-credential';
+            return newError;
+        }
+        
+        // Trata erros do Google Identity Platform (formato alternativo)
+        if (error.code === 400 && error.message === 'INVALID_LOGIN_CREDENTIALS') {
+            const newError = new Error('Email ou senha incorretos. Verifique se está usando o ambiente correto (staging ou produção) e se o usuário existe no projeto Firebase correto.');
+            newError.code = 'auth/invalid-credential';
+            return newError;
+        }
+        
         // Extrai o código do erro (pode estar em error.code ou error.code)
         const errorCode = error.code || (error.message && error.message.match(/auth\/[a-z-]+/)?.[0]);
         const errorMessages = {
-            'auth/user-not-found': 'Usuário não encontrado. Verifique o email.',
+            'auth/user-not-found': 'Usuário não encontrado. Verifique o email e se está usando o ambiente correto (staging ou produção).',
             'auth/wrong-password': 'Senha incorreta.',
             'auth/invalid-email': 'Email inválido.',
-            'auth/invalid-credential': 'Email ou senha incorretos.',
+            'auth/invalid-credential': 'Email ou senha incorretos. Verifique se está usando o ambiente correto (staging ou produção) e se o usuário existe no projeto Firebase correto.',
+            'auth/invalid-credentials': 'Email ou senha incorretos. Verifique se está usando o ambiente correto (staging ou produção) e se o usuário existe no projeto Firebase correto.',
             'auth/user-disabled': 'Esta conta foi desabilitada.',
             'auth/email-already-in-use': 'Este email já está em uso.',
             'auth/weak-password': 'Senha muito fraca. Use pelo menos 6 caracteres.',

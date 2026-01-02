@@ -3453,7 +3453,13 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId,
     const descricao = cenario.descricao || cenario.passos || cenario.resultadoEsperado || 'Sem descrição';
     
     const item = document.createElement('div');
-    item.className = 'cenario-card cursor-pointer fade-in';
+    // Adicionar cursor-pointer apenas se não for draggable (apenas visualizador)
+    // Se for draggable, o CSS .draggable-cenario já define cursor: grab
+    if (apenasVisualizador) {
+        item.className = 'cenario-card cursor-pointer fade-in';
+    } else {
+        item.className = 'cenario-card fade-in';
+    }
     item.style.background = '#ffffff';
     item.style.borderRadius = '8px';
     item.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
@@ -3646,18 +3652,9 @@ const handleDragStart = (e) => {
         return false;
     }
     
-    // Verificar se houve movimento real antes de permitir drag
-    // Se não houve movimento, cancelar drag para permitir click
-    const cardWasDragged = draggedCenarioElement._cardWasDragged === true;
-    if (!hasMoved && !cardWasDragged) {
-        // Cancelar drag para permitir click
-        e.preventDefault();
-        return false;
-    }
-    
-    // Marcar que está arrastando para prevenir click
+    // Permitir drag normalmente - a detecção de movimento será feita no click handler
+    // Marcar que está arrastando
     isDragging = true;
-    hasMoved = true;
     
     // Armazenar dados do cenário sendo arrastado
     draggedCenarioData = {
@@ -3818,6 +3815,16 @@ const handleDragEnd = (e) => {
     if (draggedCenarioElement) {
         draggedCenarioElement.classList.remove('dragging');
         draggedCenarioElement.style.opacity = '';
+        
+        // Marcar que o drag foi completado para prevenir click
+        draggedCenarioElement._dragCompleted = true;
+        
+        // Resetar flag após um delay para permitir próximo drag/click
+        setTimeout(() => {
+            if (draggedCenarioElement) {
+                draggedCenarioElement._dragCompleted = false;
+            }
+        }, 200);
     }
     
     document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
@@ -3845,14 +3852,20 @@ const adicionarEventListenersCenarios = () => {
         // Verificar se o card é draggable
         const isDraggable = newCard.getAttribute('draggable') === 'true';
         
-        // Usar propriedade no elemento para rastrear se foi arrastado
+        // Usar propriedades no elemento para rastrear estado de drag
         // Isso persiste entre eventos e é acessível em todos os handlers
         newCard._cardWasDragged = false;
+        newCard._dragCompleted = false;
         
         // Adicionar listener de click (só funciona se não houver drag)
         newCard.addEventListener('click', (e) => {
-            // Não processar click se houve drag neste card
-            // _cardWasDragged é setado apenas quando há movimento > 5px, então é mais confiável
+            // Verificar primeiro se drag foi completado (mais confiável)
+            if (newCard._dragCompleted) {
+                newCard._dragCompleted = false;
+                return;
+            }
+            
+            // Verificar se houve movimento significativo (> 5px)
             if (newCard._cardWasDragged) {
                 newCard._cardWasDragged = false;
                 return;
@@ -10995,7 +11008,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 // onAuthStateChanged cuidará do redirecionamento
             } catch (error) {
-                console.error('Erro ao fazer login:', error);
+                // Sanitiza erro antes de logar para não expor dados sensíveis
+                const { sanitizeError } = await import('./js/utils/helpers.js').catch(() => ({ sanitizeError: (e) => ({ message: e.message, code: e.code }) }));
+                console.error('Erro ao fazer login:', sanitizeError(error));
                 if (errorDiv) {
                     let errorMessage = 'Erro ao fazer login. Tente novamente.';
                     let mostrarModalSuporte = false;

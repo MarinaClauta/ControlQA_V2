@@ -277,12 +277,17 @@
 
         /* Estilos específicos para drag and drop de cenários */
         .draggable-cenario {
-            cursor: grab;
+            cursor: grab !important;
             user-select: none;
         }
 
         .draggable-cenario:active {
-            cursor: grabbing;
+            cursor: grabbing !important;
+        }
+        
+        /* Garantir que cursor-pointer não sobrescreva cursor: grab em cards draggable */
+        .draggable-cenario.cursor-pointer {
+            cursor: grab !important;
         }
 
         .cenario-card.dragging {

@@ -68,7 +68,9 @@ export const setupLoginListeners = (dependencies) => {
                 successDiv.classList.remove('hidden');
             }
         } catch (error) {
-            console.error('Erro ao fazer login:', error);
+            // Sanitiza erro antes de logar para não expor dados sensíveis
+            const { sanitizeError } = await import('../../utils/helpers.js').catch(() => ({ sanitizeError: (e) => ({ message: e.message, code: e.code }) }));
+            console.error('Erro ao fazer login:', sanitizeError(error));
             if (successDiv) successDiv.classList.add('hidden');
             if (errorDiv) {
                 let errorMessage = 'Erro ao fazer login.';
