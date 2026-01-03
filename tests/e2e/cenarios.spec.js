@@ -4,13 +4,15 @@ test.describe('CRUD de Cenários', () => {
   
   test.beforeEach(async ({ page }) => {
     await page.goto('https://controlqastaging.web.app');
-    await page.waitForLoadState('networkidle');
+    await page.fill('#login-email', 'ninah_oliveira@hotmail.com');
+    await page.fill('#login-password', 'Start@QA2025!');
+    await page.click('#btn-login, button:has-text("Entrar")');
     
     // Testes de cenários requerem autenticação e dados existentes
     // Se não houver login, os testes serão pulados via condicionais
   });
 
-  test.skip('deve exibir lista de cenários da tarefa selecionada', async ({ page }) => {
+  test('deve exibir lista de cenários da tarefa selecionada', async ({ page }) => {
     // Este teste requer autenticação e uma tarefa selecionada
     await page.waitForTimeout(1000);
     
@@ -22,7 +24,7 @@ test.describe('CRUD de Cenários', () => {
     }
   });
 
-  test.skip('deve abrir tela de edição ao clicar em novo cenário', async ({ page }) => {
+  test('deve abrir tela de edição ao clicar em novo cenário', async ({ page }) => {
     // Este teste requer autenticação e uma tarefa selecionada
     await page.waitForTimeout(1000);
     
@@ -43,7 +45,7 @@ test.describe('CRUD de Cenários', () => {
     }
   });
 
-  test.skip('deve preencher formulário de cenário corretamente', async ({ page }) => {
+  test('deve preencher formulário de cenário corretamente', async ({ page }) => {
     // Este teste requer autenticação e uma tarefa selecionada
     await page.waitForTimeout(1000);
     
@@ -72,7 +74,7 @@ test.describe('CRUD de Cenários', () => {
     }
   });
 
-  test.skip('deve validar campos obrigatórios ao criar cenário', async ({ page }) => {
+  test('deve validar campos obrigatórios ao criar cenário', async ({ page }) => {
     // Este teste requer autenticação e uma tarefa selecionada
     await page.waitForTimeout(1000);
     
@@ -109,7 +111,7 @@ test.describe('CRUD de Cenários', () => {
     }
   });
 
-  test.skip('deve salvar cenário e voltar para lista', async ({ page }) => {
+  test('deve salvar cenário e voltar para lista', async ({ page }) => {
     // Este teste requer autenticação e uma tarefa selecionada
     await page.waitForTimeout(1000);
     
@@ -149,7 +151,7 @@ test.describe('CRUD de Cenários', () => {
     }
   });
 
-  test.skip('deve exibir mensagem de confirmação ao voltar sem salvar', async ({ page }) => {
+  test('deve exibir mensagem de confirmação ao voltar sem salvar', async ({ page }) => {
     // Este teste requer autenticação e uma tarefa selecionada
     await page.waitForTimeout(1000);
     
@@ -198,7 +200,7 @@ test.describe('CRUD de Cenários', () => {
     }
   });
 
-  test.skip('deve excluir cenário existente', async ({ page }) => {
+  test('deve excluir cenário existente', async ({ page }) => {
     // Este teste requer autenticação e uma tarefa selecionada
     await page.waitForTimeout(1000);
     
