@@ -39,13 +39,6 @@ jobs:
       - name: Instalar Firebase CLI
         run: npm install -g firebase-tools
       
-      - name: Autenticar no Firebase
-        run: |
-          echo "${{ secrets.FIREBASE_TOKEN }}" | firebase login:ci --token
-        env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-        continue-on-error: false
-      
       - name: Configurar projeto Firebase
         run: |
           firebase use controlqastaging --token ${{ secrets.FIREBASE_TOKEN }}
