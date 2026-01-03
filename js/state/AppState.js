@@ -12,6 +12,7 @@ export class AppState {
         this.selectedTarefaId = null;
         this.currentUser = null;
         this.currentUserProfile = null; // { uid, displayName, email, teamId, roles[] }
+        this.currentTheme = 'light'; // Tema atual: 'light' ou 'dark'
         this.chartStatus = null;
         this.cenarioFormInitialState = null; // Estado inicial do formulário de cenário para detectar mudanças
         this.chartSprints = null;
@@ -116,6 +117,8 @@ export class AppState {
         this.selectedTarefaId = null;
         this.currentUser = null;
         this.currentUserProfile = null;
+        // Mantém currentTheme ao fazer logout (preferência do usuário)
+        // this.currentTheme = 'light'; // Não limpa tema ao fazer logout
         this.chartStatus = null;
         this.chartSprints = null;
         

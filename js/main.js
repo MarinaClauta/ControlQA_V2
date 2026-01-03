@@ -4,6 +4,7 @@ import { initFirestoreService } from './services/FirestoreService.js';
 import { initAuthService } from './services/AuthService.js';
 import { initSprintService } from './services/SprintService.js';
 import { initSharingService } from './services/SharingService.js';
+import { initThemeService } from './services/ThemeService.js';
 import { initErrorReporting, reportError } from './utils/error-reporting.js';
 import { initHealthChecks } from './utils/health-check.js';
 import { initPerformanceMetrics } from './utils/performance-metrics.js';
@@ -19,24 +20,42 @@ import {
 
 // Inicializa serviços
 const firestoreService = initFirestoreService(appState);
-const authService = initAuthService(appState, firestoreService, (user) => {
-    // Callback quando o usuário muda
-    // Log removido para evitar duplicação (o script.js já tem seu próprio listener)
-    // if (user) {
-    //     console.log('Usuário autenticado:', user.email);
-    // } else {
-    //     console.log('Usuário desautenticado');
-    // }
-});
+// Inicializa authService de forma assíncrona para processar redirects
+// Usa IIFE async para inicializar sem bloquear
+let authService;
+(async () => {
+    try {
+        authService = await initAuthService(appState, firestoreService, (user) => {
+            // Callback quando o usuário muda
+            // Log removido para evitar duplicação (o script.js já tem seu próprio listener)
+            // if (user) {
+            //     console.log('Usuário autenticado:', user.email);
+            // } else {
+            //     console.log('Usuário desautenticado');
+            // }
+        });
+        // Atualiza referência global quando inicialização completar
+        window.authService = authService;
+    } catch (error) {
+        console.error('Erro ao inicializar authService:', error);
+        // Cria instância básica mesmo em caso de erro para não quebrar a aplicação
+        const { AuthService: AuthServiceClass } = await import('./services/AuthService.js');
+        authService = new AuthServiceClass(appState, firestoreService);
+        window.authService = authService;
+    }
+})();
 const sprintService = initSprintService(appState, firestoreService);
 const sharingService = initSharingService(appState, firestoreService);
+const themeService = initThemeService(appState, firestoreService);
 
 // Exporta instâncias para uso global (compatibilidade com código legado)
 window.appState = appState;
 window.firestoreService = firestoreService;
-window.authService = authService;
+// authService será definido quando a inicialização async completar
+// Código que depende dele deve verificar se está disponível ou usar window.authService
 window.sprintService = sprintService;
 window.sharingService = sharingService;
+window.themeService = themeService;
 
 // Detecta ambiente (browser-safe)
 const getEnvironment = () => {
