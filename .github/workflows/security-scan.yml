@@ -18,14 +18,28 @@ jobs:
       - name: Checkout código
         uses: actions/checkout@v4
       
+      - name: Verificar se package-lock.json existe
+        id: check_lockfile
+        run: |
+          if [ -f package-lock.json ]; then
+            echo "lockfile_exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "lockfile_exists=false" >> $GITHUB_OUTPUT
+          fi
+      
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20.x'
-          cache: 'npm'
+          cache: ${{ steps.check_lockfile.outputs.lockfile_exists == 'true' && 'npm' || '' }}
       
       - name: Instalar dependências
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
       
       - name: Verificar vulnerabilidades (npm audit)
         run: npm audit --audit-level=moderate
@@ -42,4 +56,3 @@ jobs:
           base: ${{ github.event.repository.default_branch }}
           head: HEAD
         continue-on-error: true
-
