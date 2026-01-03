@@ -3614,12 +3614,12 @@ const handleMouseDown = (e) => {
             hasMoved = false;
             isDragging = false;
         } else {
-            // Se houve movimento, resetar após um delay para permitir que o drag seja processado
-            setTimeout(() => {
-                dragStartPos = null;
-                hasMoved = false;
-                isDragging = false;
-            }, 200);
+            // Se houve movimento, resetar flags globais imediatamente
+            // para não afetar outros cards. O handleDragEnd fará o reset final
+            // mas não devemos esperar por ele para não bloquear outros cards
+            dragStartPos = null;
+            // hasMoved e isDragging serão resetados no handleDragEnd imediatamente
+            // Não usar delay aqui para não bloquear cliques em outros cards
         }
     };
     
@@ -3653,22 +3653,24 @@ const handleDragStart = (e) => {
     }
     
     // CRÍTICO: Verificar se houve movimento antes de permitir drag
-    // Verificar tanto as variáveis globais quanto a propriedade do elemento
+    // Usar apenas a propriedade do elemento específico, não flags globais
+    // que podem estar true de outro card sendo arrastado
     const cardWasDragged = draggedCenarioElement._cardWasDragged === true;
-    const movementDetected = hasMoved === true || isDragging === true;
     
-    // Se não houve movimento detectado, cancelar o drag para permitir que o click funcione
-    if (!movementDetected && !cardWasDragged) {
-        // Resetar flags para garantir que o click funcione
+    // Se não houve movimento detectado neste card específico, cancelar o drag
+    // para permitir que o click funcione
+    if (!cardWasDragged) {
+        // Resetar flag do card para garantir que o click funcione
         draggedCenarioElement._cardWasDragged = false;
-        hasMoved = false;
-        isDragging = false;
         e.preventDefault();
         draggedCenarioElement = null;
+        // Resetar flags globais imediatamente para não afetar outros cards
+        hasMoved = false;
+        isDragging = false;
         return false;
     }
     
-    // Marcar que está arrastando
+    // Marcar que está arrastando (apenas para rastreamento interno, não usado em click handler)
     isDragging = true;
     
     // Armazenar dados do cenário sendo arrastado
@@ -3831,10 +3833,10 @@ const handleDragEnd = (e) => {
         draggedCenarioElement.classList.remove('dragging');
         draggedCenarioElement.style.opacity = '';
         
-        // Marcar que o drag foi completado para prevenir click
+        // Marcar que o drag foi completado para prevenir click neste card específico
         draggedCenarioElement._dragCompleted = true;
         
-        // Resetar flag após um delay para permitir próximo drag/click
+        // Resetar flag após um delay para permitir próximo drag/click neste card
         setTimeout(() => {
             if (draggedCenarioElement) {
                 draggedCenarioElement._dragCompleted = false;
@@ -3844,15 +3846,14 @@ const handleDragEnd = (e) => {
     
     document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
     
-    // Limpar variáveis após um pequeno delay para permitir que o drop seja processado
-    setTimeout(() => {
-        draggedCenarioElement = null;
-        draggedCenarioData = null;
-        dragOverElement = null;
-        dragStartPos = null;
-        hasMoved = false;
-        isDragging = false;
-    }, 100);
+    // CRÍTICO: Resetar flags globais IMEDIATAMENTE para não afetar outros cards
+    // Não usar delay aqui, pois isso bloqueia cliques em outros cards
+    draggedCenarioElement = null;
+    draggedCenarioData = null;
+    dragOverElement = null;
+    dragStartPos = null;
+    hasMoved = false;
+    isDragging = false;
 };
 
 // Função unificada para adicionar todos os event listeners aos cards de cenários
@@ -3874,14 +3875,16 @@ const adicionarEventListenersCenarios = () => {
         
         // Adicionar listener de click (só funciona se não houver drag)
         newCard.addEventListener('click', (e) => {
-            // Verificar primeiro se drag foi completado (mais confiável)
+            // Verificar primeiro se drag foi completado neste card específico
+            // Usar apenas propriedades do card, não flags globais que afetam outros cards
             if (newCard._dragCompleted) {
                 newCard._dragCompleted = false;
                 return;
             }
             
-            // Verificar se houve movimento significativo (> 5px) ou se está arrastando
-            if (newCard._cardWasDragged || hasMoved || isDragging) {
+            // Verificar se houve movimento significativo neste card específico
+            // NÃO usar hasMoved ou isDragging globais, pois podem estar true de outro card
+            if (newCard._cardWasDragged) {
                 newCard._cardWasDragged = false;
                 return;
             }
@@ -3950,13 +3953,12 @@ const adicionarEventListenersCenarios = () => {
                         isDragging = false;
                         newCard._cardWasDragged = false;
                     } else {
-                        // Se houve movimento, resetar após um delay para permitir que o drag seja processado
-                        setTimeout(() => {
-                            dragStartPos = null;
-                            hasMoved = false;
-                            isDragging = false;
-                            newCard._cardWasDragged = false;
-                        }, 200);
+                        // Se houve movimento, resetar flags globais imediatamente
+                        // para não afetar outros cards, mas manter _cardWasDragged
+                        // para que o handleDragStart possa verificar
+                        dragStartPos = null;
+                        // hasMoved e isDragging serão resetados no handleDragEnd
+                        // newCard._cardWasDragged permanece true até o drag end
                     }
                 };
                 
