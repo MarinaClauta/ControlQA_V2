@@ -45,7 +45,7 @@ test.describe('Autenticação - Após Login', () => {
   
   test.skip('deve redirecionar para dashboard após login bem-sucedido', async ({ page }) => {
     // Este teste precisa ser ajustado com credenciais válidas ou mock
-    await page.goto('/');
+    await page.goto('https://controlqastaging.web.app');
     await page.fill('#login-email', 'ninah_oliveira@hotmail.com');
     await page.fill('#login-password', 'Start@QA2025!');
     await page.click('#btn-login, button:has-text("Entrar")');

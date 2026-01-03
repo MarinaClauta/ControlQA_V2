@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('CRUD de Cenários', () => {
   
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('https://controlqastaging.web.app');
     await page.waitForLoadState('networkidle');
     
     // Testes de cenários requerem autenticação e dados existentes
