@@ -152,4 +152,3 @@ async function reordenarCenarios(sprintId, tarefaId, cenarioId, novaPosicao, nov
 - **Feedback Visual**: Mostrar indicador visual durante arraste (opacidade, borda)
 - **Validação**: Garantir que IDs permaneçam únicos após reordenação
 - **Sincronização**: Usar atualização otimista da UI antes da confirmação do Firestore
-- **Performance**: Evitar re-renderização completa, atualizar apenas cards afetados

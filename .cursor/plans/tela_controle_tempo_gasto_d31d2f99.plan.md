@@ -221,4 +221,3 @@ time-tracking-render.js re-renderiza UI
 ## Testes
 
 - Testar adição de tempo
-- Testar edição de tempo
