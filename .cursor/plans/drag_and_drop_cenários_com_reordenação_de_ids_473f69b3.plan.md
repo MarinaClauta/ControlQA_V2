@@ -151,4 +151,3 @@ async function reordenarCenarios(sprintId, tarefaId, cenarioId, novaPosicao, nov
 - **Permissões**: Verificar se usuário tem permissão de edição antes de permitir drag
 - **Feedback Visual**: Mostrar indicador visual durante arraste (opacidade, borda)
 - **Validação**: Garantir que IDs permaneçam únicos após reordenação
-- **Sincronização**: Usar atualização otimista da UI antes da confirmação do Firestore
