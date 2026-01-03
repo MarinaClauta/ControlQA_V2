@@ -3652,7 +3652,22 @@ const handleDragStart = (e) => {
         return false;
     }
     
-    // Permitir drag normalmente - a detecção de movimento será feita no click handler
+    // CRÍTICO: Verificar se houve movimento antes de permitir drag
+    // Verificar tanto as variáveis globais quanto a propriedade do elemento
+    const cardWasDragged = draggedCenarioElement._cardWasDragged === true;
+    const movementDetected = hasMoved === true || isDragging === true;
+    
+    // Se não houve movimento detectado, cancelar o drag para permitir que o click funcione
+    if (!movementDetected && !cardWasDragged) {
+        // Resetar flags para garantir que o click funcione
+        draggedCenarioElement._cardWasDragged = false;
+        hasMoved = false;
+        isDragging = false;
+        e.preventDefault();
+        draggedCenarioElement = null;
+        return false;
+    }
+    
     // Marcar que está arrastando
     isDragging = true;
     
@@ -3865,8 +3880,8 @@ const adicionarEventListenersCenarios = () => {
                 return;
             }
             
-            // Verificar se houve movimento significativo (> 5px)
-            if (newCard._cardWasDragged) {
+            // Verificar se houve movimento significativo (> 5px) ou se está arrastando
+            if (newCard._cardWasDragged || hasMoved || isDragging) {
                 newCard._cardWasDragged = false;
                 return;
             }
@@ -3904,6 +3919,7 @@ const adicionarEventListenersCenarios = () => {
                 // Inicializar rastreamento
                 dragStartPos = { x: e.clientX, y: e.clientY };
                 hasMoved = false;
+                isDragging = false;
                 newCard._cardWasDragged = false;
                 
                 // Adicionar listener temporário para mousemove
@@ -3917,6 +3933,7 @@ const adicionarEventListenersCenarios = () => {
                     // Se moveu mais de 5px, considera como drag
                     if (distance > 5) {
                         hasMoved = true;
+                        isDragging = true;
                         newCard._cardWasDragged = true;
                     }
                 };
@@ -3926,14 +3943,21 @@ const adicionarEventListenersCenarios = () => {
                     document.removeEventListener('mousemove', handleMouseMove);
                     document.removeEventListener('mouseup', handleMouseUp);
                     
-                    // Reset após um delay para permitir que o drag seja processado
-                    setTimeout(() => {
-                        if (!hasMoved) {
+                    // Se não houve movimento, resetar imediatamente para permitir click
+                    if (!hasMoved) {
+                        dragStartPos = null;
+                        hasMoved = false;
+                        isDragging = false;
+                        newCard._cardWasDragged = false;
+                    } else {
+                        // Se houve movimento, resetar após um delay para permitir que o drag seja processado
+                        setTimeout(() => {
                             dragStartPos = null;
                             hasMoved = false;
+                            isDragging = false;
                             newCard._cardWasDragged = false;
-                        }
-                    }, 100);
+                        }, 200);
+                    }
                 };
                 
                 document.addEventListener('mousemove', handleMouseMove);
