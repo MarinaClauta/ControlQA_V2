@@ -3186,12 +3186,25 @@ const reordenarCenarios = async (sprintId, tarefaId, cenarioId, novaPosicao, nov
             cenarioMovido.status = novoStatus;
         }
         
+        // CRÍTICO: Ajustar novaPosicao APÓS remover o item do array
+        // A novaPosicao foi calculada no array original (antes de remover o item)
+        // Se arrastou para frente (indiceAtual < novaPosicao), a nova posição precisa ser decrementada
+        // porque o item foi removido antes da nova posição, deslocando todos os itens seguintes
+        // Exemplo: [A, B, C, D, E] - arrastar A (índice 0) para posição 3
+        //   Após remover A: [B, C, D, E] (índices 0-3)
+        //   novaPosicao original era 3, mas agora precisa ser 2 para inserir entre C e D
+        if (novaPosicao !== null && indiceAtual < novaPosicao) {
+            novaPosicao--;
+        }
+        // Se arrastou para trás (indiceAtual >= novaPosicao), não precisa ajustar
+        // porque a novaPosicao já está correta no array após a remoção
+        
         // Inserir na nova posição
         if (novaPosicao === null || novaPosicao >= cenarios.length) {
             // Adicionar no final
             cenarios.push(cenarioMovido);
         } else {
-            // Inserir na posição especificada
+            // Inserir na posição especificada (já ajustada)
             cenarios.splice(novaPosicao, 0, cenarioMovido);
         }
         
@@ -3833,6 +3846,15 @@ const handleDragEnd = (e) => {
         draggedCenarioElement.classList.remove('dragging');
         draggedCenarioElement.style.opacity = '';
         
+        // Limpar timeout de dragstart se existir
+        if (draggedCenarioElement._dragStartTimeout) {
+            clearTimeout(draggedCenarioElement._dragStartTimeout);
+            draggedCenarioElement._dragStartTimeout = null;
+        }
+        
+        // Resetar flag _cardWasDragged já que o drag foi completado
+        draggedCenarioElement._cardWasDragged = false;
+        
         // Marcar que o drag foi completado para prevenir click neste card específico
         draggedCenarioElement._dragCompleted = true;
         
@@ -3954,11 +3976,28 @@ const adicionarEventListenersCenarios = () => {
                         newCard._cardWasDragged = false;
                     } else {
                         // Se houve movimento, resetar flags globais imediatamente
-                        // para não afetar outros cards, mas manter _cardWasDragged
-                        // para que o handleDragStart possa verificar
+                        // para não afetar outros cards
                         dragStartPos = null;
                         // hasMoved e isDragging serão resetados no handleDragEnd
-                        // newCard._cardWasDragged permanece true até o drag end
+                        
+                        // CRÍTICO: Resetar _cardWasDragged após um delay se o dragstart não foi chamado
+                        // Isso previne que a flag permaneça true se o usuário soltar antes do dragstart disparar
+                        // O dragstart normalmente dispara imediatamente após mousemove detectar movimento,
+                        // mas se o usuário soltar muito rápido, pode não disparar
+                        const dragStartTimeout = setTimeout(() => {
+                            // Se chegou aqui após 300ms e isDragging ainda é false,
+                            // significa que o dragstart nunca foi chamado
+                            // Resetar a flag para permitir cliques futuros
+                            if (newCard._cardWasDragged && !isDragging) {
+                                newCard._cardWasDragged = false;
+                            }
+                        }, 300);
+                        
+                        // Armazenar timeout no card para poder cancelar se necessário
+                        newCard._dragStartTimeout = dragStartTimeout;
+                        
+                        // Se o dragstart for chamado, o handleDragEnd vai resetar a flag
+                        // e limpar o timeout
                     }
                 };
                 

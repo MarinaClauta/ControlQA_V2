@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Design - Tela de Controle de Tempo Gasto</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: rgba(242, 241, 238, 0.6);
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-hover {
+            transition: all 0.2s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+    </style>
+</head>
+<body>
+    <!-- Container Principal (simulando layout com sidebar) -->
+    <div class="min-h-screen pl-64 pt-16" style="background: rgba(242, 241, 238, 0.6);">
+        
+        <!-- View de Tempo Gasto -->
+        <main id="view-tempo-gasto" class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8 fade-in">
+            
+            <!-- Header Estilo Notion -->
+            <header class="bg-white border-b px-6 py-6 mb-6 fade-in rounded-t-lg" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h1 class="text-2xl font-semibold mb-1" style="color: rgb(55, 53, 47);">Tempo Gasto</h1>
+                        <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Controle e acompanhe o tempo gasto em suas tarefas</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button 
+                            id="btn-exportar-csv"
+                            class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
+                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            Exportar CSV
+                        </button>
+                        <button 
+                            id="btn-exportar-json"
+                            class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
+                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            Exportar JSON
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Cards de Estatísticas -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <!-- Card: Total de Horas -->
+                <div class="bg-white rounded-lg border p-6 card-hover" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Total de Horas</span>
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background: rgba(46, 170, 220, 0.1);">
+                            <svg class="w-5 h-5" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-3xl font-semibold mb-1" style="color: rgb(55, 53, 47);">127.5h</div>
+                    <div class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Este mês</div>
+                </div>
+
+                <!-- Card: Média Diária -->
+                <div class="bg-white rounded-lg border p-6 card-hover" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Média Diária</span>
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background: rgba(16, 185, 129, 0.1);">
+                            <svg class="w-5 h-5" style="color: rgb(16, 185, 129);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-3xl font-semibold mb-1" style="color: rgb(55, 53, 47);">4.2h</div>
+                    <div class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Últimos 30 dias</div>
+                </div>
+
+                <!-- Card: Tarefa com Mais Tempo -->
+                <div class="bg-white rounded-lg border p-6 card-hover" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Tarefa Top</span>
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background: rgba(139, 92, 246, 0.1);">
+                            <svg class="w-5 h-5" style="color: rgb(139, 92, 246);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-lg font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">Tela de Login</div>
+                    <div class="text-xs" style="color: rgba(55, 53, 47, 0.4);">32.5 horas</div>
+                </div>
+
+                <!-- Card: Sprint com Mais Tempo -->
+                <div class="bg-white rounded-lg border p-6 card-hover" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Sprint Top</span>
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background: rgba(245, 158, 11, 0.1);">
+                            <svg class="w-5 h-5" style="color: rgb(245, 158, 11);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-lg font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">Sprint 2024.1</div>
+                    <div class="text-xs" style="color: rgba(55, 53, 47, 0.4);">89.0 horas</div>
+                </div>
+            </div>
+
+            <!-- Seção: Formulário de Entrada e Filtros -->
+            <div class="bg-white rounded-lg border mb-6 p-6" style="border-color: rgba(55, 53, 47, 0.09);">
+                <h2 class="text-lg font-semibold mb-4" style="color: rgb(55, 53, 47);">Registrar Tempo</h2>
+                
+                <form id="form-registrar-tempo" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <!-- Sprint -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Sprint</label>
+                        <select 
+                            id="select-sprint-tempo"
+                            class="w-full px-3 py-2 rounded-lg border text-sm"
+                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        >
+                            <option value="">Selecione uma sprint</option>
+                            <option value="sprint1">Sprint 2024.1</option>
+                            <option value="sprint2">Sprint 2024.2</option>
+                            <option value="sprint3">Sprint 2024.3</option>
+                        </select>
+                    </div>
+
+                    <!-- Tarefa -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Tarefa</label>
+                        <select 
+                            id="select-tarefa-tempo"
+                            class="w-full px-3 py-2 rounded-lg border text-sm"
+                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        >
+                            <option value="">Selecione uma tarefa</option>
+                            <option value="tarefa1">Tela de Login</option>
+                            <option value="tarefa2">Cadastro de Usuário</option>
+                            <option value="tarefa3">Validação de Formulários</option>
+                        </select>
+                    </div>
+
+                    <!-- Horas -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Horas</label>
+                        <input 
+                            type="number"
+                            id="input-horas-tempo"
+                            step="0.25"
+                            min="0.25"
+                            placeholder="2.5"
+                            class="w-full px-3 py-2 rounded-lg border text-sm"
+                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);"
+                        />
+                    </div>
+
+                    <!-- Data -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Data</label>
+                        <input 
+                            type="date"
+                            id="input-data-tempo"
+                            class="w-full px-3 py-2 rounded-lg border text-sm"
+                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);"
+                        />
+                    </div>
+
+                    <!-- Botão Adicionar -->
+                    <div class="flex items-end">
+                        <button 
+                            type="submit"
+                            class="w-full px-4 py-2 rounded-lg text-sm font-medium text-white transition-all"
+                            style="background: rgb(46, 170, 220);"
+                            onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
+                            onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                        >
+                            Adicionar
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Observações (textarea expandido) -->
+                <div class="mt-4">
+                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Observações (opcional)</label>
+                    <textarea 
+                        id="textarea-observacoes-tempo"
+                        rows="2"
+                        placeholder="Adicione observações sobre o trabalho realizado..."
+                        class="w-full px-3 py-2 rounded-lg border text-sm resize-none"
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);"
+                    ></textarea>
+                </div>
+            </div>
+
+            <!-- Seção: Filtros -->
+            <div class="bg-white rounded-lg border mb-6 p-4" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex flex-wrap items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <label class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Filtrar por:</label>
+                    </div>
+                    
+                    <!-- Filtro Sprint -->
+                    <select 
+                        id="filtro-sprint"
+                        class="px-3 py-1.5 rounded-lg border text-sm"
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                    >
+                        <option value="">Todas as sprints</option>
+                        <option value="sprint1">Sprint 2024.1</option>
+                        <option value="sprint2">Sprint 2024.2</option>
+                    </select>
+
+                    <!-- Filtro Tarefa -->
+                    <select 
+                        id="filtro-tarefa"
+                        class="px-3 py-1.5 rounded-lg border text-sm"
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                    >
+                        <option value="">Todas as tarefas</option>
+                        <option value="tarefa1">Tela de Login</option>
+                        <option value="tarefa2">Cadastro de Usuário</option>
+                    </select>
+
+                    <!-- Filtro Período -->
+                    <select 
+                        id="filtro-periodo"
+                        class="px-3 py-1.5 rounded-lg border text-sm"
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                    >
+                        <option value="hoje">Hoje</option>
+                        <option value="semana">Esta semana</option>
+                        <option value="mes" selected>Este mês</option>
+                        <option value="custom">Período customizado</option>
+                    </select>
+
+                    <!-- Botão Limpar Filtros -->
+                    <button 
+                        id="btn-limpar-filtros"
+                        class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
+                        style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                        onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                    >
+                        Limpar Filtros
+                    </button>
+                </div>
+            </div>
+
+            <!-- Seção: Listagem de Registros -->
+            <div class="bg-white rounded-lg border" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <h3 class="text-lg font-semibold" style="color: rgb(55, 53, 47);">Registros de Tempo</h3>
+                    <span class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Total: 45 registros</span>
+                </div>
+
+                <!-- Tabela de Registros -->
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b" style="border-color: rgba(55, 53, 47, 0.09); background: rgba(55, 53, 47, 0.03);">
+                                <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider" style="color: rgba(55, 53, 47, 0.65);">Data</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider" style="color: rgba(55, 53, 47, 0.65);">Sprint</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider" style="color: rgba(55, 53, 47, 0.65);">Tarefa</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider" style="color: rgba(55, 53, 47, 0.65);">Horas</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider" style="color: rgba(55, 53, 47, 0.65);">Observações</th>
+                                <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider" style="color: rgba(55, 53, 47, 0.65);">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y" style="border-color: rgba(55, 53, 47, 0.09);">
+                            <!-- Registro 1 -->
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm" style="color: rgb(55, 53, 47);">15/01/2024</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm" style="color: rgb(55, 53, 47);">Sprint 2024.1</td>
+                                <td class="px-6 py-4 text-sm" style="color: rgb(55, 53, 47);">Tela de Login</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium" style="color: rgb(55, 53, 47);">4.5h</td>
+                                <td class="px-6 py-4 text-sm max-w-xs truncate" style="color: rgba(55, 53, 47, 0.65);">Implementação da autenticação</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                    <button class="text-blue-600 hover:text-blue-800 mr-3" title="Editar">
+                                        <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                        </svg>
+                                    </button>
+                                    <button class="text-red-600 hover:text-red-800" title="Excluir">
+                                        <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </button>
+                                </td>
+                            </tr>
+
+                            <!-- Registro 2 -->
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm" style="color: rgb(55, 53, 47);">14/01/2024</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm" style="color: rgb(55, 53, 47);">Sprint 2024.1</td>
+                                <td class="px-6 py-4 text-sm" style="color: rgb(55, 53, 47);">Cadastro de Usuário</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium" style="color: rgb(55, 53, 47);">3.0h</td>
+                                <td class="px-6 py-4 text-sm max-w-xs truncate" style="color: rgba(55, 53, 47, 0.65);">Validação de campos</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                    <button class="text-blue-600 hover:text-blue-800 mr-3" title="Editar">
+                                        <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                        </svg>
+                                    </button>
+                                    <button class="text-red-600 hover:text-red-800" title="Excluir">
+                                        <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </button>
+                                </td>
+                            </tr>
+
+                            <!-- Registro 3 -->
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm" style="color: rgb(55, 53, 47);">13/01/2024</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm" style="color: rgb(55, 53, 47);">Sprint 2024.2</td>
+                                <td class="px-6 py-4 text-sm" style="color: rgb(55, 53, 47);">Validação de Formulários</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium" style="color: rgb(55, 53, 47);">2.5h</td>
+                                <td class="px-6 py-4 text-sm max-w-xs truncate" style="color: rgba(55, 53, 47, 0.65);">Testes de validação</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                    <button class="text-blue-600 hover:text-blue-800 mr-3" title="Editar">
+                                        <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                        </svg>
+                                    </button>
+                                    <button class="text-red-600 hover:text-red-800" title="Excluir">
+                                        <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paginação -->
+                <div class="px-6 py-4 border-t flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="text-sm" style="color: rgba(55, 53, 47, 0.65);">
+                        Mostrando 1-10 de 45 registros
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button 
+                            class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                            disabled
+                        >
+                            Anterior
+                        </button>
+                        <button 
+                            class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
+                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
+                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                        >
+                            Próxima
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // Definir data padrão como hoje
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputData = document.getElementById('input-data-tempo');
+            if (inputData) {
+                const today = new Date().toISOString().split('T')[0];
+                inputData.value = today;
+            }
+        });
+    </script>
+</body>
+</html>

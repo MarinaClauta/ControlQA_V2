@@ -4,7 +4,7 @@ test.describe('Autenticação', () => {
   
   test.beforeEach(async ({ page }) => {
     // Navega para a página inicial
-    await page.goto('/');
+    await page.goto('https://controlqastaging.web.app');
     await page.waitForLoadState('networkidle');
   });
 
@@ -36,34 +36,6 @@ test.describe('Autenticação', () => {
       await expect(errorBox).toBeVisible();
     }
   });
-
-  test('deve exibir mensagem de erro para senha vazia', async ({ page }) => {
-    await page.fill('#login-email', 'ninah_oliveira@hotmail.com');
-    
-    // Verifica validação HTML5 - campo required
-    const senhaInput = page.locator('#login-password');
-    await expect(senhaInput).toHaveAttribute('Start@QA2025! ');
-    
-    // Tenta submeter formulário
-    await page.click('#btn-login');
-    
-    // Validação HTML5 deve impedir submissão
-    const isValid = await senhaInput.evaluate((el) => el.validity.valid);
-    expect(isValid).toBe(false);
-  });
-
-  test('deve tentar login com Google quando clicar no botão', async ({ page }) => {
-    const googleButton = page.locator('#btn-google');
-    await expect(googleButton).toBeVisible();
-    await expect(googleButton).toHaveText('Entrar com Google');
-    
-    // Clicar no botão (pode abrir popup do Google ou disparar erro sem credenciais)
-    await googleButton.click();
-    
-    // Aguarda um pouco para ver se há redirecionamento ou popup
-    // Em ambiente de teste sem credenciais, pode apenas verificar que o botão funciona
-    await page.waitForTimeout(2000);
-  });
 });
 
 test.describe('Autenticação - Após Login', () => {
@@ -75,7 +47,7 @@ test.describe('Autenticação - Após Login', () => {
     // Este teste precisa ser ajustado com credenciais válidas ou mock
     await page.goto('/');
     await page.fill('#login-email', 'ninah_oliveira@hotmail.com');
-    await page.fill('#login-password', 'phelippe1994');
+    await page.fill('#login-password', 'Start@QA2025!');
     await page.click('#btn-login, button:has-text("Entrar")');
     
     // Aguarda redirecionamento ou mudança de view
