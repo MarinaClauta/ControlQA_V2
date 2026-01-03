@@ -991,11 +991,13 @@ const alternarModoSelecao = () => {
     if (btnModoSelecao && textoModoSelecao) {
         if (modoSelecaoAtivo) {
             textoModoSelecao.textContent = 'Desativar Seleção Múltipla';
-            btnModoSelecao.style.background = 'rgba(46, 170, 220, 0.1)';
-            btnModoSelecao.style.color = 'rgb(46, 170, 220)';
+            btnModoSelecao.style.background = 'var(--color-action-primary)';
+            btnModoSelecao.style.background = 'var(--color-action-primary)';
+            btnModoSelecao.style.opacity = '0.1';
+            btnModoSelecao.style.color = 'var(--color-action-primary)';
             // Atualiza hover para manter a cor azul
-            btnModoSelecao.onmouseover = function() { this.style.backgroundColor = 'rgba(46, 170, 220, 0.15)'; };
-            btnModoSelecao.onmouseout = function() { this.style.backgroundColor = 'rgba(46, 170, 220, 0.1)'; };
+            btnModoSelecao.onmouseover = function() { this.style.opacity = '0.15'; };
+            btnModoSelecao.onmouseout = function() { this.style.opacity = '0.1'; };
         } else {
             textoModoSelecao.textContent = 'Ativar Seleção Múltipla';
             btnModoSelecao.style.background = 'var(--color-bg-secondary)';
@@ -1633,11 +1635,11 @@ const excluirCenario = async (cenarioId) => {
 
 const getStatusBadge = (status) => {
     const map = STATUS_MAP[status] || STATUS_MAP['Pendente'];
-    // Cores Notion para status
+    // Usar variáveis CSS de tema para cores de status
     const statusColors = {
-        'Pendente': { bg: 'rgb(234, 179, 8)', text: 'rgb(55, 53, 47)' },
-        'Aprovado': { bg: 'rgb(34, 197, 94)', text: 'rgb(55, 53, 47)' },
-        'Falhou': { bg: 'rgb(239, 68, 68)', text: 'rgb(55, 53, 47)' }
+        'Pendente': { bg: 'var(--color-status-pendente)', text: 'var(--color-text)' },
+        'Aprovado': { bg: 'var(--color-status-aprovado)', text: 'var(--color-text)' },
+        'Falhou': { bg: 'var(--color-status-falhou)', text: 'var(--color-text)' }
     };
     const colors = statusColors[status] || statusColors['Pendente'];
     return `<span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium" style="background: ${colors.bg}; color: ${colors.text};">
@@ -1691,7 +1693,7 @@ const renderizarGraficoResumo = (resumo) => {
     const totalCenarios = resumo.total;
 
     if (totalCenarios === 0) {
-        graficoDiv.innerHTML = '<div class="w-full flex items-center justify-center text-xs" style="background: rgba(242, 241, 238, 0.6); color: rgba(55, 53, 47, 0.4);">Nenhum cenário</div>';
+        graficoDiv.innerHTML = '<div class="w-full flex items-center justify-center text-xs" style="background: var(--color-bg-secondary); color: var(--color-text-tertiary);">Nenhum cenário</div>';
         legendaDiv.innerHTML = '';
         return;
     }
@@ -1723,7 +1725,7 @@ const renderizarGraficoResumo = (resumo) => {
         legendaDiv.innerHTML += `
             <div class="flex items-center gap-2">
                 <div class="w-3 h-3 rounded" style="background: ${color};"></div>
-                <span style="color: rgba(55, 53, 47, 0.65);">${map.label}: <strong style="color: rgb(55, 53, 47);">${count}</strong></span>
+                <span style="color: var(--color-text-secondary);">${map.label}: <strong style="color: var(--color-text);">${count}</strong></span>
             </div>
         `;
     });
@@ -1915,21 +1917,25 @@ const _renderizarSprintsDashboardOriginal = async () => {
         
         // Calcular cores baseadas na taxa de aprovação (exatamente como no exemplo)
         let corTaxa = 'rgb(34, 197, 94)'; // Verde
-        let bgTaxa = 'rgba(34, 197, 94, 0.1)';
+        let bgTaxa = 'var(--color-status-aprovado)';
+        bgTaxa = bgTaxa + ', 0.1)';
         if (taxaAprovacaoFinal < 70) {
-            corTaxa = 'rgb(235, 87, 87)'; // Vermelho
-            bgTaxa = 'rgba(235, 87, 87, 0.1)';
+            corTaxa = 'var(--color-action-danger)'; // Vermelho
+            bgTaxa = 'var(--color-action-danger), 0.1)';
         } else if (taxaAprovacaoFinal < 85) {
-            corTaxa = 'rgb(251, 191, 36)'; // Amarelo
-            bgTaxa = 'rgba(251, 191, 36, 0.1)';
+            corTaxa = 'var(--color-status-pendente)'; // Amarelo
+            bgTaxa = 'var(--color-status-pendente), 0.1)';
+        } else {
+            corTaxa = 'var(--color-status-aprovado)'; // Verde
+            bgTaxa = 'var(--color-status-aprovado), 0.1)';
         }
         
         card.innerHTML = `
             <div class="flex items-start justify-between mb-4">
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 mb-2">
-                        <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1);">
-                            <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: var(--color-action-primary); opacity: 0.1;">
+                            <svg class="w-4 h-4" style="color: var(--color-action-primary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
                         </div>
@@ -1945,9 +1951,9 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     <button 
                         class="btn-restaurar-sprint-dashboard p-1.5 rounded transition-colors"
                         data-sprint-id="${sprint.id}"
-                        style="color: rgba(34, 197, 94, 0.8);"
-                        onmouseover="this.style.backgroundColor='rgba(34, 197, 94, 0.1)'; this.style.color='rgb(34, 197, 94)'"
-                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(34, 197, 94, 0.8)'"
+                        style="color: var(--color-status-aprovado); opacity: 0.8;"
+                        onmouseover="this.style.backgroundColor='var(--color-status-aprovado)'; this.style.opacity='1'; this.style.opacity='0.1';"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.opacity='0.8';"
                         title="Restaurar Sprint"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1986,9 +1992,9 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     <button 
                         class="btn-excluir-sprint-dashboard p-1.5 rounded transition-colors"
                         data-sprint-id="${sprint.id}"
-                        style="color: rgba(235, 87, 87, 0.8);"
-                        onmouseover="this.style.backgroundColor='rgba(235, 87, 87, 0.1)'; this.style.color='rgb(235, 87, 87)'"
-                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(235, 87, 87, 0.8)'"
+                        style="color: var(--color-action-danger); opacity: 0.8;"
+                        onmouseover="this.style.backgroundColor='var(--color-action-danger)'; this.style.opacity='1'; this.style.opacity='0.1';"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.opacity='0.8';"
                         title="Excluir Sprint"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2002,18 +2008,18 @@ const _renderizarSprintsDashboardOriginal = async () => {
             
             <!-- Métricas -->
             <div class="flex gap-3 mb-4">
-                <div class="px-3 py-2 rounded flex-1" style="background: rgba(46, 170, 220, 0.08); border: 1px solid rgba(46, 170, 220, 0.2); width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
+                <div class="px-3 py-2 rounded flex-1" style="background: var(--color-action-primary); opacity: 0.08; border: 1px solid var(--color-action-primary); border-opacity: 0.2; width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
                     <div class="flex items-center gap-2 mb-1">
-                        <svg width="13.9" height="13.9" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg width="13.9" height="13.9" style="color: var(--color-action-primary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                         </svg>
                         <span class="text-xs font-medium" style="color: var(--color-text-secondary);">Tarefas</span>
                     </div>
                     <div class="text-xl font-semibold" style="color: var(--color-text);">${tarefasCount}</div>
                 </div>
-                <div class="px-3 py-2 rounded flex-1" style="background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.2); width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
+                <div class="px-3 py-2 rounded flex-1" style="background: var(--color-status-aprovado); opacity: 0.08; border: 1px solid var(--color-status-aprovado); border-opacity: 0.2; width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
                     <div class="flex items-center gap-2 mb-1">
-                        <svg width="13.9" height="13.9" style="color: rgb(34, 197, 94);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg width="13.9" height="13.9" style="color: var(--color-status-aprovado);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
                         <span class="text-xs font-medium" style="color: var(--color-text-secondary);">Cenários</span>
@@ -2023,20 +2029,20 @@ const _renderizarSprintsDashboardOriginal = async () => {
             </div>
             
             <!-- Taxa de Aprovação -->
-            <div class="pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+            <div class="pt-4 border-t" style="border-color: var(--color-border);">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Taxa de Aprovação</span>
+                    <span class="text-xs font-medium" style="color: var(--color-text-secondary);">Taxa de Aprovação</span>
                     <span class="text-sm font-semibold" style="color: ${corTaxa};">${taxaAprovacaoFinal}%</span>
                 </div>
-                <div class="w-full h-2 rounded-full overflow-hidden" style="background: rgba(55, 53, 47, 0.06);">
+                <div class="w-full h-2 rounded-full overflow-hidden" style="background: var(--color-bg-secondary);">
                     <div class="h-full rounded-full transition-all" style="background: ${corTaxa}; width: ${taxaAprovacaoFinal}%;"></div>
                 </div>
             </div>
             
             <!-- Informações Adicionais -->
-            <div class="mt-4 pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+            <div class="mt-4 pt-4 border-t" style="border-color: var(--color-border);">
                 ${sprint.criadaEm ? `
-                <div class="flex items-center gap-1.5 mb-3 text-sm" style="color: rgba(55, 53, 47, 0.65);">
+                <div class="flex items-center gap-1.5 mb-3 text-sm" style="color: var(--color-text-secondary);">
                     <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                     </svg>
@@ -2177,9 +2183,9 @@ const renderizarUsuariosCompartilhadosCard = async (sprintId, sprint) => {
                 <span style="color: var(--color-text-secondary);">Permissão:</span>
                 <button 
                     class="px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1.5 transition-colors flex-shrink-0"
-                    style="background: rgba(46, 170, 220, 0.15); color: rgb(46, 170, 220);"
-                    onmouseover="this.style.backgroundColor='rgba(46, 170, 220, 0.25)'"
-                    onmouseout="this.style.backgroundColor='rgba(46, 170, 220, 0.15)'"
+                    style="background: var(--color-action-primary); opacity: 0.15; color: var(--color-action-primary);"
+                    onmouseover="this.style.opacity='0.25'"
+                    onmouseout="this.style.opacity='0.15'"
                     disabled
                 >
                     <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
@@ -2230,8 +2236,8 @@ const renderizarSprintsAtivas = (lista) => {
     if (estado.length === 0) {
         newList.innerHTML = `
             <li class="py-12 px-4 text-center">
-                <div class="w-16 h-16 mx-auto mb-4 rounded flex items-center justify-center" style="background: rgba(46, 170, 220, 0.1);">
-                    <svg class="w-8 h-8" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="w-16 h-16 mx-auto mb-4 rounded flex items-center justify-center" style="background: var(--color-action-primary); opacity: 0.1;">
+                    <svg class="w-8 h-8" style="color: var(--color-action-primary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                     </svg>
                 </div>
@@ -2240,9 +2246,9 @@ const renderizarSprintsAtivas = (lista) => {
                 <button 
                     id="btn-criar-primeira-sprint" 
                     class="px-3 py-1.5 rounded text-sm text-white transition-colors" 
-                    style="background: rgb(46, 170, 220);"
-                    onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
-                    onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                    style="background: var(--color-action-primary);"
+                    onmouseover="this.style.opacity='0.9'"
+                    onmouseout="this.style.opacity='1'"
                 >
                     Criar Sprint
                 </button>
@@ -2364,12 +2370,12 @@ const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
         }) : 'Data desconhecida';
         
         item.className = 'px-2 py-1.5 rounded mb-0.5 border border-transparent opacity-75';
-        item.style.backgroundColor = 'rgba(242, 241, 238, 0.6)';
+        item.style.backgroundColor = 'var(--color-bg-secondary)';
         item.style.color = 'var(--color-text-secondary)';
         item.innerHTML = `
             <div class="flex items-start justify-between mb-1">
                 <div class="flex items-center flex-1 min-w-0">
-                    <svg class="w-3.5 h-3.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(55, 53, 47, 0.4);">
+                    <svg class="w-3.5 h-3.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--color-text-tertiary);">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                     </svg>
                     <span class="text-sm font-medium truncate">${escapeHtml(sprint.nome || 'Sprint sem nome')}</span>
@@ -2377,8 +2383,8 @@ const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
                 <button class="btn-restaurar-sprint ml-2 p-1.5 rounded transition flex-shrink-0" 
                         data-sprint-id="${sprint.id}" 
                         title="Restaurar Sprint"
-                        style="color: rgb(34, 197, 94);" 
-                        onmouseover="this.style.backgroundColor='rgba(34, 197, 94, 0.1)'" 
+                        style="color: var(--color-status-aprovado);" 
+                        onmouseover="this.style.backgroundColor='var(--color-status-aprovado)'; this.style.opacity='0.1'" 
                         onmouseout="this.style.backgroundColor='transparent'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
@@ -2458,26 +2464,26 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
     const disabledAttr = apenasVisualizador ? 'disabled' : '';
     
     return `
-        <div class="trello-card p-3 cursor-pointer" data-tarefa-id="${tarefa.id}" style="background: #ffffff; border-radius: 8px; box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; transition: box-shadow 100ms ease-in 0s; word-wrap: break-word; overflow-wrap: break-word;" onmouseover="this.style.boxShadow='rgba(15, 15, 15, 0.2) 0px 2px 4px'" onmouseout="this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 1px 2px'">
-            <h4 class="text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47); word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4;">${escapeHtml(tarefa.titulo || tarefa.nome || 'Tarefa sem nome')}</h4>
+        <div class="trello-card p-3 cursor-pointer" data-tarefa-id="${tarefa.id}" style="background: var(--color-bg); border-radius: 8px; box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; transition: box-shadow 100ms ease-in 0s; word-wrap: break-word; overflow-wrap: break-word;" onmouseover="this.style.boxShadow='rgba(15, 15, 15, 0.2) 0px 2px 4px'" onmouseout="this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 1px 2px'">
+            <h4 class="text-sm font-medium mb-1.5" style="color: var(--color-text); word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4;">${escapeHtml(tarefa.titulo || tarefa.nome || 'Tarefa sem nome')}</h4>
             ${tarefa.descricao ? `
-                <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65); word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4; max-height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${escapeHtml(tarefa.descricao)}</p>
+                <p class="text-xs mb-2" style="color: var(--color-text-secondary); word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4; max-height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${escapeHtml(tarefa.descricao)}</p>
             ` : ''}
             <div class="flex items-center gap-2 mb-2">
-                <span class="text-xs flex items-center gap-1 whitespace-nowrap" style="color: rgba(55, 53, 47, 0.4);">
+                <span class="text-xs flex items-center gap-1 whitespace-nowrap" style="color: var(--color-text-tertiary);">
                     <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
                     ${totalCenarios} cenário${totalCenarios !== 1 ? 's' : ''}
                 </span>
             </div>
-            <div class="pt-2 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+            <div class="pt-2 border-t" style="border-color: var(--color-border);">
                 <div class="flex items-center gap-2 mb-2">
                     ${!apenasVisualizador ? `
                     <select 
                         data-tarefa-status-id="${tarefa.id}"
                         class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer flex-shrink-0"
-                        style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);"
+                        style="background: ${statusTarefa === 'pendente' ? 'var(--color-status-pendente)' : statusTarefa === 'aprovado' ? 'var(--color-status-aprovado)' : 'var(--color-status-falhou)'}; opacity: 0.2; color: var(--color-text);"
                         onchange="atualizarStatusTarefa('${sprint.id}', '${tarefa.id}', this.value)"
                     >
                         <option value="pendente" ${statusTarefa === 'pendente' ? 'selected' : ''}>Pendente</option>
@@ -2485,7 +2491,7 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                         <option value="falhou" ${statusTarefa === 'falhou' ? 'selected' : ''}>Falhou</option>
                     </select>
                     ` : `
-                    <span class="px-2 py-1 rounded text-xs font-medium flex-shrink-0" style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
+                    <span class="px-2 py-1 rounded text-xs font-medium flex-shrink-0" style="background: ${statusTarefa === 'pendente' ? 'var(--color-status-pendente)' : statusTarefa === 'aprovado' ? 'var(--color-status-aprovado)' : 'var(--color-status-falhou)'}; opacity: 0.2; color: var(--color-text);">
                         ${statusTarefa === 'pendente' ? 'Pendente' : statusTarefa === 'aprovado' ? 'Aprovado' : 'Falhou'}
                     </span>
                     `}
@@ -2495,9 +2501,9 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     <button 
                         data-mover-tarefa-id="${tarefa.id}"
                         class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0"
-                        style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
-                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                        onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                        style="background: var(--color-bg-secondary); color: var(--color-text);"
+                        onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                        onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                         title="Mover Tarefa para outra Sprint"
                         onclick="event.stopPropagation(); abrirModalMudarTarefaSprint('${sprint.id}', '${tarefa.id}')"
                     >
@@ -2511,9 +2517,9 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     <button 
                         data-export-azure-tarefa-id="${tarefa.id}"
                         class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0 ${disabledClass}"
-                        style="background: rgba(46, 170, 220, 0.1); color: rgb(46, 170, 220);"
-                        onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(46, 170, 220, 0.15)'"
-                        onmouseout="this.style.backgroundColor='rgba(46, 170, 220, 0.1)'"
+                        style="background: var(--color-action-primary); opacity: 0.1; color: var(--color-action-primary);"
+                        onmouseover="if(!this.disabled) this.style.opacity='0.15'"
+                        onmouseout="this.style.opacity='0.1'"
                         ${disabledAttr}
                         title="Exportar para Azure DevOps (CSV)"
                     >
@@ -2525,9 +2531,9 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     <button 
                         data-export-tarefa-id="${tarefa.id}"
                         class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0 ${disabledClass}"
-                        style="background: rgba(46, 170, 220, 0.1); color: rgb(46, 170, 220);"
-                        onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(46, 170, 220, 0.15)'"
-                        onmouseout="this.style.backgroundColor='rgba(46, 170, 220, 0.1)'"
+                        style="background: var(--color-action-primary); opacity: 0.1; color: var(--color-action-primary);"
+                        onmouseover="if(!this.disabled) this.style.opacity='0.15'"
+                        onmouseout="this.style.opacity='0.1'"
                         ${disabledAttr}
                         title="Exportar Tarefa (ZIP com PDFs e Evidências)"
                     >
@@ -2663,10 +2669,10 @@ const renderizarTarefas = () => {
         // Torna clicável se tiver permissão
         if (podeEditar) {
             tituloEl.classList.add('cursor-pointer', 'hover:opacity-80', 'transition-opacity');
-            tituloEl.style.color = 'rgb(55, 53, 47)';
+            tituloEl.style.color = 'var(--color-text)';
         } else {
             tituloEl.classList.remove('cursor-pointer', 'hover:opacity-80', 'transition-opacity');
-            tituloEl.style.color = 'rgb(55, 53, 47)';
+            tituloEl.style.color = 'var(--color-text)';
         }
     }
     
@@ -2770,7 +2776,7 @@ const renderizarTarefas = () => {
         });
         
         return `
-            <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: rgba(242, 241, 238, 0.6); border-radius: 8px; width: 280px; height: fit-content; max-height: calc(100vh - 180px);">
+            <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: var(--color-bg-secondary); border-radius: 8px; width: 280px; height: fit-content; max-height: calc(100vh - 180px);">
                 <div class="px-3 py-2 flex items-center flex-shrink-0">
                     <div class="flex items-center gap-2 min-w-0">
                         <div class="w-3 h-3 rounded flex-shrink-0" style="background: ${status.cor};"></div>
@@ -3052,7 +3058,7 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
     
     const item = document.createElement('div');
     item.className = 'cenario-card bg-white rounded-lg border p-5 cursor-pointer fade-in';
-    item.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+    item.style.borderColor = 'var(--color-border)';
     item.setAttribute('data-cenario-id', cenario.id);
     
     // Hover effects
@@ -3067,7 +3073,7 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
         <div class="mb-3">
             <!-- Primeira linha: ID e Status -->
             <div class="flex items-center justify-between mb-1">
-                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.65); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
+                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: var(--color-bg-secondary); color: var(--color-text-secondary); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
                 <div class="status-badge ${statusClass} flex items-center gap-1 flex-shrink-0">
                     ${statusIcon}
                     <span>${status}</span>
@@ -3076,15 +3082,15 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
             <!-- Segunda linha: Título -->
             <h3 class="text-base font-semibold mb-1 truncate" style="color: var(--color-text);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
             <!-- Funcionalidade -->
-            <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
+            <p class="text-xs mb-2" style="color: var(--color-text-secondary);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
         </div>
         
-        <p class="text-sm mb-4 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
+        <p class="text-sm mb-4 line-clamp-2" style="color: var(--color-text-secondary);">
             ${escapeHtml(descricao)}
         </p>
         
-        <div class="flex items-center justify-between pt-3 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-            <div class="flex items-center gap-1 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+        <div class="flex items-center justify-between pt-3 border-t" style="border-color: var(--color-border);">
+            <div class="flex items-center gap-1 text-xs" style="color: var(--color-text-secondary);">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
@@ -3093,9 +3099,9 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
             <button 
                 class="btn-detalhes-cenario px-2 py-1 rounded text-xs transition-colors"
                 data-id="${cenario.id}"
-                style="color: rgba(55, 53, 47, 0.65); background: rgba(55, 53, 47, 0.06);"
-                onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                style="color: var(--color-text-secondary); background: var(--color-bg-secondary);"
+                onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
             >
                 Editar
             </button>
@@ -3402,12 +3408,12 @@ const renderizarCenarios = () => {
             });
             
             return `
-                <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: rgba(242, 241, 238, 0.6); border-radius: 8px; width: 300px; min-width: 300px; max-height: calc(100vh - 200px); margin-right: 12px;">
-                    <div class="px-4 py-3 flex items-center justify-between flex-shrink-0 border-b" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: var(--color-bg-secondary); border-radius: 8px; width: 300px; min-width: 300px; max-height: calc(100vh - 200px); margin-right: 12px;">
+                    <div class="px-4 py-3 flex items-center justify-between flex-shrink-0 border-b" style="border-color: var(--color-border);">
                         <div class="flex items-center gap-2 min-w-0 flex-1">
                             <div class="w-3 h-3 rounded-full flex-shrink-0" style="background: ${status.cor};"></div>
-                            <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${status.nome}</h3>
-                            <span class="px-2 py-0.5 text-xs font-medium rounded-full flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.8);">
+                            <h3 class="text-sm font-semibold truncate" style="color: var(--color-text);">${status.nome}</h3>
+                            <span class="px-2 py-0.5 text-xs font-medium rounded-full flex-shrink-0" style="background: var(--color-bg-secondary); color: var(--color-text-secondary);">
                                 ${cenariosStatus.length}
                             </span>
                         </div>
@@ -3421,7 +3427,7 @@ const renderizarCenarios = () => {
                         }).join('')}
                         ${cenariosStatus.length === 0 ? `
                             <div class="text-center py-12 px-4">
-                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Nenhum cenário ${status.id === 'pendente' ? 'pendente' : status.id === 'em-progresso' ? 'em progresso' : status.id === 'aprovado' ? 'aprovado' : 'falhou'}</p>
+                                <p class="text-xs" style="color: var(--color-text-tertiary);">Nenhum cenário ${status.id === 'pendente' ? 'pendente' : status.id === 'em-progresso' ? 'em progresso' : status.id === 'aprovado' ? 'aprovado' : 'falhou'}</p>
                             </div>
                         ` : ''}
                     </div>
@@ -3452,11 +3458,21 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId,
     };
     
     const statusNormalizado = normalizarStatus(cenario.status);
+    // Função auxiliar para obter cor de status usando variáveis CSS
+    const getStatusColor = (status) => {
+        switch(status) {
+            case 'pendente': return 'var(--color-status-pendente)';
+            case 'em-progresso': return 'rgb(59, 130, 246)'; // Manter cor específica para em-progresso
+            case 'aprovado': return 'var(--color-status-aprovado)';
+            case 'falhou': return 'var(--color-status-falhou)';
+            default: return 'var(--color-status-pendente)';
+        }
+    };
     const statuses = [
-        { id: 'pendente', nome: 'Pendente', cor: 'rgb(234, 179, 8)' },
-        { id: 'em-progresso', nome: 'Em progresso', cor: 'rgb(59, 130, 246)' },
-        { id: 'aprovado', nome: 'Aprovado', cor: 'rgb(34, 197, 94)' },
-        { id: 'falhou', nome: 'Falhou', cor: 'rgb(239, 68, 68)' }
+        { id: 'pendente', nome: 'Pendente', cor: getStatusColor('pendente') },
+        { id: 'em-progresso', nome: 'Em progresso', cor: getStatusColor('em-progresso') },
+        { id: 'aprovado', nome: 'Aprovado', cor: getStatusColor('aprovado') },
+        { id: 'falhou', nome: 'Falhou', cor: getStatusColor('falhou') }
     ];
     const statusInfo = statuses.find(s => s.id === statusNormalizado) || statuses[0];
     const statusIcon = getStatusIcon(cenario.status || 'Pendente');
@@ -3476,7 +3492,7 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId,
     } else {
         item.className = 'cenario-card fade-in';
     }
-    item.style.background = '#ffffff';
+    item.style.background = 'var(--color-bg)';
     item.style.borderRadius = '8px';
     item.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
     item.style.transition = 'box-shadow 100ms ease-in 0s, transform 100ms ease-in 0s, opacity 200ms ease-in 0s';
@@ -3519,31 +3535,31 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId,
                     class="checkbox-cenario cursor-pointer" 
                     data-cenario-id="${cenario.id}"
                     onclick="event.stopPropagation(); atualizarContadorSelecao()"
-                    style="width: 16px; height: 16px; accent-color: rgb(46, 170, 220);"
+                    style="width: 16px; height: 16px; accent-color: var(--color-action-primary);"
                 />
             </div>
             ` : ''}
             <!-- Primeira linha: ID e Status -->
             <div class="flex items-center justify-between mb-1">
-                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.65); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
+                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: var(--color-bg-secondary); color: var(--color-text-secondary); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
                 <div class="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium flex-shrink-0" 
-                     style="background: ${statusInfo.cor.replace('rgb', 'rgba').replace(')', ', 0.2)')}; color: ${statusInfo.cor};">
+                     style="background: ${statusInfo.cor.includes('var(') ? statusInfo.cor.replace('var(--color-status-', 'var(--color-status-').replace(')', '), 0.2)') : statusInfo.cor.replace('rgb', 'rgba').replace(')', ', 0.2)')}; color: ${statusInfo.cor};">
                     ${statusIcon}
                     <span>${statusInfo.nome}</span>
                 </div>
             </div>
             <!-- Segunda linha: Título -->
-            <h3 class="text-sm font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+            <h3 class="text-sm font-semibold mb-1 truncate" style="color: var(--color-text);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
             <!-- Funcionalidade -->
-            <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
+            <p class="text-xs mb-2" style="color: var(--color-text-secondary);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
         </div>
         
-        <p class="text-xs mb-3 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
+        <p class="text-xs mb-3 line-clamp-2" style="color: var(--color-text-secondary);">
             ${escapeHtml(descricao)}
         </p>
         
-        <div class="flex items-center justify-between pt-3 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-            <div class="flex items-center gap-1 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+        <div class="flex items-center justify-between pt-3 border-t" style="border-color: var(--color-border);">
+            <div class="flex items-center gap-1 text-xs" style="color: var(--color-text-secondary);">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
@@ -3553,7 +3569,7 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId,
             <select 
                 data-cenario-status-id="${cenario.id}"
                 class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer"
-                style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);"
+                style="background: ${getStatusColor(statusNormalizado)}; opacity: 0.2; color: var(--color-text);"
                 onchange="atualizarStatusCenario('${sprintId}', '${tarefaId}', '${cenario.id}', this.value)"
                 onclick="event.stopPropagation()"
             >
@@ -3563,7 +3579,7 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId,
                 <option value="falhou" ${statusNormalizado === 'falhou' ? 'selected' : ''}>Falhou</option>
             </select>
             ` : `
-            <span class="px-2 py-1 rounded text-xs font-medium" style="background: ${statusNormalizado === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusNormalizado === 'em-progresso' ? 'rgba(59, 130, 246, 0.2)' : statusNormalizado === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
+            <span class="px-2 py-1 rounded text-xs font-medium" style="background: ${getStatusColor(statusNormalizado)}; opacity: 0.2; color: var(--color-text);">
                 ${statusInfo.nome}
             </span>
             `}
@@ -4146,12 +4162,12 @@ const atualizarUIOtimista = (tipo, itemId, acao, opcoes = {}) => {
                     const btnToggleAtivas = document.getElementById('btn-toggle-ativas');
                     const btnToggleLixeira = document.getElementById('btn-toggle-lixeira');
                     if (btnToggleAtivas && btnToggleLixeira) {
-                        btnToggleAtivas.style.background = 'white';
+                        btnToggleAtivas.style.background = 'var(--color-bg)';
                         btnToggleAtivas.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
-                        btnToggleAtivas.style.color = 'rgb(55, 53, 47)';
+                        btnToggleAtivas.style.color = 'var(--color-text)';
                         btnToggleLixeira.style.background = 'transparent';
                         btnToggleLixeira.style.boxShadow = 'none';
-                        btnToggleLixeira.style.color = 'rgba(55, 53, 47, 0.65)';
+                        btnToggleLixeira.style.color = 'var(--color-text-secondary)';
                     }
                 }
             }
@@ -5252,12 +5268,12 @@ const _renderizarDashboardOriginal = () => {
     list.innerHTML = '';
     if (sprintsAtivas.length === 0) {
         list.innerHTML = `
-            <div class="py-8 text-center" style="color: rgba(55, 53, 47, 0.4);">
+            <div class="py-8 text-center" style="color: var(--color-text-tertiary);">
                 <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
-                <p class="text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Nenhuma sprint ativa</p>
-                <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">Crie uma nova sprint no App para começar</p>
+                <p class="text-sm font-medium mb-1" style="color: var(--color-text);">Nenhuma sprint ativa</p>
+                <p class="text-xs" style="color: var(--color-text-secondary);">Crie uma nova sprint no App para começar</p>
             </div>
         `;
         return;
@@ -5283,15 +5299,15 @@ const _renderizarDashboardOriginal = () => {
         
         const card = document.createElement('div');
         card.className = 'bg-white rounded-lg border p-4 transition-all';
-        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.style.borderColor = 'var(--color-border)';
         card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
         card.onmouseout = function() { this.style.boxShadow = 'none'; };
         
         card.innerHTML = `
             <div class="flex items-start justify-between mb-3">
                 <div class="flex-1 min-w-0">
-                    <h4 class="text-base font-semibold mb-2 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(s.nome)}</h4>
-                    <div class="flex items-center gap-4 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                    <h4 class="text-base font-semibold mb-2 truncate" style="color: var(--color-text);">${escapeHtml(s.nome)}</h4>
+                    <div class="flex items-center gap-4 text-xs" style="color: var(--color-text-secondary);">
                         <span class="flex items-center gap-1">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
@@ -5306,27 +5322,27 @@ const _renderizarDashboardOriginal = () => {
                         </span>
                     </div>
                 </div>
-                <div class="px-2 py-1 rounded text-xs font-semibold ml-3 flex-shrink-0" style="background: rgba(34, 197, 94, 0.1); color: rgb(34, 197, 94);">
+                <div class="px-2 py-1 rounded text-xs font-semibold ml-3 flex-shrink-0" style="background: var(--color-status-aprovado); opacity: 0.1; color: var(--color-status-aprovado);">
                     ${taxaAprovacao}%
                 </div>
             </div>
             <div class="flex items-center gap-4 mb-3 text-xs">
                 <div class="flex items-center gap-1.5">
-                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgb(34, 197, 94);"></div>
-                    <span style="color: rgba(55, 53, 47, 0.65);">Aprovados: <strong style="color: rgb(55, 53, 47);">${cenOk}</strong></span>
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: var(--color-status-aprovado);"></div>
+                    <span style="color: var(--color-text-secondary);">Aprovados: <strong style="color: var(--color-text);">${cenOk}</strong></span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgb(235, 87, 87);"></div>
-                    <span style="color: rgba(55, 53, 47, 0.65);">Falhas: <strong style="color: rgb(55, 53, 47);">${cenFail}</strong></span>
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: var(--color-action-danger);"></div>
+                    <span style="color: var(--color-text-secondary);">Falhas: <strong style="color: var(--color-text);">${cenFail}</strong></span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgba(55, 53, 47, 0.4);"></div>
-                    <span style="color: rgba(55, 53, 47, 0.65);">Pendentes: <strong style="color: rgb(55, 53, 47);">${cenPend}</strong></span>
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: var(--color-text-tertiary);"></div>
+                    <span style="color: var(--color-text-secondary);">Pendentes: <strong style="color: var(--color-text);">${cenPend}</strong></span>
                 </div>
             </div>
             ${cenTotal > 0 ? `
-            <div class="pt-3 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-                <button class="px-3 py-1.5 rounded text-xs text-white flex items-center gap-1.5 transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'" data-export-azure-sprint-id="${s.id}" title="Exportar todos os cenários para Azure DevOps">
+            <div class="pt-3 border-t" style="border-color: var(--color-border);">
+                <button class="px-3 py-1.5 rounded text-xs text-white flex items-center gap-1.5 transition-colors" style="background: var(--color-action-primary);" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'" data-export-azure-sprint-id="${s.id}" title="Exportar todos os cenários para Azure DevOps">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
@@ -5717,12 +5733,12 @@ const renderizarDetalhesSprints = (sprintsAtivas, filtroStatus = '') => {
     
     if (sprintsAtivas.length === 0) {
         container.innerHTML = `
-            <div class="py-8 text-center" style="color: rgba(55, 53, 47, 0.4);">
+            <div class="py-8 text-center" style="color: var(--color-text-tertiary);">
                 <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
-                <p class="text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Nenhuma sprint ativa</p>
-                <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">Crie uma nova sprint no App para começar</p>
+                <p class="text-sm font-medium mb-1" style="color: var(--color-text);">Nenhuma sprint ativa</p>
+                <p class="text-xs" style="color: var(--color-text-secondary);">Crie uma nova sprint no App para começar</p>
             </div>
         `;
         return;
@@ -5754,15 +5770,15 @@ const renderizarDetalhesSprints = (sprintsAtivas, filtroStatus = '') => {
         
         const card = document.createElement('div');
         card.className = 'bg-white rounded-lg border p-4 transition-all';
-        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.style.borderColor = 'var(--color-border)';
         card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
         card.onmouseout = function() { this.style.boxShadow = 'none'; };
         
         card.innerHTML = `
             <div class="flex items-start justify-between mb-3">
                 <div class="flex-1 min-w-0">
-                    <h4 class="text-base font-semibold mb-2 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(sprint.nome)}</h4>
-                    <div class="flex items-center gap-4 text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">
+                    <h4 class="text-base font-semibold mb-2 truncate" style="color: var(--color-text);">${escapeHtml(sprint.nome)}</h4>
+                    <div class="flex items-center gap-4 text-xs mb-2" style="color: var(--color-text-secondary);">
                         <span class="flex items-center gap-1">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
@@ -5783,33 +5799,33 @@ const renderizarDetalhesSprints = (sprintsAtivas, filtroStatus = '') => {
             </div>
             <div class="flex items-center gap-4 mb-3 text-xs flex-wrap">
                 <div class="flex items-center gap-1.5">
-                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgb(34, 197, 94);"></div>
-                    <span style="color: rgba(55, 53, 47, 0.65);">Aprovados: <strong style="color: rgb(55, 53, 47);">${cenAprovados}</strong></span>
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: var(--color-status-aprovado);"></div>
+                    <span style="color: var(--color-text-secondary);">Aprovados: <strong style="color: var(--color-text);">${cenAprovados}</strong></span>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <div class="w-2.5 h-2.5 rounded-full" style="background: rgb(59, 130, 246);"></div>
-                    <span style="color: rgba(55, 53, 47, 0.65);">Em Progresso: <strong style="color: rgb(55, 53, 47);">${cenEmProgresso}</strong></span>
+                    <span style="color: var(--color-text-secondary);">Em Progresso: <strong style="color: var(--color-text);">${cenEmProgresso}</strong></span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgb(235, 87, 87);"></div>
-                    <span style="color: rgba(55, 53, 47, 0.65);">Falhas: <strong style="color: rgb(55, 53, 47);">${cenFalhados}</strong></span>
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: var(--color-action-danger);"></div>
+                    <span style="color: var(--color-text-secondary);">Falhas: <strong style="color: var(--color-text);">${cenFalhados}</strong></span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <div class="w-2.5 h-2.5 rounded-full" style="background: rgba(55, 53, 47, 0.4);"></div>
-                    <span style="color: rgba(55, 53, 47, 0.65);">Pendentes: <strong style="color: rgb(55, 53, 47);">${cenPendentes}</strong></span>
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: var(--color-text-tertiary);"></div>
+                    <span style="color: var(--color-text-secondary);">Pendentes: <strong style="color: var(--color-text);">${cenPendentes}</strong></span>
                 </div>
             </div>
             ${totalCenarios > 0 ? `
-            <div class="pt-3 border-t flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);">
-                <div class="w-full h-2 rounded-full overflow-hidden mr-3" style="background: rgba(55, 53, 47, 0.06);">
+            <div class="pt-3 border-t flex items-center justify-between" style="border-color: var(--color-border);">
+                <div class="w-full h-2 rounded-full overflow-hidden mr-3" style="background: var(--color-bg-secondary);">
                     <div class="h-full rounded-full transition-all flex">
                         ${cenAprovados > 0 ? `<div style="background: rgb(34, 197, 94); width: ${(cenAprovados / totalCenarios) * 100}%;"></div>` : ''}
                         ${cenEmProgresso > 0 ? `<div style="background: rgb(59, 130, 246); width: ${(cenEmProgresso / totalCenarios) * 100}%;"></div>` : ''}
                         ${cenFalhados > 0 ? `<div style="background: rgb(235, 87, 87); width: ${(cenFalhados / totalCenarios) * 100}%;"></div>` : ''}
-                        ${cenPendentes > 0 ? `<div style="background: rgba(55, 53, 47, 0.4); width: ${(cenPendentes / totalCenarios) * 100}%;"></div>` : ''}
+                        ${cenPendentes > 0 ? `<div style="background: var(--color-text-tertiary); width: ${(cenPendentes / totalCenarios) * 100}%;"></div>` : ''}
                     </div>
                 </div>
-                <button class="px-3 py-1.5 rounded text-xs text-white flex items-center gap-1.5 transition-colors flex-shrink-0" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'" data-export-azure-sprint-id="${sprint.id}" title="Exportar todos os cenários para Azure DevOps">
+                <button class="px-3 py-1.5 rounded text-xs text-white flex items-center gap-1.5 transition-colors flex-shrink-0" style="background: var(--color-action-primary);" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'" data-export-azure-sprint-id="${sprint.id}" title="Exportar todos os cenários para Azure DevOps">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
@@ -5862,12 +5878,12 @@ const renderizarDetalhesTarefas = (sprintsAtivas, filtroStatus = '') => {
     
     if (todasTarefas.length === 0) {
         container.innerHTML = `
-            <div class="py-8 text-center" style="color: rgba(55, 53, 47, 0.4);">
+            <div class="py-8 text-center" style="color: var(--color-text-tertiary);">
                 <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                 </svg>
-                <p class="text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Nenhuma tarefa encontrada</p>
-                <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">Crie tarefas nas sprints para começar</p>
+                <p class="text-sm font-medium mb-1" style="color: var(--color-text);">Nenhuma tarefa encontrada</p>
+                <p class="text-xs" style="color: var(--color-text-secondary);">Crie tarefas nas sprints para começar</p>
             </div>
         `;
         return;
@@ -5896,7 +5912,7 @@ const renderizarDetalhesTarefas = (sprintsAtivas, filtroStatus = '') => {
         
         const card = document.createElement('div');
         card.className = 'bg-white rounded-lg border p-4 transition-all';
-        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.style.borderColor = 'var(--color-border)';
         card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
         card.onmouseout = function() { this.style.boxShadow = 'none'; };
         
@@ -5904,15 +5920,15 @@ const renderizarDetalhesTarefas = (sprintsAtivas, filtroStatus = '') => {
             <div class="flex items-start justify-between mb-3">
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 mb-1">
-                        <h5 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${escapeHtml(tarefa.titulo || tarefa.nome || 'Tarefa sem título')}</h5>
+                        <h5 class="text-sm font-semibold truncate" style="color: var(--color-text);">${escapeHtml(tarefa.titulo || tarefa.nome || 'Tarefa sem título')}</h5>
                         <span class="px-2 py-0.5 rounded text-xs font-medium flex-shrink-0" style="background: ${corStatus === 'rgb(34, 197, 94)' ? 'rgba(34, 197, 94, 0.1)' : corStatus === 'rgb(235, 87, 87)' ? 'rgba(235, 87, 87, 0.1)' : 'rgba(234, 179, 8, 0.1)'}; color: ${corStatus};">
                             ${statusTarefa === 'aprovado' ? 'Aprovado' : statusTarefa === 'falhou' ? 'Falhou' : 'Pendente'}
                         </span>
                     </div>
-                    <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">
+                    <p class="text-xs mb-2" style="color: var(--color-text-secondary);">
                         <span class="font-medium">Sprint:</span> ${escapeHtml(tarefa.sprintNome || 'N/A')}
                     </p>
-                    <div class="flex items-center gap-3 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                    <div class="flex items-center gap-3 text-xs" style="color: var(--color-text-secondary);">
                         <span class="flex items-center gap-1">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -5931,23 +5947,23 @@ const renderizarDetalhesTarefas = (sprintsAtivas, filtroStatus = '') => {
             <div class="flex items-center gap-3 mb-3 text-xs flex-wrap">
                 <div class="flex items-center gap-1.5">
                     <div class="w-2 h-2 rounded-full" style="background: rgb(34, 197, 94);"></div>
-                    <span style="color: rgba(55, 53, 47, 0.65);">Aprovados: <strong style="color: rgb(55, 53, 47);">${cenAprovados}</strong></span>
+                    <span style="color: var(--color-text-secondary);">Aprovados: <strong style="color: var(--color-text);">${cenAprovados}</strong></span>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <div class="w-2 h-2 rounded-full" style="background: rgb(59, 130, 246);"></div>
-                    <span style="color: rgba(55, 53, 47, 0.65);">Em Progresso: <strong style="color: rgb(55, 53, 47);">${cenEmProgresso}</strong></span>
+                    <span style="color: var(--color-text-secondary);">Em Progresso: <strong style="color: var(--color-text);">${cenEmProgresso}</strong></span>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <div class="w-2 h-2 rounded-full" style="background: rgb(235, 87, 87);"></div>
-                    <span style="color: rgba(55, 53, 47, 0.65);">Falhas: <strong style="color: rgb(55, 53, 47);">${cenFalhados}</strong></span>
+                    <span style="color: var(--color-text-secondary);">Falhas: <strong style="color: var(--color-text);">${cenFalhados}</strong></span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <div class="w-2 h-2 rounded-full" style="background: rgba(55, 53, 47, 0.4);"></div>
-                    <span style="color: rgba(55, 53, 47, 0.65);">Pendentes: <strong style="color: rgb(55, 53, 47);">${cenPendentes}</strong></span>
+                    <div class="w-2 h-2 rounded-full" style="background: var(--color-text-tertiary);"></div>
+                    <span style="color: var(--color-text-secondary);">Pendentes: <strong style="color: var(--color-text);">${cenPendentes}</strong></span>
                 </div>
             </div>
             ` : `
-            <div class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Nenhum cenário nesta tarefa</div>
+            <div class="text-xs" style="color: var(--color-text-tertiary);">Nenhum cenário nesta tarefa</div>
             `}
         `;
         
@@ -5991,12 +6007,12 @@ const renderizarDetalhesCenarios = (sprintsAtivas, filtroStatus = '') => {
     
     if (todosCenarios.length === 0) {
         container.innerHTML = `
-            <div class="py-8 text-center" style="color: rgba(55, 53, 47, 0.4);">
+            <div class="py-8 text-center" style="color: var(--color-text-tertiary);">
                 <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
-                <p class="text-sm font-medium mb-1" style="color: rgb(55, 53, 47);">Nenhum cenário encontrado</p>
-                <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">Crie cenários nas tarefas para começar</p>
+                <p class="text-sm font-medium mb-1" style="color: var(--color-text);">Nenhum cenário encontrado</p>
+                <p class="text-xs" style="color: var(--color-text-secondary);">Crie cenários nas tarefas para começar</p>
             </div>
         `;
         return;
@@ -6027,7 +6043,7 @@ const renderizarDetalhesCenarios = (sprintsAtivas, filtroStatus = '') => {
         { key: 'aprovados', label: 'Aprovados', cor: 'rgb(34, 197, 94)', bg: 'rgba(34, 197, 94, 0.1)' },
         { key: 'emProgresso', label: 'Em Progresso', cor: 'rgb(59, 130, 246)', bg: 'rgba(59, 130, 246, 0.1)' },
         { key: 'falhados', label: 'Falhados', cor: 'rgb(235, 87, 87)', bg: 'rgba(235, 87, 87, 0.1)' },
-        { key: 'pendentes', label: 'Pendentes', cor: 'rgba(55, 53, 47, 0.4)', bg: 'rgba(55, 53, 47, 0.06)' }
+        { key: 'pendentes', label: 'Pendentes', cor: 'var(--color-text-tertiary)', bg: 'var(--color-bg-secondary)' }
     ];
     
     statusGroups.forEach(group => {
@@ -6039,7 +6055,7 @@ const renderizarDetalhesCenarios = (sprintsAtivas, filtroStatus = '') => {
         groupHeader.innerHTML = `
             <div class="flex items-center gap-2">
                 <div class="w-2 h-2 rounded-full" style="background: ${group.cor};"></div>
-                <span class="text-xs font-semibold" style="color: rgb(55, 53, 47);">${group.label} (${cenarios.length})</span>
+                <span class="text-xs font-semibold" style="color: var(--color-text);">${group.label} (${cenarios.length})</span>
             </div>
         `;
         container.appendChild(groupHeader);
@@ -6050,21 +6066,21 @@ const renderizarDetalhesCenarios = (sprintsAtivas, filtroStatus = '') => {
             
             const card = document.createElement('div');
             card.className = 'bg-white rounded-lg border p-3 mb-2 transition-all';
-            card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+            card.style.borderColor = 'var(--color-border)';
             card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
             card.onmouseout = function() { this.style.boxShadow = 'none'; };
             
             card.innerHTML = `
                 <div class="flex items-start justify-between mb-2">
                     <div class="flex-1 min-w-0">
-                        <h6 class="text-sm font-medium mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Cenário sem título')}</h6>
-                        <p class="text-xs mb-1" style="color: rgba(55, 53, 47, 0.65);">
+                        <h6 class="text-sm font-medium mb-1 truncate" style="color: var(--color-text);">${escapeHtml(cenario.titulo || 'Cenário sem título')}</h6>
+                        <p class="text-xs mb-1" style="color: var(--color-text-secondary);">
                             <span class="font-medium">Sprint:</span> ${escapeHtml(cenario.sprintNome || 'N/A')} 
                             <span class="mx-1">•</span>
                             <span class="font-medium">Tarefa:</span> ${escapeHtml(cenario.tarefaNome || 'N/A')}
                         </p>
                         ${cenario.funcionalidade ? `
-                        <p class="text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                        <p class="text-xs" style="color: var(--color-text-tertiary);">
                             <span class="font-medium">Funcionalidade:</span> ${escapeHtml(cenario.funcionalidade)}
                         </p>
                         ` : ''}
@@ -6073,7 +6089,7 @@ const renderizarDetalhesCenarios = (sprintsAtivas, filtroStatus = '') => {
                         ${group.label}
                     </span>
                 </div>
-                <div class="flex items-center gap-3 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                <div class="flex items-center gap-3 text-xs" style="color: var(--color-text-secondary);">
                     <span class="flex items-center gap-1">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path>
@@ -6169,8 +6185,8 @@ const renderizarGraficosDashboard = (aprovados, falhados, pendentes, sprints) =>
             datasets: [{
                 label: 'Cenários',
                 data: cenariosPorSprint,
-                backgroundColor: 'rgb(46, 170, 220)',
-                borderColor: 'rgb(37, 150, 190)',
+                backgroundColor: 'var(--color-action-primary)',
+                borderColor: 'var(--color-action-primary)',
                 borderWidth: 1
             }]
         },
@@ -6265,9 +6281,9 @@ function createToolbarButton(command, editorInstance) {
     const button = document.createElement('button');
     button.textContent = command.label;
     button.className = 'px-2 py-1 rounded text-sm transition-colors';
-    button.style.color = 'rgb(55, 53, 47)';
+    button.style.color = 'var(--color-text)';
     button.style.backgroundColor = 'transparent';
-    button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(55, 53, 47, 0.08)'");
+    button.setAttribute('onmouseover', "this.style.backgroundColor='var(--color-bg-hover)'");
     button.setAttribute('onmouseout', "if (!this.classList.contains('is-active')) { this.style.backgroundColor='transparent'; }");
     
     button.addEventListener('click', (e) => {
@@ -6278,15 +6294,16 @@ function createToolbarButton(command, editorInstance) {
     const updateState = () => {
         if (command.isActive(editorInstance)) {
             button.classList.add('is-active');
-            button.style.backgroundColor = 'rgba(46, 170, 220, 0.1)';
-            button.style.color = 'rgb(46, 170, 220)';
-            button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(46, 170, 220, 0.15)';");
-            button.setAttribute('onmouseout', "this.style.backgroundColor='rgba(46, 170, 220, 0.1)'; this.style.color='rgb(46, 170, 220)';");
+            button.style.backgroundColor = 'var(--color-action-primary)';
+            button.style.opacity = '0.1';
+            button.style.color = 'var(--color-action-primary)';
+            button.setAttribute('onmouseover', "this.style.opacity='0.15';");
+            button.setAttribute('onmouseout', "this.style.opacity='0.1'; this.style.color='var(--color-action-primary)';");
         } else {
             button.classList.remove('is-active');
             button.style.backgroundColor = 'transparent';
-            button.style.color = 'rgb(55, 53, 47)';
-            button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(55, 53, 47, 0.08)'");
+            button.style.color = 'var(--color-text)';
+            button.setAttribute('onmouseover', "this.style.backgroundColor='var(--color-bg-hover)'");
             button.setAttribute('onmouseout', "this.style.backgroundColor='transparent';");
         }
     };
@@ -8479,14 +8496,15 @@ function renderizarBreadcrumb() {
             // Botão Raiz com estilo moderno
             btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all hover:scale-105';
             if (isLast) {
-                btn.style.background = 'rgba(46, 170, 220, 0.15)';
-                btn.style.color = 'rgb(46, 170, 220)';
+                btn.style.background = 'var(--color-action-primary)';
+                btn.style.opacity = '0.15';
+                btn.style.color = 'var(--color-action-primary)';
             } else {
-                btn.style.background = 'rgba(55, 53, 47, 0.08)';
-                btn.style.color = 'rgba(55, 53, 47, 0.65)';
+                btn.style.background = 'var(--color-bg-hover)';
+                btn.style.color = 'var(--color-text-secondary)';
             }
-            btn.setAttribute('onmouseover', isLast ? '' : "this.style.background='rgba(46, 170, 220, 0.15)'; this.style.color='rgb(46, 170, 220)';");
-            btn.setAttribute('onmouseout', isLast ? '' : "this.style.background='rgba(55, 53, 47, 0.08)'; this.style.color='rgba(55, 53, 47, 0.65)';");
+            btn.setAttribute('onmouseover', isLast ? '' : "this.style.background='var(--color-action-primary)'; this.style.opacity='0.15'; this.style.color='var(--color-action-primary)';");
+            btn.setAttribute('onmouseout', isLast ? '' : "this.style.background='var(--color-bg-hover)'; this.style.color='var(--color-text-secondary)';");
             btn.innerHTML = `
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
@@ -8496,14 +8514,14 @@ function renderizarBreadcrumb() {
         } else {
             btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all hover:scale-105';
             if (isLast) {
-                btn.style.background = 'rgba(55, 53, 47, 0.08)';
-                btn.style.color = 'rgb(55, 53, 47)';
+                btn.style.background = 'var(--color-bg-hover)';
+                btn.style.color = 'var(--color-text)';
             } else {
                 btn.style.background = 'transparent';
-                btn.style.color = 'rgba(55, 53, 47, 0.65)';
+                btn.style.color = 'var(--color-text-secondary)';
             }
-            btn.setAttribute('onmouseover', isLast ? '' : "this.style.background='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)';");
-            btn.setAttribute('onmouseout', isLast ? '' : "this.style.background='transparent'; this.style.color='rgba(55, 53, 47, 0.65)';");
+            btn.setAttribute('onmouseover', isLast ? '' : "this.style.background='var(--color-bg-hover)'; this.style.color='var(--color-text)';");
+            btn.setAttribute('onmouseout', isLast ? '' : "this.style.background='transparent'; this.style.color='var(--color-text-secondary)';");
             btn.innerHTML = `
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
@@ -8517,7 +8535,7 @@ function renderizarBreadcrumb() {
         if (index < breadcrumbItems.length - 1) {
             const separator = document.createElement('span');
             separator.className = 'mx-1 flex items-center';
-            separator.style.color = 'rgba(55, 53, 47, 0.3)';
+            separator.style.color = 'var(--color-text-tertiary)';
             separator.innerHTML = `
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
@@ -8583,13 +8601,13 @@ function renderizarBibliotecaDocumentos() {
     if (docs.length === 0 && pastas.length === 0) {
         lista.innerHTML = `
             <div class="col-span-full text-center py-16">
-                <div class="w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center" style="background: rgba(55, 53, 47, 0.05);">
-                    <svg class="w-12 h-12" style="color: rgba(55, 53, 47, 0.3);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center" style="background: var(--color-bg-secondary);">
+                    <svg class="w-12 h-12" style="color: var(--color-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
                 </div>
-                <h3 class="text-lg font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhum item encontrado</h3>
-                <p class="text-sm" style="color: rgba(55, 53, 47, 0.5);">${termo ? 'Tente buscar com outros termos' : 'Crie um novo documento ou pasta para começar'}</p>
+                <h3 class="text-lg font-semibold mb-2" style="color: var(--color-text);">Nenhum item encontrado</h3>
+                <p class="text-sm" style="color: var(--color-text-tertiary);">${termo ? 'Tente buscar com outros termos' : 'Crie um novo documento ou pasta para começar'}</p>
             </div>
         `;
         return;
@@ -8610,8 +8628,9 @@ function renderizarBibliotecaDocumentos() {
                 e.preventDefault();
                 e.stopPropagation();
             if (e.dataTransfer.types.includes('application/document-id')) {
-                newDropzoneRaiz.style.boxShadow = 'rgba(46, 170, 220, 0.4) 0px 0px 0px 2px';
-                newDropzoneRaiz.style.borderColor = 'rgb(46, 170, 220)';
+                newDropzoneRaiz.style.boxShadow = 'var(--color-action-primary) 0px 0px 0px 2px';
+                newDropzoneRaiz.style.opacity = '0.4';
+                newDropzoneRaiz.style.borderColor = 'var(--color-action-primary)';
             }
             });
             
@@ -8619,8 +8638,9 @@ function renderizarBibliotecaDocumentos() {
                 e.preventDefault();
                 e.stopPropagation();
             if (e.dataTransfer.types.includes('application/document-id')) {
-                newDropzoneRaiz.style.boxShadow = 'rgba(46, 170, 220, 0.4) 0px 0px 0px 2px';
-                newDropzoneRaiz.style.borderColor = 'rgb(46, 170, 220)';
+                newDropzoneRaiz.style.boxShadow = 'var(--color-action-primary) 0px 0px 0px 2px';
+                newDropzoneRaiz.style.opacity = '0.4';
+                newDropzoneRaiz.style.borderColor = 'var(--color-action-primary)';
             }
             });
             
@@ -8670,7 +8690,7 @@ function renderizarBibliotecaDocumentos() {
         
         const card = document.createElement('div');
         card.className = 'bg-white rounded-xl border cursor-pointer transition-all hover:shadow-lg group h-full flex flex-col';
-        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.style.borderColor = 'var(--color-border)';
         card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
         card.setAttribute('onmouseover', "this.style.boxShadow='rgba(102, 126, 234, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(102, 126, 234, 0.3)'");
         card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='rgba(55, 53, 47, 0.09)'");
@@ -8685,8 +8705,8 @@ function renderizarBibliotecaDocumentos() {
                         </svg>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-base font-semibold mb-1.5 line-clamp-2" style="color: rgb(55, 53, 47);">${escapeHtml(p.nome)}</h3>
-                        <div class="flex flex-col gap-1 text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                        <h3 class="text-base font-semibold mb-1.5 line-clamp-2" style="color: var(--color-text);">${escapeHtml(p.nome)}</h3>
+                        <div class="flex flex-col gap-1 text-xs" style="color: var(--color-text-tertiary);">
                             <span class="flex items-center gap-1">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -8697,11 +8717,11 @@ function renderizarBibliotecaDocumentos() {
                         </div>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 pt-3 mt-auto" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center gap-2 pt-3 mt-auto" style="border-top: 1px solid var(--color-border);">
                     <button class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all hover:opacity-90" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(46, 170, 220) 100%); color: white;" data-action="abrir-pasta" data-id="${p.id}">
                         Abrir
                     </button>
-                    <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                         </svg>
@@ -8795,7 +8815,7 @@ function renderizarBibliotecaDocumentos() {
         
         const card = document.createElement('div');
         card.className = 'bg-white rounded-xl border cursor-move transition-all hover:shadow-lg group h-full flex flex-col';
-        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.style.borderColor = 'var(--color-border)';
         card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
         card.setAttribute('onmouseover', "this.style.boxShadow='rgba(46, 170, 220, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(46, 170, 220, 0.3)'");
         card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='rgba(55, 53, 47, 0.09)'");
@@ -8805,7 +8825,7 @@ function renderizarBibliotecaDocumentos() {
             <div class="p-5 flex flex-col h-full">
                 <div class="flex items-start gap-4 mb-4 flex-1">
                     <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110" style="background: linear-gradient(135deg, rgba(46, 170, 220, 0.15) 0%, rgba(102, 126, 234, 0.15) 100%);">
-                        <svg class="w-7 h-7" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-7 h-7" style="color: var(--color-action-primary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
                     </div>
@@ -8825,22 +8845,22 @@ function renderizarBibliotecaDocumentos() {
                     <button class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-90 flex-1 min-w-[80px]" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%); color: white;" data-action="editar" data-id="${d.id}">
                         Editar
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                         </svg>
@@ -11278,25 +11298,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const atualizarToggleVisual = (btnAtivas, btnLixeira) => {
         if (mostrarLixeira) {
             if (btnLixeira) {
-                btnLixeira.style.background = 'white';
+                btnLixeira.style.background = 'var(--color-bg)';
                 btnLixeira.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
-                btnLixeira.style.color = 'rgb(55, 53, 47)';
+                btnLixeira.style.color = 'var(--color-text)';
             }
             if (btnAtivas) {
                 btnAtivas.style.background = 'transparent';
                 btnAtivas.style.boxShadow = 'none';
-                btnAtivas.style.color = 'rgba(55, 53, 47, 0.65)';
+                btnAtivas.style.color = 'var(--color-text-secondary)';
             }
         } else {
             if (btnAtivas) {
-                btnAtivas.style.background = 'white';
+                btnAtivas.style.background = 'var(--color-bg)';
                 btnAtivas.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
-                btnAtivas.style.color = 'rgb(55, 53, 47)';
+                btnAtivas.style.color = 'var(--color-text)';
             }
             if (btnLixeira) {
                 btnLixeira.style.background = 'transparent';
                 btnLixeira.style.boxShadow = 'none';
-                btnLixeira.style.color = 'rgba(55, 53, 47, 0.65)';
+                btnLixeira.style.color = 'var(--color-text-secondary)';
             }
         }
     };
@@ -15854,29 +15874,29 @@ const abrirModalMudarCenariosSprint = () => {
     modal.innerHTML = `
         <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background: rgb(255, 255, 255);">
             <div class="p-6 border-b" style="border-bottom: 1px solid rgba(55, 53, 47, 0.16);">
-                <h2 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Mudar Cenários de Teste de Sprint</h2>
+                <h2 class="text-xl font-semibold" style="color: var(--color-text);">Mudar Cenários de Teste de Sprint</h2>
             </div>
             <div class="p-6">
-                <p class="mb-4" style="color: rgb(55, 53, 47);">
+                <p class="mb-4" style="color: var(--color-text);">
                     Selecione os cenários que deseja mover e escolha a Sprint e Tarefa de destino.
                 </p>
                 
                 <div class="mb-4">
-                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Cenários da Tarefa Atual:</label>
+                    <label class="block text-sm font-medium mb-2" style="color: var(--color-text);">Cenários da Tarefa Atual:</label>
                     <div id="lista-cenarios-mover" class="border rounded-lg p-3 max-h-60 overflow-y-auto" style="border: 1px solid rgba(55, 53, 47, 0.16);">
                         <!-- Cenários serão inseridos aqui -->
                     </div>
                 </div>
                 
                 <div class="mb-4">
-                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Sprint de Destino:</label>
+                    <label class="block text-sm font-medium mb-2" style="color: var(--color-text);">Sprint de Destino:</label>
                     <select id="select-sprint-destino" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);">
                         <option value="">Selecione uma Sprint...</option>
                     </select>
                 </div>
                 
                 <div class="mb-4">
-                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Tarefa de Destino:</label>
+                    <label class="block text-sm font-medium mb-2" style="color: var(--color-text);">Tarefa de Destino:</label>
                     <select id="select-tarefa-destino" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);" disabled>
                         <option value="">Selecione uma Sprint primeiro...</option>
                     </select>
@@ -15886,7 +15906,7 @@ const abrirModalMudarCenariosSprint = () => {
                 <button 
                     id="btn-cancelar-mudar-cenarios"
                     class="px-4 py-2 rounded-lg text-sm font-medium transition-all"
-                    style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                    style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);"
                     onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
                     onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
                 >
@@ -15895,9 +15915,9 @@ const abrirModalMudarCenariosSprint = () => {
                 <button 
                     id="btn-confirmar-mudar-cenarios"
                     class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all"
-                    style="background: rgb(46, 170, 220);"
-                    onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
-                    onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                    style="background: var(--color-action-primary);"
+                    onmouseover="this.style.opacity='0.9'"
+                    onmouseout="this.style.opacity='1'"
                     disabled
                 >
                     Mover Cenários
@@ -15915,7 +15935,7 @@ const abrirModalMudarCenariosSprint = () => {
         item.className = 'flex items-center gap-2 mb-2';
         item.innerHTML = `
             <input type="checkbox" class="checkbox-cenario-mover" value="${cenario.id}" data-cenario-id="${cenario.id}" checked>
-            <label class="flex-1 cursor-pointer" style="color: rgb(55, 53, 47);">
+            <label class="flex-1 cursor-pointer" style="color: var(--color-text);">
                 <strong>${escapeHtml(cenario.titulo || 'Sem título')}</strong>
                 ${cenario.funcionalidade ? `<span class="text-xs opacity-70"> - ${escapeHtml(cenario.funcionalidade)}</span>` : ''}
             </label>
@@ -16167,15 +16187,15 @@ window.abrirModalMudarTarefaSprint = (sprintId, tarefaId) => {
     modal.innerHTML = `
         <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background: rgb(255, 255, 255);">
             <div class="p-6 border-b" style="border-bottom: 1px solid rgba(55, 53, 47, 0.16);">
-                <h2 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Mover Tarefa para outra Sprint</h2>
+                <h2 class="text-xl font-semibold" style="color: var(--color-text);">Mover Tarefa para outra Sprint</h2>
             </div>
             <div class="p-6">
-                <p class="mb-4" style="color: rgb(55, 53, 47);">
+                <p class="mb-4" style="color: var(--color-text);">
                     A tarefa <strong>"${escapeHtml(tarefa.titulo)}"</strong> e todos os seus ${tarefa.cenarios?.length || 0} cenário(s) serão movidos para a Sprint de destino.
                 </p>
                 
                 <div class="mb-4">
-                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Sprint de Destino:</label>
+                    <label class="block text-sm font-medium mb-2" style="color: var(--color-text);">Sprint de Destino:</label>
                     <select id="select-sprint-destino-tarefa" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);">
                         <option value="">Selecione uma Sprint...</option>
                     </select>
@@ -16185,7 +16205,7 @@ window.abrirModalMudarTarefaSprint = (sprintId, tarefaId) => {
                 <button 
                     id="btn-cancelar-mudar-tarefa"
                     class="px-4 py-2 rounded-lg text-sm font-medium transition-all"
-                    style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                    style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);"
                     onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
                     onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
                 >
@@ -16194,9 +16214,9 @@ window.abrirModalMudarTarefaSprint = (sprintId, tarefaId) => {
                 <button 
                     id="btn-confirmar-mudar-tarefa"
                     class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all"
-                    style="background: rgb(46, 170, 220);"
-                    onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'"
-                    onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'"
+                    style="background: var(--color-action-primary);"
+                    onmouseover="this.style.opacity='0.9'"
+                    onmouseout="this.style.opacity='1'"
                     disabled
                 >
                     Mover Tarefa
@@ -16272,12 +16292,12 @@ const mostrarModalLoading = (mensagem, progresso = null) => {
             <div class="p-6">
                 <div class="flex flex-col items-center">
                     <div class="w-16 h-16 rounded-full mb-4 animate-spin" style="border: 4px solid rgba(46, 170, 220, 0.2); border-top-color: rgb(46, 170, 220);"></div>
-                    <h3 class="text-lg font-semibold mb-2 text-center" style="color: rgb(55, 53, 47);">${escapeHtml(mensagem)}</h3>
+                    <h3 class="text-lg font-semibold mb-2 text-center" style="color: var(--color-text);">${escapeHtml(mensagem)}</h3>
                     ${progresso !== null ? `
                     <div class="w-full rounded-full h-2.5 mb-2" style="background: rgba(55, 53, 47, 0.1);">
                         <div id="modal-loading-progress-bar" class="h-2.5 rounded-full transition-all duration-300" style="background: rgb(46, 170, 220); width: ${Math.min(100, Math.max(0, progresso))}%;"></div>
                     </div>
-                    <p id="modal-loading-progress-text" class="text-sm" style="color: rgba(55, 53, 47, 0.65);">${progresso.toFixed(0)}%</p>
+                    <p id="modal-loading-progress-text" class="text-sm" style="color: var(--color-text-secondary);">${progresso.toFixed(0)}%</p>
                     ` : ''}
                 </div>
             </div>
@@ -16533,20 +16553,20 @@ const moverTarefaEntreSprints = async (sprintOrigemId, tarefaId, sprintDestinoId
     }
 };
 
-// Função auxiliar para obter cores do status
+// Função auxiliar para obter cores do status usando variáveis CSS
 const getStatusColor = (status) => {
-    if (!status) return { bg: 'rgba(234, 179, 8, 0.2)', text: 'rgb(55, 53, 47)' };
+    if (!status) return { bg: 'var(--color-status-pendente)', text: 'var(--color-text)', opacity: '0.2' };
     const statusLower = status.toLowerCase();
     if (statusLower.includes('pendente') || statusLower.includes('penden')) {
-        return { bg: 'rgba(234, 179, 8, 0.2)', text: 'rgb(55, 53, 47)' };
+        return { bg: 'var(--color-status-pendente)', text: 'var(--color-text)', opacity: '0.2' };
     } else if (statusLower.includes('progresso') || statusLower.includes('progress')) {
-        return { bg: 'rgba(59, 130, 246, 0.2)', text: 'rgb(55, 53, 47)' };
+        return { bg: 'rgb(59, 130, 246)', text: 'var(--color-text)', opacity: '0.2' };
     } else if (statusLower.includes('aprovado') || statusLower.includes('aprovad')) {
-        return { bg: 'rgba(34, 197, 94, 0.2)', text: 'rgb(55, 53, 47)' };
+        return { bg: 'var(--color-status-aprovado)', text: 'var(--color-text)', opacity: '0.2' };
     } else if (statusLower.includes('falhou') || statusLower.includes('falh')) {
-        return { bg: 'rgba(239, 68, 68, 0.2)', text: 'rgb(55, 53, 47)' };
+        return { bg: 'var(--color-status-falhou)', text: 'var(--color-text)', opacity: '0.2' };
     }
-    return { bg: 'rgba(234, 179, 8, 0.2)', text: 'rgb(55, 53, 47)' };
+    return { bg: 'var(--color-status-pendente)', text: 'var(--color-text)', opacity: '0.2' };
 };
 
 // Função auxiliar para rastrear mudanças em cenários
@@ -16619,18 +16639,18 @@ const verHistoricoCenario = () => {
     
     let historicoHTML = `
         <div class="max-w-2xl mx-auto">
-            <div class="bg-white rounded-lg p-6 space-y-6" style="background: #ffffff;">
+            <div class="bg-white rounded-lg p-6 space-y-6" style="background: var(--color-bg);">
                 <!-- Informações Principais -->
                 <div class="space-y-4">
-                    <div class="flex items-center gap-3 pb-4 border-b" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="flex items-center gap-3 pb-4 border-b" style="border-color: var(--color-border);">
                         <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background: rgba(79, 70, 229, 0.1);">
                             <svg class="w-5 h-5" style="color: rgb(79, 70, 229);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-lg font-semibold" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Cenário sem título')}</h3>
-                            <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">ID: ${escapeHtml(cenario.id || '-')}</p>
+                            <h3 class="text-lg font-semibold" style="color: var(--color-text);">${escapeHtml(cenario.titulo || 'Cenário sem título')}</h3>
+                            <p class="text-sm" style="color: var(--color-text-secondary);">ID: ${escapeHtml(cenario.id || '-')}</p>
                         </div>
                     </div>
                     
@@ -16638,11 +16658,11 @@ const verHistoricoCenario = () => {
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="space-y-3">
                             <div>
-                                <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">FUNCIONALIDADE</p>
-                                <p class="text-sm font-medium" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.funcionalidade || '-')}</p>
+                                <p class="text-xs font-medium mb-1" style="color: var(--color-text-secondary);">FUNCIONALIDADE</p>
+                                <p class="text-sm font-medium" style="color: var(--color-text);">${escapeHtml(cenario.funcionalidade || '-')}</p>
                             </div>
                             <div>
-                                <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">STATUS</p>
+                                <p class="text-xs font-medium mb-1" style="color: var(--color-text-secondary);">STATUS</p>
                                 <span class="inline-block px-2 py-1 rounded text-xs font-medium" style="background: ${statusColor.bg}; color: ${statusColor.text};">
                                     ${escapeHtml(cenario.status || 'Pendente')}
                                 </span>
@@ -16650,45 +16670,45 @@ const verHistoricoCenario = () => {
                         </div>
                         <div class="space-y-3">
                             <div>
-                                <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">SPRINT</p>
-                                <p class="text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(sprint.nome || '-')}</p>
+                                <p class="text-xs font-medium mb-1" style="color: var(--color-text-secondary);">SPRINT</p>
+                                <p class="text-sm" style="color: var(--color-text);">${escapeHtml(sprint.nome || '-')}</p>
                             </div>
                             <div>
-                                <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">TAREFA</p>
-                                <p class="text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(tarefa.titulo || '-')}</p>
+                                <p class="text-xs font-medium mb-1" style="color: var(--color-text-secondary);">TAREFA</p>
+                                <p class="text-sm" style="color: var(--color-text);">${escapeHtml(tarefa.titulo || '-')}</p>
                             </div>
                         </div>
                     </div>
                     
                     <!-- Informações de Data -->
-                    <div class="pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+                    <div class="pt-4 border-t" style="border-color: var(--color-border);">
                         <div class="space-y-3">
                             <div class="flex items-start gap-3">
-                                <svg class="w-5 h-5 mt-0.5" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-5 h-5 mt-0.5" style="color: var(--color-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                 </svg>
                                 <div class="flex-1">
-                                    <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">CRIADO EM</p>
-                                    <p class="text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(criadoEm)}</p>
+                                    <p class="text-xs font-medium mb-1" style="color: var(--color-text-secondary);">CRIADO EM</p>
+                                    <p class="text-sm" style="color: var(--color-text);">${escapeHtml(criadoEm)}</p>
                                 </div>
                             </div>
                             <div class="flex items-start gap-3">
-                                <svg class="w-5 h-5 mt-0.5" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-5 h-5 mt-0.5" style="color: var(--color-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
                                 <div class="flex-1">
-                                    <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">ÚLTIMA ATUALIZAÇÃO</p>
-                                    <p class="text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(atualizadoEm)}</p>
+                                    <p class="text-xs font-medium mb-1" style="color: var(--color-text-secondary);">ÚLTIMA ATUALIZAÇÃO</p>
+                                    <p class="text-sm" style="color: var(--color-text);">${escapeHtml(atualizadoEm)}</p>
                                 </div>
                             </div>
                             ${cenario.ownerId ? `
                             <div class="flex items-start gap-3">
-                                <svg class="w-5 h-5 mt-0.5" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-5 h-5 mt-0.5" style="color: var(--color-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                                 </svg>
                                 <div class="flex-1">
-                                    <p class="text-xs font-medium mb-1" style="color: rgba(55, 53, 47, 0.65);">CRIADO POR</p>
-                                    <p class="text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(criadoPor)}</p>
+                                    <p class="text-xs font-medium mb-1" style="color: var(--color-text-secondary);">CRIADO POR</p>
+                                    <p class="text-sm" style="color: var(--color-text);">${escapeHtml(criadoPor)}</p>
                                 </div>
                             </div>
                             ` : ''}
@@ -16696,8 +16716,8 @@ const verHistoricoCenario = () => {
                     </div>
                     
                     <!-- Histórico Detalhado -->
-                    <div class="pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-                        <h4 class="text-sm font-semibold mb-3" style="color: rgb(55, 53, 47);">Histórico de Alterações</h4>
+                    <div class="pt-4 border-t" style="border-color: var(--color-border);">
+                        <h4 class="text-sm font-semibold mb-3" style="color: var(--color-text);">Histórico de Alterações</h4>
                         ${cenario.historico && Array.isArray(cenario.historico) && cenario.historico.length > 0 ? `
                             <div class="space-y-3 max-h-96 overflow-y-auto">
                                 ${cenario.historico.slice().reverse().map((entrada, idx) => {
@@ -16714,9 +16734,9 @@ const verHistoricoCenario = () => {
                                     };
                                     
                                     return `
-                                        <div class="p-3 rounded-lg border" style="border-color: rgba(55, 53, 47, 0.09); background: rgba(55, 53, 47, 0.02);">
+                                        <div class="p-3 rounded-lg border" style="border-color: var(--color-border); background: rgba(55, 53, 47, 0.02);">
                                             <div class="flex items-center justify-between mb-2">
-                                                <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(dataFormatada)}</span>
+                                                <span class="text-xs font-medium" style="color: var(--color-text-secondary);">${escapeHtml(dataFormatada)}</span>
                                                 ${entrada.usuarioId && currentUser?.uid === entrada.usuarioId ? `
                                                     <span class="text-xs px-2 py-0.5 rounded" style="background: rgba(59, 130, 246, 0.1); color: rgb(59, 130, 246);">Você</span>
                                                 ` : entrada.usuarioId ? `
@@ -16734,9 +16754,9 @@ const verHistoricoCenario = () => {
                                                         const statusColorNovo = getStatusColor(valorNovo);
                                                         return `
                                                             <div class="flex items-center gap-2 text-xs">
-                                                                <span class="font-medium" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(campoNome)}:</span>
+                                                                <span class="font-medium" style="color: var(--color-text-secondary);">${escapeHtml(campoNome)}:</span>
                                                                 <span class="px-1.5 py-0.5 rounded text-xs" style="background: ${statusColorAntigo.bg}; color: ${statusColorAntigo.text};">${escapeHtml(valorAntigo)}</span>
-                                                                <svg class="w-3 h-3" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <svg class="w-3 h-3" style="color: var(--color-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                                                                 </svg>
                                                                 <span class="px-1.5 py-0.5 rounded text-xs" style="background: ${statusColorNovo.bg}; color: ${statusColorNovo.text};">${escapeHtml(valorNovo)}</span>
@@ -16745,7 +16765,7 @@ const verHistoricoCenario = () => {
                                                     } else {
                                                         return `
                                                             <div class="text-xs">
-                                                                <span class="font-medium" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(campoNome)}:</span>
+                                                                <span class="font-medium" style="color: var(--color-text-secondary);">${escapeHtml(campoNome)}:</span>
                                                                 <div class="mt-1 pl-3 border-l-2" style="border-color: rgba(55, 53, 47, 0.1);">
                                                                     <div class="text-xs mb-1" style="color: rgba(239, 68, 68, 0.8);">
                                                                         <span class="font-medium">Removido:</span> ${valorAntigo.length > 100 ? escapeHtml(valorAntigo.substring(0, 100)) + '...' : escapeHtml(valorAntigo)}
@@ -16765,10 +16785,10 @@ const verHistoricoCenario = () => {
                             </div>
                         ` : `
                             <div class="flex items-start gap-2 p-3 rounded" style="background: rgba(55, 53, 47, 0.02);">
-                                <svg class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: var(--color-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
-                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                                <p class="text-xs" style="color: var(--color-text-secondary);">
                                     Nenhuma alteração registrada ainda. O histórico será atualizado quando o cenário for editado.
                                 </p>
                             </div>
@@ -17134,7 +17154,7 @@ function renderizarRegistrosHoras(registros) {
     if (!registros || registros.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="10" class="px-4 py-8 text-center text-sm" style="color: rgba(55, 53, 47, 0.65);">
+                <td colspan="10" class="px-4 py-8 text-center text-sm" style="color: var(--color-text-secondary);">
                     Nenhum registro encontrado. Clique em "Novo Registro" para começar.
                 </td>
             </tr>
@@ -17146,26 +17166,26 @@ function renderizarRegistrosHoras(registros) {
         const corBadge = obterCorBadgeTipo(registro.tipo);
         return `
             <tr class="hover:bg-gray-50 transition-colors">
-                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${formatarData(registro.data)}</td>
-                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.diaSemana || ''}</td>
+                <td class="px-4 py-3 text-sm" style="color: var(--color-text);">${formatarData(registro.data)}</td>
+                <td class="px-4 py-3 text-sm" style="color: var(--color-text);">${registro.diaSemana || ''}</td>
                 <td class="px-4 py-3">
                     <span class="px-2 py-1 text-xs font-medium rounded" style="background: ${corBadge.bg}; color: ${corBadge.text};">${registro.tipo || ''}</span>
                 </td>
-                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.idExterno || '-'}</td>
-                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.nomeAtividade || ''}</td>
-                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.tarefaDescricao || ''}</td>
-                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.horaInicio || ''}</td>
-                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.horaFim || ''}</td>
-                <td class="px-4 py-3 text-sm font-semibold" style="color: rgb(55, 53, 47);">${registro.total || '00:00'}</td>
+                <td class="px-4 py-3 text-sm" style="color: var(--color-text);">${registro.idExterno || '-'}</td>
+                <td class="px-4 py-3 text-sm" style="color: var(--color-text);">${registro.nomeAtividade || ''}</td>
+                <td class="px-4 py-3 text-sm" style="color: var(--color-text);">${registro.tarefaDescricao || ''}</td>
+                <td class="px-4 py-3 text-sm" style="color: var(--color-text);">${registro.horaInicio || ''}</td>
+                <td class="px-4 py-3 text-sm" style="color: var(--color-text);">${registro.horaFim || ''}</td>
+                <td class="px-4 py-3 text-sm font-semibold" style="color: var(--color-text);">${registro.total || '00:00'}</td>
                 <td class="px-4 py-3">
                     <div class="flex items-center gap-2">
                         <button onclick="editarRegistroHoras('${registro.id}')" class="p-1 rounded hover:bg-gray-100" title="Editar">
-                            <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4" style="color: var(--color-text-secondary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                             </svg>
                         </button>
                         <button onclick="excluirRegistroHoras('${registro.id}')" class="p-1 rounded hover:bg-red-50" title="Excluir">
-                            <svg class="w-4 h-4" style="color: rgb(235, 87, 87);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4" style="color: var(--color-action-danger);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                             </svg>
                         </button>
@@ -17270,7 +17290,7 @@ function atualizarGraficoDistribuicaoTipo(registros) {
     
     // Verifica se Chart.js está disponível
     if (typeof Chart === 'undefined') {
-        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Chart.js não está disponível. Gráficos não podem ser exibidos.</div>';
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: var(--color-text-secondary);">Chart.js não está disponível. Gráficos não podem ser exibidos.</div>';
         return;
     }
     
@@ -17287,7 +17307,7 @@ function atualizarGraficoDistribuicaoTipo(registros) {
     const valores = Object.values(horasPorTipo);
     
     if (tipos.length === 0) {
-        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Nenhum dado para exibir</div>';
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: var(--color-text-secondary);">Nenhum dado para exibir</div>';
         return;
     }
     
@@ -17357,7 +17377,7 @@ function atualizarGraficoEvolucaoHoras(registros) {
     
     // Verifica se Chart.js está disponível
     if (typeof Chart === 'undefined') {
-        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Chart.js não está disponível. Gráficos não podem ser exibidos.</div>';
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: var(--color-text-secondary);">Chart.js não está disponível. Gráficos não podem ser exibidos.</div>';
         return;
     }
     
@@ -17383,7 +17403,7 @@ function atualizarGraficoEvolucaoHoras(registros) {
     const valores = datas.map(data => horasPorData[data]);
     
     if (datas.length === 0) {
-        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Nenhum dado para exibir</div>';
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: var(--color-text-secondary);">Nenhum dado para exibir</div>';
         return;
     }
     
@@ -17492,7 +17512,7 @@ function atualizarEstatisticasProjetos(registros) {
     
     if (projetosOrdenados.length === 0) {
         container.innerHTML = `
-            <div class="text-center py-8 text-sm" style="color: rgba(55, 53, 47, 0.65);">
+            <div class="text-center py-8 text-sm" style="color: var(--color-text-secondary);">
                 Nenhum projeto encontrado nos registros.
             </div>
         `;
@@ -17507,23 +17527,23 @@ function atualizarEstatisticasProjetos(registros) {
         const barraWidth = totalGeral > 0 ? (data.total / totalGeral) * 100 : 0;
         
         return `
-            <div class="border rounded-lg p-4 hover:shadow-md transition-shadow mb-3" style="border-color: rgba(55, 53, 47, 0.09);">
+            <div class="border rounded-lg p-4 hover:shadow-md transition-shadow mb-3" style="border-color: var(--color-border);">
                 <div class="flex items-center justify-between mb-2">
                     <div class="flex-1">
-                        <h4 class="font-semibold text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(projeto)}</h4>
-                        <p class="text-xs mt-1" style="color: rgba(55, 53, 47, 0.65);">
+                        <h4 class="font-semibold text-sm" style="color: var(--color-text);">${escapeHtml(projeto)}</h4>
+                        <p class="text-xs mt-1" style="color: var(--color-text-secondary);">
                             ${data.registros} registro${data.registros !== 1 ? 's' : ''} • ${porcentagem}% do total
                         </p>
                     </div>
                     <div class="text-right">
-                        <div class="text-lg font-bold" style="color: rgb(55, 53, 47);">${formatarMinutos(data.total)}</div>
-                        <div class="text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                        <div class="text-lg font-bold" style="color: var(--color-text);">${formatarMinutos(data.total)}</div>
+                        <div class="text-xs" style="color: var(--color-text-secondary);">
                             Média: ${formatarMinutos(Math.round(data.total / data.registros))}
                         </div>
                     </div>
                 </div>
                 <div class="mt-3">
-                    <div class="h-2 bg-gray-200 rounded-full overflow-hidden" style="background: rgba(55, 53, 47, 0.08);">
+                    <div class="h-2 bg-gray-200 rounded-full overflow-hidden" style="background: var(--color-bg-secondary);">
                         <div class="h-full rounded-full transition-all" style="background: rgb(46, 170, 220); width: ${barraWidth}%;"></div>
                     </div>
                 </div>
