@@ -74,6 +74,7 @@ import {
     onSnapshot,
     addDoc,
     updateDoc,
+    getDocs,
     doc as docFn
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -997,11 +998,11 @@ const alternarModoSelecao = () => {
             btnModoSelecao.onmouseout = function() { this.style.backgroundColor = 'rgba(46, 170, 220, 0.1)'; };
         } else {
             textoModoSelecao.textContent = 'Ativar Seleção Múltipla';
-            btnModoSelecao.style.background = 'rgba(55, 53, 47, 0.06)';
-            btnModoSelecao.style.color = 'rgb(55, 53, 47)';
+            btnModoSelecao.style.background = 'var(--color-bg-secondary)';
+            btnModoSelecao.style.color = 'var(--color-text)';
             // Restaura hover padrão
-            btnModoSelecao.onmouseover = function() { this.style.backgroundColor = 'rgba(55, 53, 47, 0.1)'; };
-            btnModoSelecao.onmouseout = function() { this.style.backgroundColor = 'rgba(55, 53, 47, 0.06)'; };
+            btnModoSelecao.onmouseover = function() { this.style.backgroundColor = 'var(--color-bg-hover)'; };
+            btnModoSelecao.onmouseout = function() { this.style.backgroundColor = 'var(--color-bg-secondary)'; };
         }
     }
     
@@ -1861,8 +1862,10 @@ const _renderizarSprintsDashboardOriginal = async () => {
     // Renderiza cada sprint
     sprintsOrdenadas.forEach(sprint => {
         const card = document.createElement('div');
-        card.className = 'sprint-card bg-white rounded-lg border p-6 cursor-pointer fade-in';
-        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.className = 'sprint-card rounded-lg border p-6 cursor-pointer fade-in';
+        card.style.backgroundColor = 'var(--color-bg)';
+        card.style.borderColor = 'var(--color-border)';
+        card.style.color = 'var(--color-text)';
         card.setAttribute('data-sprint-id', sprint.id);
         
         // Hover effects (exatamente como no exemplo)
@@ -1930,10 +1933,10 @@ const _renderizarSprintsDashboardOriginal = async () => {
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
                         </div>
-                        <h3 class="text-base font-semibold truncate" style="color: rgb(55, 53, 47);">${escapeHtml(sprint.nome)}</h3>
+                        <h3 class="text-base font-semibold truncate" style="color: var(--color-text);">${escapeHtml(sprint.nome)}</h3>
                     </div>
                     ${sprint.descricao ? `
-                    <p class="text-sm mt-2 line-clamp-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(sprint.descricao)}</p>
+                    <p class="text-sm mt-2 line-clamp-2" style="color: var(--color-text-secondary);">${escapeHtml(sprint.descricao)}</p>
                     ` : ''}
                 </div>
                 <!-- Menu de ações -->
@@ -1957,9 +1960,9 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     <button 
                         class="btn-editar-sprint-dashboard p-1.5 rounded transition-colors"
                         data-sprint-id="${sprint.id}"
-                        style="color: rgba(55, 53, 47, 0.65);"
-                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'"
-                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'"
+                        style="color: var(--color-text-secondary);"
+                        onmouseover="this.style.backgroundColor='var(--color-bg-hover)'; this.style.color='var(--color-text)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-text-secondary)'"
                         title="Editar Sprint"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1971,9 +1974,9 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     <button 
                         class="btn-compartilhar-sprint-dashboard p-1.5 rounded transition-colors"
                         data-sprint-id="${sprint.id}"
-                        style="color: rgba(55, 53, 47, 0.65);"
-                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'"
-                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'"
+                        style="color: var(--color-text-secondary);"
+                        onmouseover="this.style.backgroundColor='var(--color-bg-hover)'; this.style.color='var(--color-text)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-text-secondary)'"
                         title="Compartilhar Sprint"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2004,18 +2007,18 @@ const _renderizarSprintsDashboardOriginal = async () => {
                         <svg width="13.9" height="13.9" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                         </svg>
-                        <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Tarefas</span>
+                        <span class="text-xs font-medium" style="color: var(--color-text-secondary);">Tarefas</span>
                     </div>
-                    <div class="text-xl font-semibold" style="color: rgb(55, 53, 47);">${tarefasCount}</div>
+                    <div class="text-xl font-semibold" style="color: var(--color-text);">${tarefasCount}</div>
                 </div>
                 <div class="px-3 py-2 rounded flex-1" style="background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.2); width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
                     <div class="flex items-center gap-2 mb-1">
                         <svg width="13.9" height="13.9" style="color: rgb(34, 197, 94);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
-                        <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Cenários</span>
+                        <span class="text-xs font-medium" style="color: var(--color-text-secondary);">Cenários</span>
                     </div>
-                    <div class="text-xl font-semibold" style="color: rgb(55, 53, 47);">${cenariosCount}</div>
+                    <div class="text-xl font-semibold" style="color: var(--color-text);">${cenariosCount}</div>
                 </div>
             </div>
             
@@ -2042,7 +2045,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
                 ` : ''}
                 ${sprint.sharedWith && Object.keys(sprint.sharedWith).length > 0 ? `
                 <div class="space-y-2">
-                    <div class="text-xs font-semibold mb-2" style="color: rgba(55, 53, 47, 0.65);">Compartilhado com:</div>
+                    <div class="text-xs font-semibold mb-2" style="color: var(--color-text-secondary);">Compartilhado com:</div>
                     <div id="shared-users-${sprint.id}" class="space-y-2">
                         <!-- Usuários compartilhados serão renderizados aqui -->
                     </div>
@@ -2052,7 +2055,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
             
             ${!estaNaLixeira ? `
             <!-- Indicador de clique -->
-            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: rgba(55, 53, 47, 0.09); color: rgba(55, 53, 47, 0.4);">
+            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: var(--color-border); color: var(--color-text-tertiary);">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path>
                 </svg>
@@ -2060,7 +2063,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
             </div>
             ` : `
             <!-- Indicador de lixeira -->
-            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: rgba(55, 53, 47, 0.09); color: rgba(235, 87, 87, 0.6);">
+            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: var(--color-border); color: var(--color-action-danger); opacity: 0.6;">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                 </svg>
@@ -2168,10 +2171,10 @@ const renderizarUsuariosCompartilhadosCard = async (sprintId, sprint) => {
                         <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                     </svg>
                 </div>
-                <span class="font-semibold" style="color: rgb(55, 53, 47);">${escapeHtml(userEmail)}</span>
-                <span class="font-normal" style="color: rgba(55, 53, 47, 0.65);">(${escapeHtml(userEmail)})</span>
-                <span class="w-1 h-1 rounded-full flex-shrink-0" style="background: rgba(55, 53, 47, 0.3);"></span>
-                <span style="color: rgba(55, 53, 47, 0.65);">Permissão:</span>
+                <span class="font-semibold" style="color: var(--color-text);">${escapeHtml(userEmail)}</span>
+                <span class="font-normal" style="color: var(--color-text-secondary);">(${escapeHtml(userEmail)})</span>
+                <span class="w-1 h-1 rounded-full flex-shrink-0" style="background: var(--color-text-tertiary);"></span>
+                <span style="color: var(--color-text-secondary);">Permissão:</span>
                 <button 
                     class="px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1.5 transition-colors flex-shrink-0"
                     style="background: rgba(46, 170, 220, 0.15); color: rgb(46, 170, 220);"
@@ -2232,8 +2235,8 @@ const renderizarSprintsAtivas = (lista) => {
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                     </svg>
                 </div>
-                <p class="text-sm font-semibold mb-1" style="color: rgb(55, 53, 47);">Nenhuma sprint encontrada</p>
-                <p class="text-xs mb-4" style="color: rgba(55, 53, 47, 0.65);">Crie sua primeira sprint para começar</p>
+                <p class="text-sm font-semibold mb-1" style="color: var(--color-text);">Nenhuma sprint encontrada</p>
+                <p class="text-xs mb-4" style="color: var(--color-text-secondary);">Crie sua primeira sprint para começar</p>
                 <button 
                     id="btn-criar-primeira-sprint" 
                     class="px-3 py-1.5 rounded text-sm text-white transition-colors" 
@@ -2277,7 +2280,7 @@ const renderizarSprintsAtivas = (lista) => {
         // Hover effects inline (para garantir funcionamento)
         if (!isSelected) {
             item.onmouseover = function() {
-                this.style.backgroundColor = 'rgba(55, 53, 47, 0.03)';
+                this.style.backgroundColor = 'var(--color-bg-hover)';
                 this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
             };
             item.onmouseout = function() {
@@ -2292,15 +2295,15 @@ const renderizarSprintsAtivas = (lista) => {
         
         item.innerHTML = `
             <div class="flex items-center gap-2 ${totalTarefas > 0 || totalCenarios > 0 ? 'mb-1' : ''}">
-                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: ${isSelected ? 'rgb(46, 170, 220)' : 'rgba(55, 53, 47, 0.4)'};">
+                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: ${isSelected ? 'var(--color-action-primary)' : 'var(--color-text-tertiary)'};">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
-                <span class="text-sm font-medium flex-1 truncate sprint-name" style="color: rgb(55, 53, 47);">
+                <span class="text-sm font-medium flex-1 truncate sprint-name" style="color: var(--color-text);">
                     ${escapeHtml(sprint.nome)}
                 </span>
             </div>
             ${totalTarefas > 0 || totalCenarios > 0 ? `
-                <div class="flex items-center gap-3 text-xs ml-5" style="color: rgba(55, 53, 47, 0.4);">
+                <div class="flex items-center gap-3 text-xs ml-5" style="color: var(--color-text-tertiary);">
                     <span class="flex items-center gap-1 whitespace-nowrap">
                         <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
@@ -2362,7 +2365,7 @@ const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
         
         item.className = 'px-2 py-1.5 rounded mb-0.5 border border-transparent opacity-75';
         item.style.backgroundColor = 'rgba(242, 241, 238, 0.6)';
-        item.style.color = 'rgba(55, 53, 47, 0.65)';
+        item.style.color = 'var(--color-text-secondary)';
         item.innerHTML = `
             <div class="flex items-start justify-between mb-1">
                 <div class="flex items-center flex-1 min-w-0">
@@ -2538,7 +2541,7 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
             </div>
             ${
                 dataFormatada
-                    ? `<div class="mt-2 flex"><span class="text-xs whitespace-nowrap" style="color: rgba(55, 53, 47, 0.4);">${dataFormatada}</span></div>`
+                    ? `<div class="mt-2 flex"><span class="text-xs whitespace-nowrap" style="color: var(--color-text-tertiary);">${dataFormatada}</span></div>`
                     : ''
             }
         </div>
@@ -2631,11 +2634,11 @@ const renderizarTarefas = () => {
         kanbanBoard.innerHTML = `
             <div class="flex-1 flex items-center justify-center">
                 <div class="text-center">
-                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(55, 53, 47, 0.4);">
+                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--color-text-tertiary);">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
-                    <p class="text-xl font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhuma Sprint selecionada</p>
-                    <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Selecione uma sprint no painel lateral para visualizar as tarefas</p>
+                    <p class="text-xl font-semibold mb-2" style="color: var(--color-text);">Nenhuma Sprint selecionada</p>
+                    <p class="text-sm" style="color: var(--color-text-secondary);">Selecione uma sprint no painel lateral para visualizar as tarefas</p>
                 </div>
             </div>
         `;
@@ -2743,11 +2746,11 @@ const renderizarTarefas = () => {
         kanbanBoard.innerHTML = `
             <div class="flex-1 flex items-center justify-center">
                 <div class="text-center">
-                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(55, 53, 47, 0.4);">
+                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--color-text-tertiary);">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                 </svg>
-                    <p class="text-xl font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhuma tarefa nesta Sprint</p>
-                    <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Clique em "Nova Tarefa" para começar</p>
+                    <p class="text-xl font-semibold mb-2" style="color: var(--color-text);">Nenhuma tarefa nesta Sprint</p>
+                    <p class="text-sm" style="color: var(--color-text-secondary);">Clique em "Nova Tarefa" para começar</p>
                 </div>
             </div>
         `;
@@ -2771,8 +2774,8 @@ const renderizarTarefas = () => {
                 <div class="px-3 py-2 flex items-center flex-shrink-0">
                     <div class="flex items-center gap-2 min-w-0">
                         <div class="w-3 h-3 rounded flex-shrink-0" style="background: ${status.cor};"></div>
-                        <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${status.nome}</h3>
-                        <span class="px-1.5 py-0.5 text-xs rounded flex-shrink-0 coluna-contador-${status.id}" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">
+                        <h3 class="text-sm font-semibold truncate" style="color: var(--color-text);">${status.nome}</h3>
+                        <span class="px-1.5 py-0.5 text-xs rounded flex-shrink-0 coluna-contador-${status.id}" style="background: var(--color-bg-secondary); color: var(--color-text-secondary);">
                             ${tarefasStatus.length}
                         </span>
                     </div>
@@ -2785,7 +2788,7 @@ const renderizarTarefas = () => {
                     }).join('')}
                     ${tarefasStatus.length === 0 ? `
                         <div class="text-center py-8 px-4">
-                            <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">${status.id === 'falhou' ? 'Nenhuma tarefa falhou' : `Nenhuma tarefa ${status.id}`}</p>
+                            <p class="text-xs" style="color: var(--color-text-tertiary);">${status.id === 'falhou' ? 'Nenhuma tarefa falhou' : `Nenhuma tarefa ${status.id}`}</p>
                         </div>
                     ` : ''}
                 </div>
@@ -3071,7 +3074,7 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
                 </div>
             </div>
             <!-- Segunda linha: Título -->
-            <h3 class="text-base font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+            <h3 class="text-base font-semibold mb-1 truncate" style="color: var(--color-text);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
             <!-- Funcionalidade -->
             <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
         </div>
@@ -9208,6 +9211,15 @@ onAuthStateChanged(auth, async (user) => {
     await ensureUserProfile(user);
     await loadCurrentUserProfile();
     
+    // Carrega tema do Firestore quando usuário faz login
+    if (window.themeService && window.themeService.loadFromFirestore) {
+        try {
+            await window.themeService.loadFromFirestore();
+        } catch (error) {
+            console.warn('Erro ao carregar tema do Firestore após login:', error);
+        }
+    }
+    
     // Executa migração de dados uma vez (migra sprints sem ownerId)
     if (typeof migrarDadosParaSistemaCompartilhamento === 'function') {
         await migrarDadosParaSistemaCompartilhamento(user);
@@ -12496,6 +12508,19 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // 16.2. Navegação: Controle de Horas
+    const btnOpenControleHoras = document.getElementById('btn-open-controle-horas');
+    if (btnOpenControleHoras) {
+        btnOpenControleHoras.addEventListener('click', () => {
+            try {
+                mostrarView('controle-horas');
+            } catch (error) {
+                console.error('Erro ao abrir view controle-horas via mostrarView:', error);
+            }
+            fecharMenuMobile();
+        });
+    }
+
     
     // 16.1. Navegação Mobile
     // Menu mobile do topo foi removido - usando barra de navegação no rodapé
@@ -13066,7 +13091,73 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
                 
+                // Atualiza estado do toggle de tema
+                updateThemeToggleUI();
+                
                 modal.classList.remove('hidden');
+            }
+        });
+    }
+    
+    // Função para atualizar UI do toggle de tema
+    function updateThemeToggleUI() {
+        const themeService = window.themeService;
+        if (!themeService) return;
+        
+        const currentTheme = themeService.getTheme();
+        const toggle = document.getElementById('settings-theme-toggle');
+        const toggleThumb = document.getElementById('settings-theme-toggle-thumb');
+        const themeLabel = document.getElementById('settings-theme-label');
+        const iconLight = document.getElementById('settings-theme-icon-light');
+        const iconDark = document.getElementById('settings-theme-icon-dark');
+        
+        if (toggle) {
+            const isDark = currentTheme === 'dark';
+            toggle.setAttribute('aria-checked', isDark.toString());
+            
+            // Atualiza posição do thumb
+            if (toggleThumb) {
+                if (isDark) {
+                    toggleThumb.style.transform = 'translateX(1.25rem)'; // translate-x-5
+                    toggle.style.background = 'rgb(46, 170, 220)'; // Mantém cor primária
+                } else {
+                    toggleThumb.style.transform = 'translateX(0.25rem)'; // translate-x-1
+                    toggle.style.background = 'rgb(156, 163, 175)'; // gray-400
+                }
+            }
+        }
+        
+        if (themeLabel) {
+            themeLabel.textContent = currentTheme === 'dark' ? 'Escuro' : 'Claro';
+        }
+        
+        if (iconLight && iconDark) {
+            if (currentTheme === 'dark') {
+                iconLight.classList.add('hidden');
+                iconDark.classList.remove('hidden');
+            } else {
+                iconLight.classList.remove('hidden');
+                iconDark.classList.add('hidden');
+            }
+        }
+    }
+    
+    // Handler do toggle de tema
+    const themeToggle = document.getElementById('settings-theme-toggle');
+    if (themeToggle) {
+        themeToggle.addEventListener('click', async () => {
+            const themeService = window.themeService;
+            if (!themeService) {
+                console.warn('ThemeService não está disponível');
+                return;
+            }
+            
+            try {
+                await themeService.toggleTheme();
+                updateThemeToggleUI();
+            } catch (error) {
+                console.error('Erro ao alternar tema:', error);
+                mostrarModalErro('Erro ao alterar tema. Tente novamente.');
             }
         });
     }
@@ -16709,6 +16800,1175 @@ window.exportarCenariosParaImportacaoControlQA = () => {
 window.insertGherkinTemplate = insertGherkinTemplate;
 window.updateCharCountCenario = updateCharCountCenario;
 window.atualizarStatusBadge = atualizarStatusBadge;
+
+// ===============================
+// CONTROLE DE HORAS - FUNÇÕES
+// ===============================
+
+// Função para calcular dia da semana
+function obterDiaSemana(data) {
+    const dias = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+    const dataObj = new Date(data + 'T00:00:00');
+    return dias[dataObj.getDay()];
+}
+
+// Função para calcular total de horas
+function calcularTotalHoras(horaInicio, horaFim) {
+    if (!horaInicio || !horaFim) return '00:00';
+    
+    const [hInicio, mInicio] = horaInicio.split(':').map(Number);
+    const [hFim, mFim] = horaFim.split(':').map(Number);
+    
+    const totalMinutos = (hFim * 60 + mFim) - (hInicio * 60 + mInicio);
+    
+    if (totalMinutos < 0) {
+        return '00:00'; // Hora fim menor que início
+    }
+    
+    const horas = Math.floor(totalMinutos / 60);
+    const minutos = totalMinutos % 60;
+    
+    return `${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}`;
+}
+
+// Função para atualizar total calculado no modal
+function atualizarTotalCalculado() {
+    const horaInicio = document.getElementById('registro-hora-inicio')?.value || '';
+    const horaFim = document.getElementById('registro-hora-fim')?.value || '';
+    const totalCalculado = document.getElementById('registro-total-calculado');
+    
+    if (totalCalculado) {
+        totalCalculado.textContent = calcularTotalHoras(horaInicio, horaFim);
+    }
+}
+
+// Função para abrir modal de novo registro
+async function abrirModalRegistroHoras(registroId = null) {
+    const modal = document.getElementById('modal-novo-registro-horas');
+    const form = document.getElementById('form-registro-horas');
+    const titulo = document.getElementById('modal-titulo-horas');
+    
+    if (!modal || !form) {
+        console.error('Modal ou formulário não encontrado');
+        return;
+    }
+    
+    // Limpar formulário
+    form.reset();
+    
+    // Definir data padrão como hoje
+    const hoje = new Date().toISOString().split('T')[0];
+    const dataInput = document.getElementById('registro-data');
+    if (dataInput) {
+        dataInput.value = hoje;
+    }
+    
+    // Atualizar título
+    if (titulo) {
+        titulo.textContent = registroId ? 'Editar Registro de Horas' : 'Novo Registro de Horas';
+    }
+    
+    // Armazenar ID do registro para edição
+    form.dataset.registroId = registroId || '';
+    
+    // Se for edição, carregar dados do registro
+    if (registroId) {
+        try {
+            const TIME_ENTRIES_COLLECTION = 'timeEntries';
+            const firestoreSvc = window.firestoreService;
+            let registro = null;
+            
+            if (firestoreSvc && firestoreSvc.get) {
+                registro = await firestoreSvc.get(TIME_ENTRIES_COLLECTION, registroId);
+            } else {
+                const { getDoc, doc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+                const docRef = doc(db, TIME_ENTRIES_COLLECTION, registroId);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    registro = { id: docSnap.id, ...docSnap.data() };
+                }
+            }
+            
+            if (registro && !registro.excluido) {
+                // Preencher formulário com dados do registro
+                if (document.getElementById('registro-data')) {
+                    document.getElementById('registro-data').value = registro.data || hoje;
+                }
+                if (document.getElementById('registro-tipo')) {
+                    document.getElementById('registro-tipo').value = registro.tipo || 'Testing';
+                }
+                if (document.getElementById('registro-id-externo')) {
+                    document.getElementById('registro-id-externo').value = registro.idExterno || '';
+                }
+                if (document.getElementById('registro-atividade')) {
+                    document.getElementById('registro-atividade').value = registro.nomeAtividade || '';
+                }
+                if (document.getElementById('registro-descricao')) {
+                    document.getElementById('registro-descricao').value = registro.tarefaDescricao || '';
+                }
+                if (document.getElementById('registro-hora-inicio')) {
+                    document.getElementById('registro-hora-inicio').value = registro.horaInicio || '';
+                }
+                if (document.getElementById('registro-hora-fim')) {
+                    document.getElementById('registro-hora-fim').value = registro.horaFim || '';
+                }
+                
+                // Atualizar total calculado
+                atualizarTotalCalculado();
+            } else {
+                mostrarModalErro('Registro não encontrado ou foi excluído.');
+                return;
+            }
+        } catch (error) {
+            console.error('Erro ao carregar registro para edição:', error);
+            mostrarModalErro('Erro ao carregar registro para edição: ' + (error.message || 'Erro desconhecido'));
+            return;
+        }
+    }
+    
+    // Mostrar modal
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+}
+
+// Função para fechar modal
+function fecharModalRegistroHoras() {
+    const modal = document.getElementById('modal-novo-registro-horas');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+    }
+}
+
+// Função para salvar registro
+async function salvarRegistroHoras(dados, registroId = null) {
+    try {
+        // Validações básicas
+        if (!dados.data || !dados.tipo || !dados.nomeAtividade || !dados.tarefaDescricao || !dados.horaInicio || !dados.horaFim) {
+            mostrarModalErro('Por favor, preencha todos os campos obrigatórios.');
+            return;
+        }
+        
+        // Validar que hora fim é maior que hora início
+        const total = calcularTotalHoras(dados.horaInicio, dados.horaFim);
+        if (total === '00:00' && dados.horaInicio && dados.horaFim) {
+            const [hInicio] = dados.horaInicio.split(':').map(Number);
+            const [hFim] = dados.horaFim.split(':').map(Number);
+            if (hFim <= hInicio) {
+                mostrarModalErro('A hora de fim deve ser maior que a hora de início.');
+                return;
+            }
+        }
+        
+        // Obtém o usuário atual de múltiplas fontes para garantir que está disponível
+        let user = currentUser;
+        if (!user || !user.uid) {
+            // Tenta obter do appState
+            if (appState && appState.currentUser) {
+                user = appState.currentUser;
+            }
+            // Tenta obter diretamente do auth
+            if ((!user || !user.uid) && typeof auth !== 'undefined' && auth.currentUser) {
+                user = auth.currentUser;
+            }
+        }
+        
+        if (!user || !user.uid) {
+            mostrarModalErro('Você precisa estar autenticado para salvar registros. Por favor, faça login novamente.');
+            return;
+        }
+        
+        // Garante que ownerId é uma string válida
+        // Prioriza auth.currentUser.uid se disponível, pois é a fonte mais confiável
+        let ownerId = null;
+        if (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid) {
+            ownerId = String(auth.currentUser.uid).trim();
+        } else if (user && user.uid) {
+            ownerId = String(user.uid).trim();
+        }
+        
+        if (!ownerId || ownerId.length === 0) {
+            console.error('Erro: Não foi possível obter o ID do usuário autenticado.', {
+                hasAuth: typeof auth !== 'undefined',
+                hasCurrentUser: typeof auth !== 'undefined' && auth.currentUser,
+                authUid: typeof auth !== 'undefined' && auth.currentUser ? auth.currentUser.uid : null,
+                userUid: user ? user.uid : null
+            });
+            mostrarModalErro('Erro: ID do usuário inválido. Por favor, faça login novamente.');
+            return;
+        }
+        
+        // Validação final: garante que ownerId corresponde ao usuário autenticado
+        if (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid !== ownerId) {
+            console.warn('Aviso: ownerId não corresponde ao usuário autenticado. Corrigindo...', {
+                ownerId,
+                authUid: auth.currentUser.uid
+            });
+            ownerId = String(auth.currentUser.uid).trim();
+        }
+        
+        // Calcular dia da semana
+        const diaSemana = obterDiaSemana(dados.data);
+        
+        const registro = {
+            data: dados.data,
+            diaSemana,
+            tipo: dados.tipo,
+            idExterno: dados.idExterno || '',
+            nomeAtividade: dados.nomeAtividade.trim(),
+            tarefaDescricao: dados.tarefaDescricao.trim(),
+            horaInicio: dados.horaInicio,
+            horaFim: dados.horaFim,
+            total,
+            ownerId: ownerId, // Garantido como string válida e correspondente ao usuário autenticado
+            atualizadoEm: new Date().toISOString(),
+            excluido: false
+        };
+        
+        // Se for novo registro, adiciona criadoEm
+        if (!registroId) {
+            registro.criadoEm = new Date().toISOString();
+        }
+        
+        // Validação final antes de salvar: garante que ownerId está presente e é válido
+        if (!registro.ownerId || typeof registro.ownerId !== 'string' || registro.ownerId.trim().length === 0) {
+            console.error('Erro crítico: ownerId inválido antes de salvar', registro);
+            mostrarModalErro('Erro interno: ID do usuário inválido. Por favor, recarregue a página e tente novamente.');
+            return;
+        }
+        
+        // Salvar no Firestore
+        const TIME_ENTRIES_COLLECTION = 'timeEntries';
+        
+        // Log de debug (apenas em desenvolvimento)
+        if (localStorage.getItem('controlqa_debug') === 'true') {
+            console.log('Salvando registro de horas:', {
+                registroId,
+                ownerId: registro.ownerId,
+                hasOwnerId: !!registro.ownerId,
+                ownerIdType: typeof registro.ownerId,
+                ownerIdLength: registro.ownerId ? registro.ownerId.length : 0
+            });
+        }
+        
+        // Tenta usar firestoreService se disponível
+        const firestoreSvc = window.firestoreService;
+        try {
+            if (registroId) {
+                // Atualizar registro existente
+                if (firestoreSvc && firestoreSvc.update) {
+                    await firestoreSvc.update(TIME_ENTRIES_COLLECTION, registroId, registro);
+                } else {
+                    // Fallback: usa Firestore diretamente
+                    const { updateDoc, doc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+                    await updateDoc(doc(db, TIME_ENTRIES_COLLECTION, registroId), registro);
+                }
+                mostrarModalSucesso('Registro de horas atualizado com sucesso!');
+            } else {
+                // Criar novo registro
+                if (firestoreSvc && firestoreSvc.add) {
+                    await firestoreSvc.add(TIME_ENTRIES_COLLECTION, registro);
+                } else {
+                    // Fallback: usa Firestore diretamente (db já está importado)
+                    await addDoc(collection(db, TIME_ENTRIES_COLLECTION), registro);
+                }
+                mostrarModalSucesso('Registro de horas salvo com sucesso!');
+            }
+        } catch (firestoreError) {
+            // Tratamento específico para erros de permissão
+            if (firestoreError.code === 'permission-denied') {
+                console.error('Erro de permissão ao salvar registro:', {
+                    code: firestoreError.code,
+                    message: firestoreError.message,
+                    ownerId: registro.ownerId,
+                    authUid: typeof auth !== 'undefined' && auth.currentUser ? auth.currentUser.uid : null,
+                    registro: { ...registro, ownerId: '[REDACTED]' } // Não loga ownerId completo por segurança
+                });
+                mostrarModalErro('Erro de permissão: Você não tem permissão para criar este registro. Verifique se está autenticado corretamente e tente fazer login novamente.');
+                return;
+            }
+            throw firestoreError; // Re-lança outros erros para tratamento geral
+        }
+        
+        fecharModalRegistroHoras();
+        
+        // Recarregar lista
+        if (typeof carregarRegistrosHoras === 'function') {
+            carregarRegistrosHoras();
+        }
+        
+    } catch (error) {
+        console.error('Erro ao salvar registro:', error);
+        
+        // Mensagem de erro mais detalhada
+        let mensagemErro = 'Erro ao salvar registro.';
+        if (error.code === 'permission-denied' || error.message?.includes('permission')) {
+            mensagemErro = 'Erro de permissão: Você não tem permissão para salvar este registro. Verifique se está autenticado corretamente.';
+        } else if (error.message) {
+            mensagemErro = `Erro ao salvar registro: ${error.message}`;
+        }
+        
+        mostrarModalErro(mensagemErro);
+    }
+}
+
+// Função formatarData já existe anteriormente no código (linha 13862)
+// Removida duplicação para evitar erro de sintaxe
+
+// Função para obter cor do badge por tipo
+function obterCorBadgeTipo(tipo) {
+    const cores = {
+        'Testing': { bg: 'rgba(79, 70, 229, 0.1)', text: 'rgb(79, 70, 229)' },
+        'Suporte': { bg: 'rgba(239, 68, 68, 0.1)', text: 'rgb(239, 68, 68)' },
+        'Reunião': { bg: 'rgba(34, 197, 94, 0.1)', text: 'rgb(34, 197, 94)' },
+        'Outro': { bg: 'rgba(107, 114, 128, 0.1)', text: 'rgb(107, 114, 128)' }
+    };
+    return cores[tipo] || cores['Outro'];
+}
+
+// Função para renderizar registros na tabela
+function renderizarRegistrosHoras(registros) {
+    const tbody = document.getElementById('tabela-registros-horas');
+    if (!tbody) return;
+    
+    if (!registros || registros.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="10" class="px-4 py-8 text-center text-sm" style="color: rgba(55, 53, 47, 0.65);">
+                    Nenhum registro encontrado. Clique em "Novo Registro" para começar.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = registros.map(registro => {
+        const corBadge = obterCorBadgeTipo(registro.tipo);
+        return `
+            <tr class="hover:bg-gray-50 transition-colors">
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${formatarData(registro.data)}</td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.diaSemana || ''}</td>
+                <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs font-medium rounded" style="background: ${corBadge.bg}; color: ${corBadge.text};">${registro.tipo || ''}</span>
+                </td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.idExterno || '-'}</td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.nomeAtividade || ''}</td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.tarefaDescricao || ''}</td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.horaInicio || ''}</td>
+                <td class="px-4 py-3 text-sm" style="color: rgb(55, 53, 47);">${registro.horaFim || ''}</td>
+                <td class="px-4 py-3 text-sm font-semibold" style="color: rgb(55, 53, 47);">${registro.total || '00:00'}</td>
+                <td class="px-4 py-3">
+                    <div class="flex items-center gap-2">
+                        <button onclick="editarRegistroHoras('${registro.id}')" class="p-1 rounded hover:bg-gray-100" title="Editar">
+                            <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                            </svg>
+                        </button>
+                        <button onclick="excluirRegistroHoras('${registro.id}')" class="p-1 rounded hover:bg-red-50" title="Excluir">
+                            <svg class="w-4 h-4" style="color: rgb(235, 87, 87);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// Função para converter horas:minutos em minutos
+function converterParaMinutos(tempo) {
+    if (!tempo || tempo === '00:00') return 0;
+    const [horas, minutos] = tempo.split(':').map(Number);
+    return horas * 60 + minutos;
+}
+
+// Função para formatar minutos em horas:minutos
+function formatarMinutos(minutos) {
+    const h = Math.floor(minutos / 60);
+    const m = minutos % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+// Função para calcular totais e métricas avançadas
+function calcularTotaisHoras(registros) {
+    const hoje = new Date().toISOString().split('T')[0];
+    const hojeObj = new Date(hoje);
+    const inicioSemana = new Date(hojeObj);
+    inicioSemana.setDate(hojeObj.getDate() - hojeObj.getDay());
+    const inicioMes = new Date(hojeObj.getFullYear(), hojeObj.getMonth(), 1);
+    
+    let totalHoje = 0;
+    let totalSemana = 0;
+    let totalMes = 0;
+    let totalAcumulado = 0;
+    let diasComRegistro = new Set();
+    let diasSemanaComRegistro = new Set();
+    let diasMesComRegistro = new Set();
+    
+    registros.forEach(registro => {
+        if (registro.excluido) return;
+        
+        const totalMinutos = converterParaMinutos(registro.total);
+        totalAcumulado += totalMinutos;
+        
+        const dataRegistro = new Date(registro.data + 'T00:00:00');
+        
+        if (registro.data === hoje) {
+            totalHoje += totalMinutos;
+            diasComRegistro.add(registro.data);
+        }
+        
+        if (dataRegistro >= inicioSemana) {
+            totalSemana += totalMinutos;
+            diasSemanaComRegistro.add(registro.data);
+        }
+        
+        if (dataRegistro >= inicioMes) {
+            totalMes += totalMinutos;
+            diasMesComRegistro.add(registro.data);
+        }
+    });
+    
+    // Calcula médias
+    const mediaHoje = totalHoje; // Já é o total do dia
+    const mediaSemana = diasSemanaComRegistro.size > 0 ? totalSemana / diasSemanaComRegistro.size : 0;
+    const mediaMes = diasMesComRegistro.size > 0 ? totalMes / diasMesComRegistro.size : 0;
+    
+    // Atualiza elementos
+    const totalHojeEl = document.getElementById('total-hoje');
+    const totalSemanaEl = document.getElementById('total-semana');
+    const totalMesEl = document.getElementById('total-mes');
+    const totalAcumuladoEl = document.getElementById('total-acumulado');
+    const mediaHojeEl = document.getElementById('media-hoje');
+    const mediaSemanaEl = document.getElementById('media-semana');
+    const mediaMesEl = document.getElementById('media-mes');
+    const registrosTotalEl = document.getElementById('registros-total');
+    
+    if (totalHojeEl) totalHojeEl.textContent = formatarMinutos(totalHoje);
+    if (totalSemanaEl) totalSemanaEl.textContent = formatarMinutos(totalSemana);
+    if (totalMesEl) totalMesEl.textContent = formatarMinutos(totalMes);
+    if (totalAcumuladoEl) totalAcumuladoEl.textContent = formatarMinutos(totalAcumulado);
+    if (mediaHojeEl) mediaHojeEl.textContent = `Hoje: ${formatarMinutos(mediaHoje)}`;
+    if (mediaSemanaEl) mediaSemanaEl.textContent = `Média diária: ${formatarMinutos(Math.round(mediaSemana))}`;
+    if (mediaMesEl) mediaMesEl.textContent = `Média diária: ${formatarMinutos(Math.round(mediaMes))}`;
+    if (registrosTotalEl) registrosTotalEl.textContent = `${registros.filter(r => !r.excluido).length} registros`;
+    
+    // Atualiza gráficos e estatísticas
+    atualizarGraficosHoras(registros);
+    atualizarEstatisticasProjetos(registros);
+}
+
+// Variáveis globais para gráficos
+let chartHorasTipo = null;
+let chartEvolucaoHoras = null;
+
+// Função para atualizar gráfico de distribuição por tipo
+function atualizarGraficoDistribuicaoTipo(registros) {
+    const ctx = document.getElementById('chart-horas-tipo');
+    if (!ctx) return;
+    
+    // Verifica se Chart.js está disponível
+    if (typeof Chart === 'undefined') {
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Chart.js não está disponível. Gráficos não podem ser exibidos.</div>';
+        return;
+    }
+    
+    // Agrupa por tipo
+    const horasPorTipo = {};
+    registros.forEach(registro => {
+        if (registro.excluido) return;
+        const tipo = registro.tipo || 'Outro';
+        const minutos = converterParaMinutos(registro.total);
+        horasPorTipo[tipo] = (horasPorTipo[tipo] || 0) + minutos;
+    });
+    
+    const tipos = Object.keys(horasPorTipo);
+    const valores = Object.values(horasPorTipo);
+    
+    if (tipos.length === 0) {
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Nenhum dado para exibir</div>';
+        return;
+    }
+    
+    // Cores para cada tipo
+    const cores = {
+        'Testing': 'rgba(46, 170, 220, 0.8)',
+        'Suporte': 'rgba(34, 197, 94, 0.8)',
+        'Reunião': 'rgba(168, 85, 247, 0.8)',
+        'Outro': 'rgba(251, 146, 60, 0.8)'
+    };
+    
+    const coresArray = tipos.map(tipo => cores[tipo] || 'rgba(156, 163, 175, 0.8)');
+    
+    try {
+        if (chartHorasTipo) {
+            chartHorasTipo.destroy();
+        }
+        
+        chartHorasTipo = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: tipos,
+                datasets: [{
+                    data: valores,
+                    backgroundColor: coresArray,
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true,
+                            font: { size: 12 }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const minutos = context.parsed;
+                                const horas = Math.floor(minutos / 60);
+                                const mins = minutos % 60;
+                                const total = valores.reduce((a, b) => a + b, 0);
+                                const porcentagem = total > 0 ? ((minutos / total) * 100).toFixed(1) : 0;
+                                return `${context.label}: ${horas}h ${mins}m (${porcentagem}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    } catch (error) {
+        console.error('Erro ao criar gráfico de distribuição:', error);
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(235, 87, 87, 0.8);">Erro ao renderizar gráfico</div>';
+    }
+}
+
+// Função para atualizar gráfico de evolução temporal
+function atualizarGraficoEvolucaoHoras(registros) {
+    const ctx = document.getElementById('chart-evolucao-horas');
+    if (!ctx) return;
+    
+    // Verifica se Chart.js está disponível
+    if (typeof Chart === 'undefined') {
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Chart.js não está disponível. Gráficos não podem ser exibidos.</div>';
+        return;
+    }
+    
+    const periodo = parseInt(document.getElementById('chart-evolucao-periodo')?.value || '30');
+    const hoje = new Date();
+    const dataInicio = new Date(hoje);
+    dataInicio.setDate(hoje.getDate() - periodo);
+    
+    // Agrupa por data
+    const horasPorData = {};
+    registros.forEach(registro => {
+        if (registro.excluido) return;
+        const dataRegistro = new Date(registro.data + 'T00:00:00');
+        if (dataRegistro >= dataInicio) {
+            const dataStr = registro.data;
+            const minutos = converterParaMinutos(registro.total);
+            horasPorData[dataStr] = (horasPorData[dataStr] || 0) + minutos;
+        }
+    });
+    
+    // Cria array de datas ordenadas
+    const datas = Object.keys(horasPorData).sort();
+    const valores = datas.map(data => horasPorData[data]);
+    
+    if (datas.length === 0) {
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(55, 53, 47, 0.65);">Nenhum dado para exibir</div>';
+        return;
+    }
+    
+    // Formata datas para exibição
+    const datasFormatadas = datas.map(data => {
+        const d = new Date(data + 'T00:00:00');
+        return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    });
+    
+    try {
+        if (chartEvolucaoHoras) {
+            chartEvolucaoHoras.destroy();
+        }
+        
+        chartEvolucaoHoras = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: datasFormatadas,
+                datasets: [{
+                    label: 'Horas Trabalhadas',
+                    data: valores,
+                    borderColor: 'rgb(46, 170, 220)',
+                    backgroundColor: 'rgba(46, 170, 220, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: 'rgb(46, 170, 220)',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const minutos = context.parsed.y;
+                                const horas = Math.floor(minutos / 60);
+                                const mins = minutos % 60;
+                                return `Horas: ${horas}h ${mins}m`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                const horas = Math.floor(value / 60);
+                                const mins = value % 60;
+                                return `${horas}h ${mins}m`;
+                            }
+                        },
+                        grid: { color: 'rgba(55, 53, 47, 0.05)' }
+                    },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    } catch (error) {
+        console.error('Erro ao criar gráfico de evolução:', error);
+        ctx.parentElement.innerHTML = '<div class="text-center py-12 text-sm" style="color: rgba(235, 87, 87, 0.8);">Erro ao renderizar gráfico</div>';
+    }
+}
+
+// Função para atualizar todos os gráficos
+function atualizarGraficosHoras(registros) {
+    atualizarGraficoDistribuicaoTipo(registros);
+    atualizarGraficoEvolucaoHoras(registros);
+}
+
+// Função para atualizar estatísticas por projeto
+function atualizarEstatisticasProjetos(registros) {
+    const container = document.getElementById('estatisticas-projetos');
+    if (!container) return;
+    
+    // Agrupa por projeto/atividade
+    const horasPorProjeto = {};
+    registros.forEach(registro => {
+        if (registro.excluido) return;
+        const projeto = registro.nomeAtividade || 'Sem projeto';
+        const minutos = converterParaMinutos(registro.total);
+        if (!horasPorProjeto[projeto]) {
+            horasPorProjeto[projeto] = {
+                total: 0,
+                registros: 0,
+                tipos: {}
+            };
+        }
+        horasPorProjeto[projeto].total += minutos;
+        horasPorProjeto[projeto].registros += 1;
+        const tipo = registro.tipo || 'Outro';
+        horasPorProjeto[projeto].tipos[tipo] = (horasPorProjeto[projeto].tipos[tipo] || 0) + minutos;
+    });
+    
+    // Ordena por total de horas (decrescente)
+    const projetosOrdenados = Object.entries(horasPorProjeto)
+        .sort((a, b) => b[1].total - a[1].total)
+        .slice(0, 10); // Top 10 projetos
+    
+    if (projetosOrdenados.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-8 text-sm" style="color: rgba(55, 53, 47, 0.65);">
+                Nenhum projeto encontrado nos registros.
+            </div>
+        `;
+        return;
+    }
+    
+    // Calcula total geral para porcentagem
+    const totalGeral = projetosOrdenados.reduce((sum, [_, data]) => sum + data.total, 0);
+    
+    container.innerHTML = projetosOrdenados.map(([projeto, data]) => {
+        const porcentagem = totalGeral > 0 ? ((data.total / totalGeral) * 100).toFixed(1) : 0;
+        const barraWidth = totalGeral > 0 ? (data.total / totalGeral) * 100 : 0;
+        
+        return `
+            <div class="border rounded-lg p-4 hover:shadow-md transition-shadow mb-3" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex-1">
+                        <h4 class="font-semibold text-sm" style="color: rgb(55, 53, 47);">${escapeHtml(projeto)}</h4>
+                        <p class="text-xs mt-1" style="color: rgba(55, 53, 47, 0.65);">
+                            ${data.registros} registro${data.registros !== 1 ? 's' : ''} • ${porcentagem}% do total
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-lg font-bold" style="color: rgb(55, 53, 47);">${formatarMinutos(data.total)}</div>
+                        <div class="text-xs" style="color: rgba(55, 53, 47, 0.65);">
+                            Média: ${formatarMinutos(Math.round(data.total / data.registros))}
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="h-2 bg-gray-200 rounded-full overflow-hidden" style="background: rgba(55, 53, 47, 0.08);">
+                        <div class="h-full rounded-full transition-all" style="background: rgb(46, 170, 220); width: ${barraWidth}%;"></div>
+                    </div>
+                </div>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    ${Object.entries(data.tipos).map(([tipo, minutos]) => {
+                        const corBadge = obterCorBadgeTipo(tipo);
+                        return `
+                            <span class="px-2 py-1 text-xs rounded" style="background: ${corBadge.bg}; color: ${corBadge.text};">
+                                ${tipo}: ${formatarMinutos(minutos)}
+                            </span>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// Função para exportar relatório CSV
+function exportarRelatorioHorasCSV(registros) {
+    if (!registros || registros.length === 0) {
+        mostrarModalAviso('Não há registros para exportar.');
+        return;
+    }
+    
+    // Headers
+    const headers = ['Data', 'Dia da Semana', 'Tipo', 'ID Externo', 'Atividade/Projeto', 'Tarefa/Descrição', 'Hora Início', 'Hora Fim', 'Total'];
+    
+    // Linhas
+    const linhas = registros
+        .filter(r => !r.excluido)
+        .map(registro => [
+            registro.data || '',
+            registro.diaSemana || '',
+            registro.tipo || '',
+            registro.idExterno || '',
+            registro.nomeAtividade || '',
+            registro.tarefaDescricao || '',
+            registro.horaInicio || '',
+            registro.horaFim || '',
+            registro.total || '00:00'
+        ]);
+    
+    // Cria CSV
+    const csvContent = [
+        headers.join(','),
+        ...linhas.map(linha => linha.map(campo => `"${String(campo).replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+    
+    // Download
+    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `relatorio_horas_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    mostrarModalSucesso('Relatório CSV exportado com sucesso!');
+}
+
+// Função para exportar relatório PDF (usando jsPDF se disponível)
+function exportarRelatorioHorasPDF(registros) {
+    if (!registros || registros.length === 0) {
+        mostrarModalAviso('Não há registros para exportar.');
+        return;
+    }
+    
+    // Verifica se jsPDF está disponível
+    if (typeof window.jspdf === 'undefined' && typeof window.jsPDF === 'undefined') {
+        mostrarModalAviso('Biblioteca jsPDF não está disponível. Exportando como CSV.');
+        exportarRelatorioHorasCSV(registros);
+        return;
+    }
+    
+    try {
+        const { jsPDF } = window.jspdf || window;
+        const doc = new jsPDF();
+        
+        // Título
+        doc.setFontSize(18);
+        doc.text('Relatório de Horas Trabalhadas', 14, 20);
+        
+        // Data de geração
+        doc.setFontSize(10);
+        doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')}`, 14, 30);
+        
+        // Resumo
+        let totalAcumulado = 0;
+        registros.filter(r => !r.excluido).forEach(r => {
+            totalAcumulado += converterParaMinutos(r.total);
+        });
+        
+        doc.setFontSize(12);
+        doc.text(`Total de Registros: ${registros.filter(r => !r.excluido).length}`, 14, 40);
+        doc.text(`Total de Horas: ${formatarMinutos(totalAcumulado)}`, 14, 46);
+        
+        // Tabela
+        let y = 56;
+        doc.setFontSize(9);
+        
+        // Headers
+        const headers = ['Data', 'Tipo', 'Projeto', 'Total'];
+        doc.setFont(undefined, 'bold');
+        doc.text(headers[0], 14, y);
+        doc.text(headers[1], 50, y);
+        doc.text(headers[2], 90, y);
+        doc.text(headers[3], 160, y);
+        
+        y += 6;
+        doc.setDrawColor(200, 200, 200);
+        doc.line(14, y, 200, y);
+        y += 4;
+        
+        // Dados
+        doc.setFont(undefined, 'normal');
+        registros
+            .filter(r => !r.excluido)
+            .slice(0, 30) // Limita a 30 registros por página
+            .forEach(registro => {
+                if (y > 280) {
+                    doc.addPage();
+                    y = 20;
+                }
+                
+                doc.text(registro.data || '', 14, y);
+                doc.text((registro.tipo || '').substring(0, 15), 50, y);
+                doc.text((registro.nomeAtividade || '').substring(0, 25), 90, y);
+                doc.text(registro.total || '00:00', 160, y);
+                y += 6;
+            });
+        
+        // Download
+        doc.save(`relatorio_horas_${new Date().toISOString().split('T')[0]}.pdf`);
+        mostrarModalSucesso('Relatório PDF gerado com sucesso!');
+    } catch (error) {
+        console.error('Erro ao gerar PDF:', error);
+        mostrarModalErro('Erro ao gerar PDF. Exportando como CSV.');
+        exportarRelatorioHorasCSV(registros);
+    }
+}
+
+// Função para carregar registros do Firestore
+async function carregarRegistrosHoras() {
+    try {
+        if (!currentUser || !currentUser.uid) {
+            renderizarRegistrosHoras([]);
+            calcularTotaisHoras([]);
+            return;
+        }
+        
+        const TIME_ENTRIES_COLLECTION = 'timeEntries';
+        
+        // Tenta usar firestoreService se disponível
+        const firestoreSvc = window.firestoreService;
+        let registros = [];
+        
+        if (firestoreSvc && firestoreSvc.getAll) {
+            try {
+                // Busca apenas por ownerId - filtra excluídos no cliente
+                registros = await firestoreSvc.getAll(TIME_ENTRIES_COLLECTION, [
+                    { field: 'ownerId', operator: '==', value: currentUser.uid }
+                ]);
+                // Filtra excluídos no cliente
+                registros = registros.filter(reg => !reg.excluido);
+            } catch (error) {
+                console.warn('Erro ao usar firestoreService.getAll, tentando método direto:', error);
+                // Fallback para método direto
+                const q = query(
+                    collection(db, TIME_ENTRIES_COLLECTION),
+                    where('ownerId', '==', currentUser.uid)
+                );
+                const snapshot = await getDocs(q);
+                registros = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                })).filter(reg => !reg.excluido); // Filtra excluídos no cliente
+            }
+        } else {
+            // Usa Firestore diretamente - busca apenas por ownerId
+            // Filtra excluídos no cliente para evitar necessidade de índice composto
+            const q = query(
+                collection(db, TIME_ENTRIES_COLLECTION),
+                where('ownerId', '==', currentUser.uid)
+            );
+            const snapshot = await getDocs(q);
+            registros = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            })).filter(reg => !reg.excluido); // Filtra excluídos no cliente
+        }
+        
+        // Ordena por data (mais recente primeiro)
+        registros.sort((a, b) => {
+            const dataA = new Date(a.data + 'T00:00:00');
+            const dataB = new Date(b.data + 'T00:00:00');
+            return dataB - dataA;
+        });
+        
+        // Armazena registros globalmente para uso em gráficos e exportação
+        window.registrosHorasGlobal = registros;
+        registrosHorasFiltrados = registros;
+        
+        // Aplica filtros padrão (este mês)
+        aplicarFiltrosHoras();
+        
+    } catch (error) {
+        console.error('Erro ao carregar registros:', error);
+        console.error('Detalhes do erro:', {
+            message: error.message,
+            code: error.code,
+            stack: error.stack
+        });
+        mostrarModalErro(`Erro ao carregar registros de horas: ${error.message || 'Erro desconhecido'}`);
+        // Renderiza lista vazia em caso de erro
+        renderizarRegistrosHoras([]);
+        calcularTotaisHoras([]);
+    }
+}
+
+// Funções para editar e excluir
+window.editarRegistroHoras = async function(registroId) {
+    if (!registroId) {
+        console.error('ID do registro não fornecido');
+        return;
+    }
+    await abrirModalRegistroHoras(registroId);
+};
+
+window.excluirRegistroHoras = async function(registroId) {
+    if (!confirm('Tem certeza que deseja excluir este registro?')) {
+        return;
+    }
+    
+    try {
+        const TIME_ENTRIES_COLLECTION = 'timeEntries';
+        const firestoreSvc = window.firestoreService;
+        
+        if (firestoreSvc && firestoreSvc.update) {
+            await firestoreSvc.update(TIME_ENTRIES_COLLECTION, registroId, { excluido: true });
+        } else {
+            const { updateDoc: updateDocFn, doc: docFn } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+            await updateDocFn(docFn(db, TIME_ENTRIES_COLLECTION, registroId), { excluido: true });
+        }
+        
+        mostrarModalSucesso('Registro excluído com sucesso!');
+        carregarRegistrosHoras();
+    } catch (error) {
+        console.error('Erro ao excluir registro:', error);
+        mostrarModalErro('Erro ao excluir registro.');
+    }
+};
+
+// Event Listeners para Controle de Horas (adicionar ao DOMContentLoaded existente)
+// Variável global para armazenar registros filtrados
+let registrosHorasFiltrados = [];
+
+// Função para aplicar filtros de horas
+function aplicarFiltrosHoras() {
+    const registros = window.registrosHorasGlobal || [];
+    if (!registros || registros.length === 0) {
+        registrosHorasFiltrados = [];
+        renderizarRegistrosHoras([]);
+        calcularTotaisHoras([]);
+        return;
+    }
+    
+    const filtroData = document.getElementById('filtro-data')?.value || '';
+    const filtroTipo = document.getElementById('filtro-tipo')?.value || '';
+    const filtroPeriodo = document.getElementById('filtro-periodo')?.value || 'mes';
+    
+    let registrosFiltrados = [...registros];
+    
+    // Filtro por data específica
+    if (filtroData) {
+        registrosFiltrados = registrosFiltrados.filter(r => r.data === filtroData);
+    }
+    
+    // Filtro por tipo
+    if (filtroTipo) {
+        registrosFiltrados = registrosFiltrados.filter(r => r.tipo === filtroTipo);
+    }
+    
+    // Filtro por período
+    if (filtroPeriodo && !filtroData) {
+        const hoje = new Date();
+        const hojeStr = hoje.toISOString().split('T')[0];
+        let dataInicio;
+        
+        switch (filtroPeriodo) {
+            case 'hoje':
+                registrosFiltrados = registrosFiltrados.filter(r => r.data === hojeStr);
+                break;
+            case 'semana':
+                dataInicio = new Date(hoje);
+                dataInicio.setDate(hoje.getDate() - hoje.getDay());
+                registrosFiltrados = registrosFiltrados.filter(r => {
+                    const dataRegistro = new Date(r.data + 'T00:00:00');
+                    return dataRegistro >= dataInicio;
+                });
+                break;
+            case 'mes':
+                dataInicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+                registrosFiltrados = registrosFiltrados.filter(r => {
+                    const dataRegistro = new Date(r.data + 'T00:00:00');
+                    return dataRegistro >= dataInicio;
+                });
+                break;
+            case 'custom':
+                // Para período customizado, precisa de duas datas (implementar depois)
+                break;
+        }
+    }
+    
+    // Ordena por data (mais recente primeiro)
+    registrosFiltrados.sort((a, b) => {
+        const dataA = new Date(a.data + 'T00:00:00');
+        const dataB = new Date(b.data + 'T00:00:00');
+        return dataB - dataA;
+    });
+    
+    registrosHorasFiltrados = registrosFiltrados;
+    renderizarRegistrosHoras(registrosFiltrados);
+    calcularTotaisHoras(registrosFiltrados);
+}
+
+const initControleHoras = () => {
+    // Botão novo registro
+    const btnNovoRegistro = document.getElementById('btn-novo-registro-horas');
+    if (btnNovoRegistro) {
+        btnNovoRegistro.addEventListener('click', () => {
+            abrirModalRegistroHoras();
+        });
+    }
+    
+    // Botão exportar
+    const btnExportar = document.getElementById('btn-exportar-horas');
+    if (btnExportar) {
+        btnExportar.addEventListener('click', () => {
+            const registros = registrosHorasFiltrados.length > 0 ? registrosHorasFiltrados : window.registrosHorasGlobal || [];
+            if (registros.length === 0) {
+                mostrarModalAviso('Não há registros para exportar.');
+                return;
+            }
+            
+            // Menu de exportação
+            const opcao = confirm('Escolha o formato:\n\nOK = PDF\nCancelar = CSV');
+            if (opcao) {
+                exportarRelatorioHorasPDF(registros);
+            } else {
+                exportarRelatorioHorasCSV(registros);
+            }
+        });
+    }
+    
+    // Botão aplicar filtros
+    const btnAplicarFiltros = document.getElementById('btn-aplicar-filtros');
+    if (btnAplicarFiltros) {
+        btnAplicarFiltros.addEventListener('click', () => {
+            aplicarFiltrosHoras();
+        });
+    }
+    
+    // Listener para mudança de período no gráfico
+    const selectPeriodo = document.getElementById('chart-evolucao-periodo');
+    if (selectPeriodo) {
+        selectPeriodo.addEventListener('change', () => {
+            const registros = window.registrosHorasGlobal || [];
+            atualizarGraficoEvolucaoHoras(registros);
+        });
+    }
+    
+    // Botão refresh gráfico tipo
+    const btnRefreshTipo = document.getElementById('btn-refresh-chart-tipo');
+    if (btnRefreshTipo) {
+        btnRefreshTipo.addEventListener('click', () => {
+            const registros = window.registrosHorasGlobal || [];
+            atualizarGraficoDistribuicaoTipo(registros);
+        });
+    }
+    
+    // Botão fechar modal
+    const btnFecharModal = document.getElementById('btn-fechar-modal-horas');
+    if (btnFecharModal) {
+        btnFecharModal.addEventListener('click', fecharModalRegistroHoras);
+    }
+    
+    // Botão cancelar
+    const btnCancelar = document.getElementById('btn-cancelar-registro-horas');
+    if (btnCancelar) {
+        btnCancelar.addEventListener('click', fecharModalRegistroHoras);
+    }
+    
+    // Form submit
+    const formRegistro = document.getElementById('form-registro-horas');
+    if (formRegistro) {
+        formRegistro.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const registroId = formRegistro.dataset.registroId || null;
+            
+            const dados = {
+                data: document.getElementById('registro-data').value,
+                tipo: document.getElementById('registro-tipo').value,
+                idExterno: document.getElementById('registro-id-externo').value || '',
+                nomeAtividade: document.getElementById('registro-atividade').value,
+                tarefaDescricao: document.getElementById('registro-descricao').value,
+                horaInicio: document.getElementById('registro-hora-inicio').value,
+                horaFim: document.getElementById('registro-hora-fim').value
+            };
+            
+            await salvarRegistroHoras(dados, registroId);
+        });
+    }
+    
+    // Atualizar total quando horas mudarem
+    const horaInicio = document.getElementById('registro-hora-inicio');
+    const horaFim = document.getElementById('registro-hora-fim');
+    
+    if (horaInicio) {
+        horaInicio.addEventListener('change', atualizarTotalCalculado);
+        horaInicio.addEventListener('input', atualizarTotalCalculado);
+    }
+    
+    if (horaFim) {
+        horaFim.addEventListener('change', atualizarTotalCalculado);
+        horaFim.addEventListener('input', atualizarTotalCalculado);
+    }
+};
+
+// Expor funções globalmente
+window.carregarRegistrosHoras = carregarRegistrosHoras;
+window.renderizarRegistrosHoras = renderizarRegistrosHoras;
+window.calcularTotaisHoras = calcularTotaisHoras;
+window.aplicarFiltrosHoras = aplicarFiltrosHoras;
+window.exportarRelatorioHorasCSV = exportarRelatorioHorasCSV;
+window.exportarRelatorioHorasPDF = exportarRelatorioHorasPDF;
+
+// Inicializar quando DOM estiver pronto
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initControleHoras);
+} else {
+    initControleHoras();
+}
 
 // =================================================================
 // 5. EVENT LISTENERS
