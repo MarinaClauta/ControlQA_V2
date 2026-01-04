@@ -36,7 +36,12 @@ const detectarAmbiente = () => {
                        hostname === '0.0.0.0' ||
                        hostname === '';
     
-    const ambiente = isLocalhost ? 'staging' : 'prod';
+    // Verifica se é um domínio de staging do Firebase
+    const isStagingDomain = hostname.includes('controlqastaging') ||
+                           hostname.includes('controlqastaging.web.app') ||
+                           hostname.includes('controlqastaging.firebaseapp.com');
+    
+    const ambiente = (isLocalhost || isStagingDomain) ? 'staging' : 'prod';
     console.log(`🔥 Firebase: Ambiente detectado automaticamente: ${ambiente.toUpperCase()} (${hostname})`);
     
     return ambiente;
