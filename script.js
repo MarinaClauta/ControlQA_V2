@@ -17899,7 +17899,6 @@ if (document.readyState === 'loading') {
     initControleHoras();
 }
 
->>>>>>> ee9096e (fix: migrar cores hardcoded para variÃ¡veis CSS - corrigir desorganizaÃ§Ã£o do layout)
 // =================================================================
 // 5. EVENT LISTENERS
 // =================================================================
