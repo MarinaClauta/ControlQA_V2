@@ -43,7 +43,7 @@ test.describe('Autenticação - Após Login', () => {
   // Nota: Estes testes assumem que há uma forma de fazer login
   // Em produção, você pode usar fixtures ou autenticação programática
   
-  test.skip('deve redirecionar para dashboard após login bem-sucedido', async ({ page }) => {
+  test('deve redirecionar para dashboard após login bem-sucedido', async ({ page }) => {
     // Este teste precisa ser ajustado com credenciais válidas ou mock
     await page.goto('https://controlqastaging.web.app');
     await page.fill('#login-email', 'ninah_oliveira@hotmail.com');

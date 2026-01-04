@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico Erro 400 - Control QA</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #ef4444;
+            margin-top: 0;
+        }
+        h2 {
+            color: #3b82f6;
+            margin-top: 30px;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 10px;
+        }
+        .result {
+            background: #f9fafb;
+            border-left: 4px solid #3b82f6;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .error {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+        }
+        .success {
+            border-left-color: #10b981;
+            background: #f0fdf4;
+        }
+        .warning {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+        }
+        .code {
+            background: #1f2937;
+            color: #f9fafb;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        button.secondary {
+            background: #6b7280;
+        }
+        button.secondary:hover {
+            background: #4b5563;
+        }
+        .info {
+            background: #eff6ff;
+            border: 1px solid #3b82f6;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 15px 0;
+        }
+        ul {
+            line-height: 1.8;
+        }
+        .status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .status.ok {
+            background: #10b981;
+            color: white;
+        }
+        .status.error {
+            background: #ef4444;
+            color: white;
+        }
+        .status.warning {
+            background: #f59e0b;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Diagnóstico: Erro 400</h1>
+        <p>Esta página ajuda a identificar a causa do erro 400 ao testar o projeto localmente.</p>
+        
+        <div class="info">
+            <strong>💡 Como usar:</strong>
+            <ol>
+                <li>Abra esta página no mesmo navegador onde está testando o projeto</li>
+                <li>Clique no botão "Executar Diagnóstico" abaixo</li>
+                <li>Revise os resultados e siga as recomendações</li>
+            </ol>
+        </div>
+
+        <button onclick="executarDiagnostico()">🔍 Executar Diagnóstico</button>
+        <button onclick="limparResultados()" class="secondary">Limpar Resultados</button>
+
+        <div id="resultados"></div>
+    </div>
+
+    <script>
+        function executarDiagnostico() {
+            const resultados = document.getElementById('resultados');
+            resultados.innerHTML = '<h2>Executando diagnóstico...</h2>';
+            
+            setTimeout(() => {
+                const dados = coletarDados();
+                exibirResultados(dados);
+            }, 100);
+        }
+
+        function coletarDados() {
+            const dados = {
+                url: window.location.href,
+                protocolo: window.location.protocol,
+                hostname: window.location.hostname,
+                porta: window.location.port || '(padrão)',
+                firebaseEnv: localStorage.getItem('firebase_env'),
+                isLocalhost: window.location.hostname === 'localhost' || 
+                            window.location.hostname === '127.0.0.1' ||
+                            window.location.hostname === '0.0.0.0' ||
+                            window.location.hostname === '',
+                cssLink: document.querySelector('link[href*="output.css"]'),
+                recursos: [],
+                firebase: {
+                    global: typeof window.firebase !== 'undefined',
+                    app: typeof window.firebase?.app !== 'undefined'
+                },
+                modulos: Array.from(document.querySelectorAll('script[type="module"]'))
+            };
+
+            // Coletar recursos com erro
+            try {
+                const resources = performance.getEntriesByType('resource');
+                dados.recursos = resources.filter(r => {
+                    return (r.responseStatus && r.responseStatus >= 400) ||
+                           (r.transferSize === 0 && r.decodedBodySize === 0 && 
+                            r.name.includes('http') && !r.name.includes('data:'));
+                }).map(r => ({
+                    url: r.name,
+                    status: r.responseStatus || 'desconhecido',
+                    tipo: r.initiatorType || 'desconhecido'
+                }));
+            } catch (e) {
+                dados.recursos = [];
+            }
+
+            return dados;
+        }
+
+        function exibirResultados(dados) {
+            const resultados = document.getElementById('resultados');
+            let html = '';
+
+            // 1. Informações Básicas
+            html += '<h2>1. Informações Básicas</h2>';
+            html += '<div class="result">';
+            html += `<p><strong>URL atual:</strong> ${dados.url}</p>`;
+            html += `<p><strong>Protocolo:</strong> ${dados.protocolo} `;
+            if (dados.protocolo === 'file:') {
+                html += '<span class="status error">ERRO: Use servidor HTTP!</span>';
+            } else {
+                html += '<span class="status ok">OK</span>';
+            }
+            html += '</p>';
+            html += `<p><strong>Hostname:</strong> ${dados.hostname}</p>`;
+            html += `<p><strong>Porta:</strong> ${dados.porta}</p>`;
+            html += '</div>';
+
+            // 2. Ambiente Firebase
+            html += '<h2>2. Ambiente Firebase</h2>';
+            html += '<div class="result">';
+            html += `<p><strong>Ambiente configurado:</strong> ${dados.firebaseEnv || 'auto-detectado'}</p>`;
+            const ambienteDetectado = dados.isLocalhost ? 'STAGING (localhost)' : 'PRODUÇÃO';
+            html += `<p><strong>Ambiente detectado:</strong> ${ambienteDetectado}</p>`;
+            if (dados.isLocalhost && dados.firebaseEnv === 'prod') {
+                html += '<p class="warning"><strong>⚠️ Atenção:</strong> Você está em localhost mas o ambiente está forçado para PRODUÇÃO. Isso pode causar problemas.</p>';
+            }
+            html += '</div>';
+
+            // 3. Recursos Carregados
+            html += '<h2>3. Recursos Carregados</h2>';
+            html += '<div class="result">';
+            if (dados.cssLink) {
+                html += '<p><strong>CSS (output.css):</strong> <span class="status ok">✓ Carregado</span></p>';
+                html += `<p><strong>CSS href:</strong> ${dados.cssLink.href}</p>`;
+            } else {
+                html += '<p><strong>CSS (output.css):</strong> <span class="status error">✗ NÃO encontrado</span></p>';
+                html += '<p class="warning"><strong>⚠️ Solução:</strong> Execute <code>npm run build</code> para gerar o CSS.</p>';
+            }
+            html += '</div>';
+
+            // 4. Requisições com Erro
+            html += '<h2>4. Requisições com Erro</h2>';
+            if (dados.recursos.length > 0) {
+                html += '<div class="result error">';
+                html += `<p><strong>Recursos com possível erro:</strong> ${dados.recursos.length}</p>`;
+                dados.recursos.forEach((r, i) => {
+                    html += `<p><strong>${i + 1}.</strong> ${r.url}</p>`;
+                    html += `<p style="margin-left: 20px;">Status: ${r.status} | Tipo: ${r.tipo}</p>`;
+                });
+                html += '</div>';
+            } else {
+                html += '<div class="result success">';
+                html += '<p><strong>Nenhum recurso com erro detectado via Performance API</strong></p>';
+                html += '<p>💡 <strong>Dica:</strong> Verifique a aba Network (Rede) no DevTools para ver requisições em tempo real</p>';
+                html += '</div>';
+            }
+
+            // 5. Firebase
+            html += '<h2>5. Firebase</h2>';
+            html += '<div class="result">';
+            if (dados.firebase.global) {
+                html += '<p><strong>Firebase global:</strong> <span class="status ok">✓ Disponível</span></p>';
+            } else {
+                html += '<p><strong>Firebase global:</strong> <span class="status warning">⚠ Não disponível (pode ser normal se não estiver na página principal)</span></p>';
+            }
+            html += `<p><strong>Módulos ES6 encontrados:</strong> ${dados.modulos.length}</p>`;
+            if (dados.modulos.length > 0) {
+                html += '<ul>';
+                dados.modulos.forEach((s, i) => {
+                    html += `<li>${i + 1}. ${s.src || 'inline'}</li>`;
+                });
+                html += '</ul>';
+            }
+            html += '</div>';
+
+            // 6. Checklist
+            html += '<h2>6. Checklist de Verificação</h2>';
+            html += '<div class="result">';
+            const checks = [
+                { 
+                    name: 'Servidor HTTP rodando (não file://)', 
+                    check: dados.protocolo === 'http:' || dados.protocolo === 'https:',
+                    solucao: 'Execute: npm run dev'
+                },
+                { 
+                    name: 'CSS gerado (dist/output.css)', 
+                    check: !!dados.cssLink,
+                    solucao: 'Execute: npm run build'
+                },
+                { 
+                    name: 'Ambiente Firebase correto', 
+                    check: dados.isLocalhost ? (dados.firebaseEnv === 'staging' || !dados.firebaseEnv) : (dados.firebaseEnv === 'prod' || !dados.firebaseEnv),
+                    solucao: 'Verifique localStorage.getItem(\'firebase_env\')'
+                }
+            ];
+            
+            checks.forEach(c => {
+                const icon = c.check ? '✓' : '✗';
+                const statusClass = c.check ? 'ok' : 'error';
+                html += `<p>${icon} <span class="status ${statusClass}">${c.name}</span></p>`;
+                if (!c.check) {
+                    html += `<p style="margin-left: 30px; color: #6b7280;"><em>Solução: ${c.solucao}</em></p>`;
+                }
+            });
+            html += '</div>';
+
+            // 7. Próximos Passos
+            html += '<h2>7. Próximos Passos</h2>';
+            html += '<div class="result info">';
+            html += '<ol>';
+            html += '<li>Abra a aba <strong>Network (Rede)</strong> no DevTools</li>';
+            html += '<li>Recarregue a página principal do projeto (Ctrl+F5)</li>';
+            html += '<li>Filtre por status 400 (digite <code>status-code:400</code> no filtro)</li>';
+            html += '<li>Clique na requisição com erro para ver detalhes:</li>';
+            html += '<ul>';
+            html += '<li>URL completa</li>';
+            html += '<li>Request Headers</li>';
+            html += '<li>Response (mensagem de erro)</li>';
+            html += '</ul>';
+            html += '</ol>';
+            html += '</div>';
+
+            // 8. Soluções Comuns
+            html += '<h2>8. Soluções Comuns</h2>';
+            html += '<div class="result">';
+            html += '<h3>❌ Erro: Abrindo arquivo diretamente (file://)</h3>';
+            html += '<div class="code">npm run dev<br># Acesse: http://localhost:5500</div>';
+            
+            html += '<h3>❌ Erro: CSS não gerado</h3>';
+            html += '<div class="code">npm run build</div>';
+            
+            html += '<h3>❌ Erro: Firebase Auth - Credenciais Inválidas</h3>';
+            html += '<p>Verifique: <code>docs/SOLUCAO_INVALID_LOGIN_CREDENTIALS.md</code></p>';
+            
+            html += '<h3>❌ Erro: Domínio não autorizado no Firebase</h3>';
+            html += '<ol>';
+            html += '<li>Acesse <a href="https://console.firebase.google.com/" target="_blank">Firebase Console</a></li>';
+            html += '<li>Selecione o projeto <strong>controlqastaging</strong></li>';
+            html += '<li>Vá em <strong>Authentication</strong> → <strong>Settings</strong> → <strong>Authorized domains</strong></li>';
+            html += '<li>Adicione <code>127.0.0.1</code> se não estiver lá</li>';
+            html += '</ol>';
+            html += '</div>';
+
+            resultados.innerHTML = html;
+        }
+
+        function limparResultados() {
+            document.getElementById('resultados').innerHTML = '';
+        }
+
+        // Executar diagnóstico automaticamente ao carregar
+        window.addEventListener('load', () => {
+            console.log('Página de diagnóstico carregada. Clique em "Executar Diagnóstico" para começar.');
+        });
+    </script>
+</body>
+</html>
+

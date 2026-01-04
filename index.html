@@ -227,24 +227,27 @@
         }
 
         .status-pendente {
-            background: rgba(251, 191, 36, 0.1);
-            color: rgb(251, 191, 36);
+            background: var(--color-status-pendente);
+            opacity: 0.1;
+            color: var(--color-status-pendente);
         }
 
         .status-aprovado {
-            background: rgba(34, 197, 94, 0.1);
-            color: rgb(34, 197, 94);
+            background: var(--color-status-aprovado);
+            opacity: 0.1;
+            color: var(--color-status-aprovado);
         }
 
         .status-falhou {
-            background: rgba(235, 87, 87, 0.1);
-            color: rgb(235, 87, 87);
+            background: var(--color-status-falhou);
+            opacity: 0.1;
+            color: var(--color-status-falhou);
         }
 
         /* Hover effect para cards de cenário */
         .cenario-card:hover {
             transform: translateY(-2px);
-            box-shadow: rgba(15, 15, 15, 0.15) 0px 4px 12px !important;
+            box-shadow: var(--color-shadow-md) 0px 4px 12px !important;
         }
 
         /* Transições suaves */
@@ -254,7 +257,7 @@
 
         /* Estilo para botão ativo no TipTap */
         .is-active {
-            background-color: #4f46e5 !important; /* indigo-600 */
+            background-color: var(--color-action-primary) !important;
             color: white !important;
         }
 
@@ -294,19 +297,21 @@
         .cenario-card.dragging {
             opacity: 0.5;
             transform: rotate(2deg);
-            box-shadow: rgba(15, 15, 15, 0.3) 0px 4px 12px !important;
+            box-shadow: var(--color-shadow-xl) 0px 4px 12px !important;
         }
 
         .cenario-drop-zone.drag-over {
-            background-color: rgba(46, 170, 220, 0.1);
-            border: 2px dashed rgba(46, 170, 220, 0.5);
+            background-color: var(--color-action-primary);
+            opacity: 0.1;
+            border: 2px dashed var(--color-action-primary);
             border-radius: 8px;
         }
 
         .cenario-card.drag-over {
-            border: 2px solid rgba(46, 170, 220, 0.5);
+            border: 2px solid var(--color-action-primary);
             transform: translateY(-4px);
-            box-shadow: rgba(46, 170, 220, 0.3) 0px 4px 12px !important;
+            box-shadow: var(--color-action-primary) 0px 4px 12px !important;
+            opacity: 0.3;
         }
 
         /* Responsividade - Menu Mobile */
@@ -325,20 +330,21 @@
         }
 
         .notion-card:hover {
-            background-color: rgba(55, 53, 47, 0.03) !important;
-            box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px;
+            background-color: var(--color-bg-hover) !important;
+            box-shadow: var(--color-shadow-sm) 0px 1px 2px;
         }
 
         .notion-card.selected {
-            background-color: rgba(46, 170, 220, 0.1) !important;
+            background-color: var(--color-action-primary) !important;
+            opacity: 0.1;
         }
 
         .notion-card.selected svg {
-            color: rgb(46, 170, 220) !important;
+            color: var(--color-action-primary) !important;
         }
 
         .notion-card.selected .sprint-name {
-            color: rgb(55, 53, 47) !important;
+            color: var(--color-text-heading) !important;
             font-weight: 500;
         }
 
@@ -364,20 +370,22 @@
 
         /* Estilos para Sidebar Notion */
         .nav-menu-item.active {
-            background-color: rgba(46, 170, 220, 0.1) !important;
-            color: rgb(46, 170, 220) !important;
+            background-color: var(--color-action-primary) !important;
+            opacity: 0.1;
+            color: var(--color-action-primary) !important;
         }
         
         .nav-menu-item.active svg {
-            color: rgb(46, 170, 220) !important;
+            color: var(--color-action-primary) !important;
         }
         
         .nav-menu-item.active span {
-            color: rgb(46, 170, 220) !important;
+            color: var(--color-action-primary) !important;
         }
         
         .nav-menu-item.active:hover {
-            background-color: rgba(46, 170, 220, 0.15) !important;
+            background-color: var(--color-action-primary) !important;
+            opacity: 0.15;
         }
 
         #sidebar-navigation.sidebar-open {
@@ -399,15 +407,15 @@
         
         /* Estilos para classes customizadas do novo sidebar */
         .text-heading {
-            color: rgb(55, 53, 47);
+            color: var(--color-text-heading);
         }
         
         .bg-neutral-secondary-medium {
-            background-color: rgba(55, 53, 47, 0.08);
+            background-color: var(--color-bg-hover);
         }
         
         .focus\:ring-neutral-tertiary:focus {
-            --tw-ring-color: rgba(55, 53, 47, 0.1);
+            --tw-ring-color: var(--color-border);
         }
         
         .rounded-base {
@@ -420,8 +428,9 @@
         }
 
         .sprint-card:hover {
-            transform: translateY(-2px);
-            box-shadow: rgba(15, 15, 15, 0.15) 0px 4px 12px !important;
+            transform: translateY(-2px) !important;
+            box-shadow: var(--color-shadow-lg) 0px 8px 16px !important;
+            border-color: var(--color-border-hover) !important;
         }
 
         /* Animação de fade in */
@@ -473,8 +482,8 @@
         
         /* Estilos para Editar Cenário Melhorado */
         .notion-card {
-            background: white;
-            border: 1px solid rgba(55, 53, 47, 0.09);
+            background: var(--color-bg);
+            border: 1px solid var(--color-border);
             border-radius: 8px;
             padding: 1.5rem;
         }
@@ -482,28 +491,28 @@
         .notion-input {
             width: 100%;
             padding: 0.5rem 0.75rem;
-            border: 1px solid rgba(55, 53, 47, 0.16);
+            border: 1px solid var(--color-border-hover);
             border-radius: 4px;
             font-size: 0.875rem;
-            color: rgb(55, 53, 47);
-            background: white;
+            color: var(--color-text);
+            background: var(--color-bg);
             transition: border-color 0.2s, background 0.2s;
         }
 
         .notion-input:focus {
             outline: none;
-            border-color: rgb(46, 170, 220);
-            background: white;
+            border-color: var(--color-action-primary);
+            background: var(--color-bg);
         }
 
         .notion-textarea {
             width: 100%;
             padding: 0.5rem 0.75rem;
-            border: 1px solid rgba(55, 53, 47, 0.16);
+            border: 1px solid var(--color-border-hover);
             border-radius: 4px;
             font-size: 0.875rem;
-            color: rgb(55, 53, 47);
-            background: white;
+            color: var(--color-text);
+            background: var(--color-bg);
             resize: vertical;
             min-height: 100px;
             transition: border-color 0.2s;
@@ -511,13 +520,13 @@
 
         .notion-textarea:focus {
             outline: none;
-            border-color: rgb(46, 170, 220);
+            border-color: var(--color-action-primary);
         }
 
         .notion-label {
             font-size: 0.875rem;
             font-weight: 500;
-            color: rgb(55, 53, 47);
+            color: var(--color-text);
             margin-bottom: 0.5rem;
             display: block;
         }
@@ -541,10 +550,10 @@
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
         }
 
-        .status-badge.status-pendente { background: rgba(234, 179, 8, 0.2); color: rgb(161, 98, 7); }
-        .status-badge.status-em-progresso { background: rgba(59, 130, 246, 0.2); color: rgb(37, 99, 235); }
-        .status-badge.status-aprovado { background: rgba(34, 197, 94, 0.2); color: rgb(22, 163, 74); }
-        .status-badge.status-falhou { background: rgba(239, 68, 68, 0.2); color: rgb(220, 38, 38); }
+        .status-badge.status-pendente { background: var(--color-status-pendente); opacity: 0.2; color: var(--color-status-pendente); }
+        .status-badge.status-em-progresso { background: var(--color-status-em-progresso); opacity: 0.2; color: var(--color-status-em-progresso); }
+        .status-badge.status-aprovado { background: var(--color-status-aprovado); opacity: 0.2; color: var(--color-status-aprovado); }
+        .status-badge.status-falhou { background: var(--color-status-falhou); opacity: 0.2; color: var(--color-status-falhou); }
 
         .evidence-thumbnail {
             width: 100%;
@@ -598,7 +607,7 @@
 
         .char-counter {
             font-size: 0.75rem;
-            color: rgba(55, 53, 47, 0.4);
+            color: var(--color-text-tertiary);
             text-align: right;
             margin-top: 0.25rem;
         }
@@ -606,8 +615,8 @@
         .sticky-footer {
             position: sticky;
             bottom: 0;
-            background: white;
-            border-top: 1px solid rgba(55, 53, 47, 0.09);
+            background: var(--color-bg);
+            border-top: 1px solid var(--color-border);
             padding: 1rem;
             z-index: 10;
             box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
@@ -685,7 +694,7 @@
 
         <!-- View: Login -->
         <section id="view-login" class="h-screen w-screen bg-gray-900 flex items-center justify-center px-3 py-3 sm:px-5 sm:py-5 overflow-y-auto">
-            <div class="bg-gray-100 text-gray-500 rounded-2xl sm:rounded-3xl shadow-xl w-full max-w-full overflow-hidden my-auto" style="max-width:1000px; max-height:95vh;">
+            <div class="bg-gray-100 rounded-2xl sm:rounded-3xl shadow-xl w-full max-w-full overflow-hidden my-auto" style="max-width:1000px; max-height:95vh; color: var(--color-text-secondary);">
                 <div class="md:flex w-full h-full">
                     <!-- Lado Esquerdo - Ilustração (Desktop) -->
                     <div class="hidden md:flex w-1/2 bg-indigo-500 py-6 px-6 lg:py-10 lg:px-10 items-center justify-center overflow-hidden">
@@ -694,16 +703,16 @@
                     <!-- Lado Direito - Formulário -->
                     <div class="w-full md:w-1/2 py-6 px-4 sm:py-8 sm:px-6 md:py-10 md:px-10 overflow-y-auto" style="max-height: 95vh;">
                         <div class="text-center mb-6 sm:mb-8 md:mb-10">
-                            <h1 class="font-bold text-2xl sm:text-3xl text-gray-900">LOGIN</h1>
-                            <p class="text-sm sm:text-base text-gray-500 mt-1">Entre com suas credenciais para acessar</p>
+                            <h1 class="font-bold text-2xl sm:text-3xl" style="color: var(--color-text-heading);">LOGIN</h1>
+                            <p class="text-sm sm:text-base mt-1" style="color: var(--color-text-secondary);">Entre com suas credenciais para acessar</p>
                         </div>
                         <form id="form-login" class="space-y-3 sm:space-y-4">
                             <div class="flex -mx-3">
                                 <div class="w-full px-3 mb-4 sm:mb-5">
-                                    <label for="login-email" class="text-xs font-semibold px-1 text-gray-700">Email</label>
+                                    <label for="login-email" class="text-xs font-semibold px-1" style="color: var(--color-text);">Email</label>
                                     <div class="flex">
                                         <div class="w-10 z-10 pl-1 text-center pointer-events-none flex items-center justify-center">
-                                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <svg class="w-5 h-5" style="color: var(--color-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"></path>
                                             </svg>
                                         </div>
@@ -714,17 +723,17 @@
                             <div class="flex -mx-3">
                                 <div class="w-full px-3 mb-4 sm:mb-5">
                                     <div class="flex items-center justify-between mb-1">
-                                        <label for="login-password" class="text-xs font-semibold px-1 text-gray-700">Senha</label>
+                                        <label for="login-password" class="text-xs font-semibold px-1" style="color: var(--color-text);">Senha</label>
                                         <button id="btn-forgot" type="button" class="text-xs text-indigo-600 hover:text-indigo-700 font-semibold whitespace-nowrap ml-2">Esqueci minha senha</button>
                                     </div>
                                     <div class="flex relative">
                                         <div class="w-10 z-10 pl-1 text-center pointer-events-none flex items-center justify-center">
-                                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <svg class="w-5 h-5" style="color: var(--color-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                                             </svg>
                                         </div>
                                         <input id="login-password" type="password" autocomplete="current-password" class="w-full -ml-10 pl-10 pr-20 py-2 rounded-lg border-2 border-gray-200 outline-none focus:border-indigo-500" placeholder="••••••••" required>
-                                        <button id="btn-toggle-password" type="button" class="absolute right-2 top-1/2 transform -translate-y-1/2 px-2 py-1 text-gray-500 hover:text-gray-700 text-sm font-semibold">Mostrar</button>
+                                        <button id="btn-toggle-password" type="button" class="absolute right-2 top-1/2 transform -translate-y-1/2 px-2 py-1 text-sm font-semibold" style="color: var(--color-text-secondary);">Mostrar</button>
                                     </div>
                                 </div>
                             </div>
@@ -747,14 +756,14 @@
                                             <div class="w-full border-t border-gray-300"></div>
                                         </div>
                                         <div class="relative flex justify-center text-sm">
-                                            <span class="px-2 bg-gray-100 text-gray-500">ou</span>
+                                            <span class="px-2 bg-gray-100" style="color: var(--color-text-secondary);">ou</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                             <div class="flex -mx-3">
                                 <div class="w-full px-3 mb-4 sm:mb-5">
-                                    <button id="btn-google" type="button" class="block w-full max-w-xs mx-auto  hover:bg-gray-50 focus:bg-gray-50 text-gray-700 border-2 border-gray-300 rounded-lg px-3 py-2.5 sm:py-3 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm sm:text-base">
+                                    <button id="btn-google" type="button" class="block w-full max-w-xs mx-auto  hover:bg-gray-50 focus:bg-gray-50 border-2 border-gray-300 rounded-lg px-3 py-2.5 sm:py-3 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm sm:text-base" style="color: var(--color-text);">
                                         <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24">
                                             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                                             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -762,7 +771,7 @@
                                             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                                         </svg>
                                         <span id="btn-google-text">Entrar com Google</span>
-                                        <svg id="btn-google-spinner" class="hidden animate-spin -mr-1 ml-3 h-5 w-5 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <svg id="btn-google-spinner" class="hidden animate-spin -mr-1 ml-3 h-5 w-5" style="color: var(--color-text-secondary);" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
@@ -770,7 +779,7 @@
                                 </div>
                             </div>
                             <div class="text-center mt-4 sm:mt-6">
-                                <p class="text-xs text-gray-500 px-2">
+                                <p class="text-xs px-2" style="color: var(--color-text-secondary);">
                                     Se não puder logar com a conta do Google entre em contato com <span id="login-support-email" class="font-semibold text-indigo-600 break-all"></span> informando o email que será cadastrado.
                                 </p>
                             </div>
@@ -795,7 +804,7 @@
         </div>
 
         <!-- Menu Principal com Scroll -->
-        <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll">
+        <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll" style="color: var(--color-text);">
             <!-- Seção: Workspace -->
             <div class="mb-4">
                 <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: var(--color-text-tertiary);">Workspace</div>
@@ -873,12 +882,12 @@
 
     <main id="view-app" class="min-h-screen pt-16 lg:pt-0 lg:pl-64 fade-in hidden" style="background: var(--color-bg-secondary);">
         <!-- Dashboard de Sprints (Nova Estrutura) -->
-        <div id="dashboard-sprints-container" class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8">
+        <div id="dashboard-sprints-container" class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8" style="color: var(--color-text);">
             <!-- Header Estilo Notion -->
-            <header class="border-b px-6 py-6 mb-6 fade-in" style="background-color: var(--color-bg); border-color: var(--color-border);">
+            <header class="border-b px-6 py-6 mb-6 fade-in" style="background-color: var(--color-bg); border-color: var(--color-border); box-shadow: var(--color-shadow-sm) 0px 1px 0px;">
                 <div class="flex items-center justify-between mb-4">
                     <div>
-                        <h1 class="text-2xl font-semibold mb-1" style="color: var(--color-text);">App</h1>
+                        <h1 class="text-2xl font-semibold mb-1" style="color: var(--color-text-heading);">App</h1>
                         <p class="text-sm" style="color: var(--color-text-secondary);">Gerencie suas sprints e tarefas</p>
                     </div>
                     <div class="flex items-center gap-2">
@@ -891,9 +900,9 @@
                         <button 
                             id="btn-importar-json-app"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
-                            style="background: var(--color-bg-secondary); color: var(--color-text);"
-                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            style="background: var(--color-bg-secondary); color: var(--color-text); border: 1px solid var(--color-border-subtle);"
+                            onmouseover="this.style.backgroundColor='var(--color-bg-hover)'; this.style.borderColor='var(--color-border-hover)'"
+                            onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'; this.style.borderColor='var(--color-border-subtle)'"
                             title="Importar dados-completo.json"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -904,9 +913,9 @@
                         <button 
                             id="btn-criar-nova-sprint-dashboard"
                             class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all flex items-center gap-2"
-                            style="background: var(--color-action-primary);"
-                            onmouseover="this.style.opacity='0.9'"
-                            onmouseout="this.style.opacity='1'"
+                            style="background: var(--color-action-primary); box-shadow: var(--color-shadow-sm) 0px 2px 4px;"
+                            onmouseover="this.style.opacity='0.9'; this.style.transform='translateY(-1px)'; this.style.boxShadow='var(--color-shadow-md) 0px 4px 8px'"
+                            onmouseout="this.style.opacity='1'; this.style.transform='translateY(0)'; this.style.boxShadow='var(--color-shadow-sm) 0px 2px 4px'"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
@@ -918,10 +927,10 @@
                 
                 <!-- Toggle Ativas/Lixeira -->
                 <div class="flex gap-1 p-0.5 rounded" style="background: var(--color-bg-secondary); max-width: 300px;">
-                    <button id="btn-toggle-ativas-dashboard" class="flex-1 px-3 py-1.5 text-xs font-medium rounded transition-all" style="background: var(--color-bg); box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; color: var(--color-text);">
+                    <button id="btn-toggle-ativas-dashboard" class="flex-1 px-3 py-1.5 text-xs font-medium rounded transition-all" style="background: var(--color-bg); box-shadow: var(--color-shadow-sm) 0px 1px 2px; color: var(--color-text);" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
                         Ativas
                     </button>
-                    <button id="btn-toggle-lixeira-dashboard" class="flex-1 px-3 py-1.5 text-xs font-medium rounded transition-all relative" style="color: var(--color-text-secondary);" onmouseover="this.style.color='var(--color-text)'" onmouseout="this.style.color='var(--color-text-secondary)'">
+                    <button id="btn-toggle-lixeira-dashboard" class="flex-1 px-3 py-1.5 text-xs font-medium rounded transition-all relative" style="color: var(--color-text-secondary);" onmouseover="this.style.color='var(--color-text)'; this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.color='var(--color-text-secondary)'; this.style.backgroundColor='transparent'">
                         Lixeira
                         <span id="badge-lixeira-contador-dashboard" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-semibold rounded-full h-5 w-5 flex items-center justify-center shadow-sm" style="min-width: 1.25rem;">0</span>
                     </button>
@@ -968,7 +977,7 @@
                             <path d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                         </svg>
                     </div>
-                    <span class="text-sm font-semibold" style="color: var(--color-text);">Sprints</span>
+                    <span class="text-sm font-semibold" style="color: var(--color-text-heading);">Sprints</span>
                 </div>
                 <button id="btn-fechar-sidebar-mobile" class="p-2 rounded transition" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -983,13 +992,13 @@
                             <path d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                         </svg>
                     </div>
-                    <span class="text-sm font-semibold" style="color: var(--color-text);">Sprints</span>
+                    <span class="text-sm font-semibold" style="color: var(--color-text-heading);">Sprints</span>
                 </div>
             </div>
             
             <!-- Botão Nova Sprint -->
             <div class="px-3 py-2 border-b" style="border-color: var(--color-border);">
-                <button id="btn-adicionar-sprint" class="w-full px-2 py-1.5 rounded text-sm flex items-center justify-center gap-1.5 transition-colors" style="background: var(--color-bg-hover); color: var(--color-text);" onmouseover="this.style.backgroundColor='var(--color-bg-secondary)'" onmouseout="this.style.backgroundColor='var(--color-bg-hover)'">
+                <button id="btn-adicionar-sprint" class="w-full px-2 py-1.5 rounded text-sm flex items-center justify-center gap-1.5 transition-all" style="background: var(--color-bg-hover); color: var(--color-text); border: 1px solid transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-secondary)'; this.style.borderColor='var(--color-border-subtle)'" onmouseout="this.style.backgroundColor='var(--color-bg-hover)'; this.style.borderColor='transparent'">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                     </svg>
@@ -1000,10 +1009,10 @@
             <!-- Toggle Ativas/Lixeira -->
             <div class="px-3 py-2 border-b" style="border-color: var(--color-border);">
                 <div class="flex gap-1 p-0.5 rounded" style="background: var(--color-bg-secondary);">
-                    <button id="btn-toggle-ativas" class="flex-1 px-2 py-1 text-xs font-medium rounded transition-all" style="background: var(--color-bg); box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; color: var(--color-text);">
+                    <button id="btn-toggle-ativas" class="flex-1 px-2 py-1 text-xs font-medium rounded transition-all" style="background: var(--color-bg); box-shadow: var(--color-shadow-sm) 0px 1px 2px; color: var(--color-text);" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
                         Ativas
                     </button>
-                    <button id="btn-toggle-lixeira" class="flex-1 px-2 py-1 text-xs font-medium rounded transition-all relative" style="color: var(--color-text-secondary);" onmouseover="this.style.color='var(--color-text)'" onmouseout="this.style.color='var(--color-text-secondary)'">
+                    <button id="btn-toggle-lixeira" class="flex-1 px-2 py-1 text-xs font-medium rounded transition-all relative" style="color: var(--color-text-secondary);" onmouseover="this.style.color='var(--color-text)'; this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.color='var(--color-text-secondary)'; this.style.backgroundColor='transparent'">
                         Lixeira
                         <span id="badge-lixeira-contador" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-semibold rounded-full h-5 w-5 flex items-center justify-center shadow-sm" style="min-width: 1.25rem;">0</span>
                     </button>
@@ -1011,7 +1020,7 @@
             </div>
             
             <!-- Lista de Sprints -->
-            <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll">
+            <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll" style="color: var(--color-text);">
                 <ul id="lista-sprints" class="space-y-0.5"></ul>
                 
                 <!-- Lista de Sprints Excluídas (Lixeira) -->
@@ -1034,7 +1043,7 @@
         </div>
 
         <!-- Painel de Tarefas (mostrado quando sprint é selecionada) -->
-        <div id="painel-tarefas" class="hidden flex flex-col overflow-hidden fixed inset-0 pt-16 lg:pt-0 lg:pl-64 z-20" style="background: rgba(242, 241, 238, 1);">
+        <div id="painel-tarefas" class="hidden flex flex-col overflow-hidden fixed inset-0 pt-16 lg:pt-0 lg:pl-64 z-20" style="background: var(--color-bg-secondary);">
             <!-- Header Principal - Estilo Notion -->
                 <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div class="flex-1 min-w-0">
@@ -1042,8 +1051,8 @@
                             id="btn-voltar-dashboard"
                             class="flex items-center gap-2 text-sm mb-3 transition-colors"
                             style="color: var(--color-text-secondary);"
-                            onmouseover="this.style.color='rgb(55, 53, 47)'"
-                            onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'"
+                            onmouseover="this.style.color='var(--color-text)'"
+                            onmouseout="this.style.color='var(--color-text-secondary)'"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
@@ -1070,7 +1079,7 @@
                         <button id="btn-compartilhar-sprint" 
                                 class="px-3 py-1.5 rounded text-sm flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
                                 style="background: transparent; color: var(--color-text);" 
-                                onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" 
+                                onmouseover="if(!this.disabled) this.style.backgroundColor='var(--color-bg-hover)'" 
                                 onmouseout="this.style.backgroundColor='transparent'"
                                 disabled>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1105,7 +1114,7 @@
             </header>
             
             <!-- Área Kanban - Estilo Trello -->
-            <div id="painel-tarefas-content" class="flex-1 overflow-x-auto kanban-scroll" style="background: rgba(242, 241, 238, 1);">
+            <div id="painel-tarefas-content" class="flex-1 overflow-x-auto kanban-scroll" style="background: var(--color-bg-secondary); color: var(--color-text);">
                 <div id="kanban-board" class="flex gap-3 p-3 h-full w-full">
                     <!-- Colunas serão criadas dinamicamente via JavaScript -->
                 </div>
@@ -1189,8 +1198,8 @@
                             id="btn-ativar-selecao"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
                             style="background: var(--color-bg-secondary); color: var(--color-text);"
-                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                            onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                             onclick="alternarModoSelecao()"
                             title="Ativar/Desativar Seleção Múltipla"
                         >
@@ -1223,8 +1232,8 @@
                             id="btn-importar-csv"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
                             style="background: var(--color-bg-secondary); color: var(--color-text);"
-                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                            onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                             title="Importar Cenários de CSV"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1236,8 +1245,8 @@
                             id="btn-mudar-cenarios-sprint"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
                             style="background: var(--color-bg-secondary); color: var(--color-text);"
-                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                            onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                             title="Mudar Cenários de Teste de Sprint"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1249,8 +1258,8 @@
                             id="btn-exportar-tarefa-pdf"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                             style="background: var(--color-bg-secondary); color: var(--color-text);"
-                            onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                onmouseover="if(!this.disabled) this.style.backgroundColor='var(--color-bg-hover)'"
+                            onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                             title="Exportar Tarefa em PDF"
                             disabled
                         >
@@ -1286,8 +1295,8 @@
                         id="btn-selecionar-todos"
                         class="px-3 py-1.5 rounded text-xs font-medium transition-colors"
                                     style="background: var(--color-bg-secondary); color: var(--color-text);"
-                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                        onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                        onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                        onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                     >
                         Selecionar Todos
                     </button>
@@ -1295,8 +1304,8 @@
                         id="btn-desselecionar-todos"
                         class="px-3 py-1.5 rounded text-xs font-medium transition-colors"
                                     style="background: var(--color-bg-secondary); color: var(--color-text);"
-                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                        onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                        onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                        onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                     >
                         Limpar Seleção
                     </button>
@@ -1329,7 +1338,7 @@
                     id="btn-fechar-selecao"
                     class="ml-2 p-1.5 rounded transition-colors"
                     style="color: var(--color-text-secondary);"
-                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                    onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
                     onmouseout="this.style.backgroundColor='transparent'"
                     title="Fechar seleção"
                 >
@@ -1340,7 +1349,7 @@
             </div>
 
             <!-- Área Kanban - Estilo Trello -->
-            <div id="cenarios-kanban-content" class="flex-1 overflow-x-auto kanban-scroll relative" style="background: rgba(242, 241, 238, 1);">
+            <div id="cenarios-kanban-content" class="flex-1 overflow-x-auto kanban-scroll relative" style="background: var(--color-bg-secondary); color: var(--color-text);">
                 <div id="kanban-cenarios-board" class="flex gap-4 p-4 items-start w-full overflow-x-auto" style="min-height: 400px;">
                     <!-- Colunas serão criadas dinamicamente via JavaScript -->
                 </div>
@@ -1374,10 +1383,10 @@
 
     <!-- View: Dashboard -->
     <section id="view-dashboard" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen" style="background: var(--color-bg-secondary);">
-        <div class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8">
+        <div class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8" style="color: var(--color-text);">
             <!-- Header Estilo Notion -->
             <header class="border-b px-6 py-4 mb-6" style="background-color: var(--color-bg); border-color: var(--color-border);">
-                <h1 class="text-2xl font-semibold" style="color: var(--color-text);">Dashboard</h1>
+                <h1 class="text-2xl font-semibold" style="color: var(--color-text-heading);">Dashboard</h1>
                 <p class="text-sm mt-1" style="color: var(--color-text-secondary);">Visão geral das métricas e estatísticas</p>
             </header>
 
@@ -1616,45 +1625,45 @@
                         <img src="2.svg" alt="Logo" class="w-10 h-10 mr-3">
                         <div>
                             <div class="text-lg font-semibold text-indigo-700">Controle QA</div>
-                            <div class="text-sm text-gray-500">Crie sua conta para começar</div>
+                            <div class="text-sm" style="color: var(--color-text-secondary);">Crie sua conta para começar</div>
                         </div>
                     </div>
-                    <p class="text-gray-600 leading-relaxed">Cadastre-se para gerenciar sprints, tarefas e cenários de teste. Veja métricas, exporte manuais e muito mais.</p>
+                    <p class="leading-relaxed" style="color: var(--color-text-secondary);">Cadastre-se para gerenciar sprints, tarefas e cenários de teste. Veja métricas, exporte manuais e muito mais.</p>
                 </div>
             </div>
             <div>
                 <div class=" rounded-2xl shadow-xl p-8 border border-gray-100">
-                    <h2 class="text-2xl font-bold text-gray-800 mb-1">Criar conta</h2>
-                    <p class="text-sm text-gray-500 mb-6">Preencha os campos abaixo</p>
+                    <h2 class="text-2xl font-bold mb-1" style="color: var(--color-text-heading);">Criar conta</h2>
+                    <p class="text-sm mb-6" style="color: var(--color-text-secondary);">Preencha os campos abaixo</p>
                     <form id="form-signup" class="space-y-4">
                         <div>
-                            <label class="block text-sm text-gray-700" for="signup-email">Email</label>
+                            <label class="block text-sm" style="color: var(--color-text);" for="signup-email">Email</label>
                             <input id="signup-email" type="email" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
                             <div id="signup-email-error" class="hidden text-sm text-red-600 mt-1"></div>
                         </div>
                         <div>
-                            <label class="block text-sm text-gray-700" for="signup-password">Senha</label>
+                            <label class="block text-sm" style="color: var(--color-text);" for="signup-password">Senha</label>
                             <input id="signup-password" type="password" autocomplete="new-password" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
                         </div>
                         <div>
-                            <label class="block text-sm text-gray-700" for="signup-password-confirm">Confirmar senha</label>
+                            <label class="block text-sm" style="color: var(--color-text);" for="signup-password-confirm">Confirmar senha</label>
                             <input id="signup-password-confirm" type="password" autocomplete="new-password" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
                             <div id="signup-confirm-hint" class="hidden text-sm text-red-600 mt-1"></div>
                         </div>
                         <div id="signup-password-rules" class="text-sm bg-gray-50 border border-gray-200 rounded-lg p-3">
-                            <div class="font-medium text-gray-700 mb-1">A senha deve conter:</div>
+                            <div class="font-medium mb-1" style="color: var(--color-text);">A senha deve conter:</div>
                             <ul class="space-y-1">
-                                <li id="rule-length" class="text-gray-600">Mínimo de 8 dígitos</li>
-                                <li id="rule-special" class="text-gray-600">Pelo menos 1 caractere especial</li>
-                                <li id="rule-number" class="text-gray-600">Pelo menos 1 número</li>
-                                <li id="rule-letter" class="text-gray-600">Pelo menos 1 letra</li>
+                                <li id="rule-length" style="color: var(--color-text-secondary);">Mínimo de 8 dígitos</li>
+                                <li id="rule-special" style="color: var(--color-text-secondary);">Pelo menos 1 caractere especial</li>
+                                <li id="rule-number" style="color: var(--color-text-secondary);">Pelo menos 1 número</li>
+                                <li id="rule-letter" style="color: var(--color-text-secondary);">Pelo menos 1 letra</li>
                             </ul>
                         </div>
                         <div id="signup-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded p-2"></div>
                         <div id="signup-success" class="hidden text-sm text-green-700 bg-green-50 border border-green-200 rounded p-2"></div>
                         <div class="flex space-x-2">
                             <button id="btn-signup-create" type="submit" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Criar conta</button>
-                            <button id="btn-go-login" type="button" class="px-4 py-2.5 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200">Voltar ao login</button>
+                            <button id="btn-go-login" type="button" class="px-4 py-2.5 bg-gray-100 rounded-lg hover:bg-gray-200" style="color: var(--color-text-heading);">Voltar ao login</button>
                         </div>
                     </form>
                 </div>
@@ -1664,7 +1673,7 @@
 
 
     <!-- View: Editar Cenário -->
-    <section id="view-editar-cenario" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
+    <section id="view-editar-cenario" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen" style="background: var(--color-bg-secondary);">
         <!-- Header Estilo Notion -->
         <header class=" border-b px-6 py-4 flex-shrink-0" style="border-color: var(--color-border);">
             <div class="flex items-center justify-between">
@@ -1746,22 +1755,22 @@
                                 <div class="mb-3 flex gap-2 flex-wrap">
                                     <button type="button" class="btn-gherkin-template px-3 py-1.5 text-xs rounded transition-colors" 
                                             style="background: var(--color-bg-secondary); color: var(--color-text);"
-                                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                            onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                                            onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                                             onclick="insertGherkinTemplate('Given')">
                                         + Given
                                     </button>
                                     <button type="button" class="btn-gherkin-template px-3 py-1.5 text-xs rounded transition-colors" 
                                             style="background: var(--color-bg-secondary); color: var(--color-text);"
-                                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                            onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                                            onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                                             onclick="insertGherkinTemplate('When')">
                                         + When
                                     </button>
                                     <button type="button" class="btn-gherkin-template px-3 py-1.5 text-xs rounded transition-colors" 
                                             style="background: var(--color-bg-secondary); color: var(--color-text);"
-                                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                            onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                                            onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                                             onclick="insertGherkinTemplate('Then')">
                                         + Then
                                     </button>
@@ -1840,8 +1849,8 @@
                                     <label class="notion-label">Upload de Arquivos</label>
                                     <div class="flex items-center justify-center w-full border-2 border-dashed rounded-lg p-8 cursor-pointer transition-colors" 
                                          style="border-color: var(--color-border-hover); background: var(--color-bg-secondary);"
-                                         onmouseover="this.style.backgroundColor='rgba(242, 241, 238, 0.5)'"
-                                         onmouseout="this.style.backgroundColor='rgba(242, 241, 238, 0.3)'">
+                                         onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                                         onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'">
                                         <label for="cenario-evidencia-file-view" class="w-full cursor-pointer">
                                             <div class="text-center">
                                                 <svg class="w-12 h-12 mx-auto mb-3" style="color: var(--color-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1934,8 +1943,8 @@
                         <div class="space-y-2">
                             <button type="button" id="btn-duplicar-cenario-sidebar" class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
                                     style="background: var(--color-bg-secondary); color: var(--color-text);"
-                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                    onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                                    onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                                     onclick="duplicarCenario()">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
@@ -1944,8 +1953,8 @@
                             </button>
                             <button type="button" id="btn-exportar-pdf-sidebar" class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
                                     style="background: var(--color-bg-secondary); color: var(--color-text);"
-                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                    onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                                    onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                                     onclick="exportarCenarioPDF()">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -1954,8 +1963,8 @@
                             </button>
                             <button type="button" id="btn-exportar-csv-sidebar" class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
                                     style="background: var(--color-bg-secondary); color: var(--color-text);"
-                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                    onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                                    onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                                     onclick="exportarCenarioCSV()">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -1964,8 +1973,8 @@
                             </button>
                             <button type="button" id="btn-exportar-csv-controlqa-sidebar" class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
                                     style="background: var(--color-bg-secondary); color: var(--color-text);"
-                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                    onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                                    onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                                     onclick="exportarCenariosParaImportacaoControlQA()">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -1974,8 +1983,8 @@
                             </button>
                             <button type="button" id="btn-ver-historico-sidebar" class="w-full px-3 py-2 text-sm rounded transition-colors text-left flex items-center gap-2" 
                                     style="background: var(--color-bg-secondary); color: var(--color-text);"
-                                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                                    onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                                    onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                                     onclick="verHistoricoCenario()">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -1999,9 +2008,9 @@
                 </div>
                 <div class="flex gap-3">
                     <button type="button" id="btn-cancelar-cenario-view" class="px-4 py-2 rounded text-sm transition-colors flex items-center justify-center" 
-                            style="color: rgb(55, 53, 47); background: rgba(55, 53, 47, 0.06);"
-                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'">
+                            style="color: var(--color-text); background: var(--color-bg-hover);"
+                            onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                            onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
@@ -2025,11 +2034,11 @@
     <section id="view-forgot-password" class="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center px-4 hidden">
         <div class="w-full max-w-md">
             <div class=" rounded-2xl shadow-xl p-8 border border-gray-100">
-                <h2 class="text-2xl font-bold text-gray-800 mb-1">Recuperar senha</h2>
-                <p class="text-sm text-gray-500 mb-6">Digite seu email para receber um link de redefinição</p>
+                <h2 class="text-2xl font-bold mb-1" style="color: var(--color-text-heading);">Recuperar senha</h2>
+                <p class="text-sm mb-6" style="color: var(--color-text-secondary);">Digite seu email para receber um link de redefinição</p>
                 <form id="form-forgot-password" class="space-y-4">
                     <div>
-                        <label class="block text-sm text-gray-700" for="forgot-email">Email</label>
+                        <label class="block text-sm" style="color: var(--color-text);" for="forgot-email">Email</label>
                         <input id="forgot-email" type="email" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
                         <div id="forgot-email-error" class="hidden text-sm text-red-600 mt-1"></div>
                     </div>
@@ -2037,7 +2046,7 @@
                     <div id="forgot-success" class="hidden text-sm text-green-700 bg-green-50 border border-green-200 rounded p-2"></div>
                     <div class="flex space-x-2">
                         <button id="btn-forgot-submit" type="submit" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed">Enviar link de recuperação</button>
-                        <button id="btn-forgot-back" type="button" class="px-4 py-2.5 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200">Voltar</button>
+                        <button id="btn-forgot-back" type="button" class="px-4 py-2.5 bg-gray-100 rounded-lg hover:bg-gray-200" style="color: var(--color-text-heading);">Voltar</button>
                     </div>
                 </form>
             </div>
@@ -2048,32 +2057,32 @@
     <section id="view-reset-password" class="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center px-4 hidden">
         <div class="w-full max-w-md">
             <div class=" rounded-2xl shadow-xl p-8 border border-gray-100">
-                <h2 class="text-2xl font-bold text-gray-800 mb-1">Redefinir senha</h2>
-                <p class="text-sm text-gray-500 mb-6">Digite sua nova senha</p>
+                <h2 class="text-2xl font-bold mb-1" style="color: var(--color-text-heading);">Redefinir senha</h2>
+                <p class="text-sm mb-6" style="color: var(--color-text-secondary);">Digite sua nova senha</p>
                 <form id="form-reset-password" class="space-y-4">
                     <div>
-                        <label class="block text-sm text-gray-700" for="reset-password">Nova senha</label>
+                        <label class="block text-sm" style="color: var(--color-text);" for="reset-password">Nova senha</label>
                         <input id="reset-password" type="password" autocomplete="new-password" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
                     </div>
                     <div>
-                        <label class="block text-sm text-gray-700" for="reset-password-confirm">Confirmar nova senha</label>
+                        <label class="block text-sm" style="color: var(--color-text);" for="reset-password-confirm">Confirmar nova senha</label>
                         <input id="reset-password-confirm" type="password" autocomplete="new-password" class="mt-1 w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
                         <div id="reset-confirm-hint" class="hidden text-sm text-red-600 mt-1"></div>
                     </div>
                     <div id="reset-password-rules" class="text-sm bg-gray-50 border border-gray-200 rounded-lg p-3">
-                        <div class="font-medium text-gray-700 mb-1">A senha deve conter:</div>
+                        <div class="font-medium mb-1" style="color: var(--color-text);">A senha deve conter:</div>
                         <ul class="space-y-1">
-                            <li id="reset-rule-length" class="text-gray-600">Mínimo de 8 dígitos</li>
-                            <li id="reset-rule-special" class="text-gray-600">Pelo menos 1 caractere especial</li>
-                            <li id="reset-rule-number" class="text-gray-600">Pelo menos 1 número</li>
-                            <li id="reset-rule-letter" class="text-gray-600">Pelo menos 1 letra</li>
+                            <li id="reset-rule-length" style="color: var(--color-text-secondary);">Mínimo de 8 dígitos</li>
+                            <li id="reset-rule-special" style="color: var(--color-text-secondary);">Pelo menos 1 caractere especial</li>
+                            <li id="reset-rule-number" style="color: var(--color-text-secondary);">Pelo menos 1 número</li>
+                            <li id="reset-rule-letter" style="color: var(--color-text-secondary);">Pelo menos 1 letra</li>
                         </ul>
                     </div>
                     <div id="reset-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded p-2"></div>
                     <div id="reset-success" class="hidden text-sm text-green-700 bg-green-50 border border-green-200 rounded p-2"></div>
                     <div class="flex space-x-2">
                         <button id="btn-reset-submit" type="submit" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Redefinir senha</button>
-                        <button id="btn-reset-back" type="button" class="px-4 py-2.5 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200">Cancelar</button>
+                        <button id="btn-reset-back" type="button" class="px-4 py-2.5 bg-gray-100 rounded-lg hover:bg-gray-200" style="color: var(--color-text-heading);">Cancelar</button>
                     </div>
                 </form>
             </div>
@@ -2081,10 +2090,10 @@
     </section>
 
     <!-- View: Editor Avançado de Documentos (TipTap) -->
-    <section id="view-editor-documentos" class="min-h-screen hidden pt-16 lg:pt-0 lg:pl-64 pb-16 lg:pb-0" style="background: rgba(242, 241, 238, 0.6);">
-        <div class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8">
+    <section id="view-editor-documentos" class="min-h-screen hidden pt-16 lg:pt-0 lg:pl-64 pb-16 lg:pb-0" style="background: var(--color-bg-secondary);">
+        <div class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8" style="color: var(--color-text);">
             <!-- Área Central do Documento Estilo Notion -->
-            <div class="w-full  rounded-lg overflow-hidden flex flex-col shadow-sm" style="min-height: calc(100vh - 8rem); border: 1px solid rgba(55, 53, 47, 0.09);">
+            <div class="w-full  rounded-lg overflow-hidden flex flex-col shadow-sm" style="min-height: calc(100vh - 8rem); border: 1px solid var(--color-border);">
                 
                 <!-- Header do Editor Estilo Notion -->
                 <header class=" border-b px-6 py-4 flex-shrink-0" style="border-color: var(--color-border);">
@@ -2096,18 +2105,18 @@
                                 placeholder="Sem título" 
                                 value="Novo Documento TipTap"
                                 class="w-full border-none outline-none text-2xl font-semibold"
-                                style="color: rgb(55, 53, 47); background: transparent;"
+                                style="color: var(--color-text); background: transparent;"
                             />
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
                         <div class="flex items-center gap-2">
                             <label for="document-pasta-select" class="text-xs" style="color: var(--color-text-secondary);">Pasta:</label>
-                            <select id="document-pasta-select" class="text-sm border rounded px-2 py-1" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: rgba(255, 255, 255, 0.8);">
+                            <select id="document-pasta-select" class="text-sm border rounded px-2 py-1" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);">
                                 <option value="root">Raiz</option>
                             </select>
                         </div>
-                        <button id="editor-btn-nova-pasta" class="text-xs px-2 py-1 rounded flex items-center gap-1 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'" title="Criar nova pasta">
+                        <button id="editor-btn-nova-pasta" class="text-xs px-2 py-1 rounded flex items-center gap-1 transition" style="background: var(--color-bg-hover); color: var(--color-text);" onmouseover="this.style.background='var(--color-bg-hover)'; this.style.opacity='0.8';" onmouseout="this.style.background='var(--color-bg-hover)'; this.style.opacity='1';" title="Criar nova pasta">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                             </svg>
@@ -2117,7 +2126,7 @@
                 </header>
 
                 <!-- Barra de Ferramentas Estilo Notion -->
-                <div id="editor-toolbar" class="flex flex-wrap gap-1 px-6 py-2 border-b  sticky" style="border-color: rgba(55, 53, 47, 0.09); top: 4rem; z-index: 20;">
+                <div id="editor-toolbar" class="flex flex-wrap gap-1 px-6 py-2 border-b  sticky" style="border-color: var(--color-border); top: 4rem; z-index: 20;">
                     <!-- Os botões serão adicionados aqui via JS -->
                 </div>
 
@@ -2128,14 +2137,14 @@
 
                 <!-- Ações do Documento Estilo Notion -->
                 <div class="px-6 py-4 border-t flex justify-between items-center flex-shrink-0" style="border-color: var(--color-border);">
-                    <button id="btn-voltar-editor" class="px-3 py-1.5 rounded text-sm font-medium flex items-center gap-1.5 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button id="btn-voltar-editor" class="px-3 py-1.5 rounded text-sm font-medium flex items-center gap-1.5 transition" style="background: var(--color-bg-hover); color: var(--color-text);" onmouseover="this.style.background='var(--color-bg-hover)'; this.style.opacity='0.8';" onmouseout="this.style.background='var(--color-bg-hover)'; this.style.opacity='1';">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
                         Voltar
                     </button>
                     <div class="flex items-center gap-2">
-                        <button id="btn-exportar-pdf" class="px-3 py-1.5 rounded text-sm font-medium transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">Exportar PDF</button>
-                        <button id="btn-exportar-docx" class="px-3 py-1.5 rounded text-sm font-medium transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">Exportar DOCX</button>
-                        <button id="btn-exportar-wiki" class="px-3 py-1.5 rounded text-sm font-medium transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">Exportar Wiki</button>
+                        <button id="btn-exportar-pdf" class="px-3 py-1.5 rounded text-sm font-medium transition" style="background: var(--color-bg-hover); color: var(--color-text);" onmouseover="this.style.background='var(--color-bg-hover)'; this.style.opacity='0.8';" onmouseout="this.style.background='var(--color-bg-hover)'; this.style.opacity='1';">Exportar PDF</button>
+                        <button id="btn-exportar-docx" class="px-3 py-1.5 rounded text-sm font-medium transition" style="background: var(--color-bg-hover); color: var(--color-text);" onmouseover="this.style.background='var(--color-bg-hover)'; this.style.opacity='0.8';" onmouseout="this.style.background='var(--color-bg-hover)'; this.style.opacity='1';">Exportar DOCX</button>
+                        <button id="btn-exportar-wiki" class="px-3 py-1.5 rounded text-sm font-medium transition" style="background: var(--color-bg-hover); color: var(--color-text);" onmouseover="this.style.background='var(--color-bg-hover)'; this.style.opacity='0.8';" onmouseout="this.style.background='var(--color-bg-hover)'; this.style.opacity='1';">Exportar Wiki</button>
                         <button id="save-document-btn" class="px-4 py-1.5 rounded text-sm font-medium text-white transition" style="background: rgb(46, 170, 220);" onmouseover="this.style.background='rgb(40, 150, 200)'" onmouseout="this.style.background='rgb(46, 170, 220)'">Salvar Documento</button>
                     </div>
                 </div>
@@ -2144,10 +2153,10 @@
     </section>
     
     <!-- View: Biblioteca de Documentos (TipTap) -->
-    <section id="view-biblioteca-documentos" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
+    <section id="view-biblioteca-documentos" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background: var(--color-bg-secondary);">
         <div class="max-w-7xl mx-auto">
             <!-- Header Moderno -->
-            <header class=" rounded-lg shadow-sm px-6 py-6 mb-6" style="box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 3px;">
+            <header class=" rounded-lg shadow-sm px-6 py-6 mb-6" style="box-shadow: var(--color-shadow-sm) 0px 1px 3px;">
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div class="flex-1">
                         <div class="flex items-center gap-3 mb-2">
@@ -2183,18 +2192,18 @@
                     </div>
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                         <div class="relative flex-1 sm:flex-initial">
-                            <input id="biblioteca-busca" type="text" placeholder="Buscar documentos..." class="w-full sm:w-64 border rounded-lg px-4 py-2.5 pl-11 text-sm transition-all" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: rgba(255, 255, 255, 0.9);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 3px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" />
+                            <input id="biblioteca-busca" type="text" placeholder="Buscar documentos..." class="w-full sm:w-64 border rounded-lg px-4 py-2.5 pl-11 text-sm transition-all" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='var(--color-action-primary)'; this.style.boxShadow='0 0 0 3px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'" />
                             <svg class="w-4 h-4 absolute right-6 top-1/2 transform -translate-y-1/2" style="color: var(--color-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                             </svg>
                         </div>
-                        <button id="biblioteca-btn-nova-pasta" class="px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-all hover:scale-105" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <button id="biblioteca-btn-nova-pasta" class="px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-all hover:scale-105" style="background: var(--color-bg-hover); color: var(--color-text);" onmouseover="this.style.background='var(--color-bg-hover)'; this.style.opacity='0.8';" onmouseout="this.style.background='var(--color-bg-hover)'; this.style.opacity='1';">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                             </svg>
                             Nova Pasta
                         </button>
-                        <button id="biblioteca-btn-novo-documento" class="px-4 py-2.5 rounded-lg text-sm font-medium text-white flex items-center justify-center gap-2 transition-all hover:scale-105 shadow-md" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%);" onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='rgba(46, 170, 220, 0.4) 0px 4px 12px'" onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 2px 4px'">
+                        <button id="biblioteca-btn-novo-documento" class="px-4 py-2.5 rounded-lg text-sm font-medium text-white flex items-center justify-center gap-2 transition-all hover:scale-105 shadow-md" style="background: linear-gradient(135deg, var(--color-action-primary) 0%, rgb(102, 126, 234) 100%);" onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='rgba(46, 170, 220, 0.4) 0px 4px 12px'" onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='var(--color-shadow-sm) 0px 2px 4px'">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                             </svg>
@@ -2205,7 +2214,7 @@
             </header>
             
             <!-- Breadcrumb de navegação melhorado -->
-            <div id="biblioteca-breadcrumb" class="mb-4 flex items-center gap-2 text-sm px-4 py-2 rounded-lg" style="background: rgba(255, 255, 255, 0.6); color: rgba(55, 53, 47, 0.65);">
+            <div id="biblioteca-breadcrumb" class="mb-4 flex items-center gap-2 text-sm px-4 py-2 rounded-lg" style="background: var(--color-bg-secondary); color: var(--color-text-secondary);">
                 <button class="hover:opacity-80 font-medium flex items-center gap-1 transition-colors" style="color: rgb(46, 170, 220);" data-pasta-id="root" onmouseover="this.style.color='rgb(37, 150, 190)'" onmouseout="this.style.color='rgb(46, 170, 220)'">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
@@ -2231,20 +2240,28 @@
     </section>
 
     <!-- View: Gerador de Usuários -->
-    <section id="view-gerador-usuarios" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
+    <section id="view-gerador-usuarios" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background: var(--color-bg-secondary);">
         <div class="max-w-4xl mx-auto">
             <!-- Header -->
             <div class=" p-6 md:p-10 rounded-xl shadow-2xl mb-6">
-                <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Gerador de Registros</h1>
-                <p class="text-gray-500 mb-8">Baseado na lógica de geração de e-mails em **@testbmgmoney.com**.</p>
+                <h1 class="text-3xl font-extrabold mb-2" style="color: var(--color-text-heading);">Gerador de Registros</h1>
+                <p class="mb-8" style="color: var(--color-text-secondary);">Baseado na lógica de geração de e-mails em **@testbmgmoney.com**.</p>
 
                 <!-- Seção de Input e Botão -->
-                <div class="flex flex-col sm:flex-row gap-4 mb-10 p-5 bg-indigo-50 rounded-lg border border-indigo-200">
+                <div class="flex flex-col sm:flex-row gap-4 mb-10 p-5 rounded-lg border" style="background: var(--color-bg-secondary); border-color: var(--color-border);">
                     <input type="number" id="quantidadeInput" placeholder="Quantos registros deseja gerar?" min="1" value="5"
-                           class="flex-grow p-3 border-2 border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-lg shadow-inner transition duration-150">
+                           class="flex-grow p-3 border-2 rounded-lg focus:outline-none focus:ring-2 text-lg shadow-inner transition duration-150"
+                           style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);"
+                           onfocus="this.style.borderColor='var(--color-action-primary)'; this.style.boxShadow='0 0 0 3px rgba(46, 170, 220, 0.1)'"
+                           onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'">
 
                     <button id="generateButton"
-                            class="w-full sm:w-auto px-6 py-3 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition duration-300 transform hover:scale-[1.02] active:scale-100 focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50">
+                            class="w-full sm:w-auto px-6 py-3 text-white font-semibold rounded-lg shadow-md transition duration-300 transform hover:scale-[1.02] active:scale-100 focus:outline-none focus:ring-4 focus:ring-opacity-50"
+                            style="background: var(--color-action-primary);"
+                            onmouseover="this.style.opacity='0.9'"
+                            onmouseout="this.style.opacity='1'"
+                            onfocus="this.style.boxShadow='0 0 0 4px rgba(46, 170, 220, 0.3)'"
+                            onblur="this.style.boxShadow='none'">
                         Gerar Usuários
                     </button>
                 </div>
@@ -2255,7 +2272,7 @@
                 </div>
 
                 <!-- Mensagem de erro/validação -->
-                <div id="messageBox" class="hidden mt-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg transition-all duration-300" role="alert">
+                <div id="messageBox" class="hidden mt-6 p-4 border rounded-lg transition-all duration-300" style="background: rgba(235, 87, 87, 0.1); border-color: var(--color-action-danger); color: var(--color-action-danger);" role="alert">
                     <!-- Mensagens de erro aparecem aqui -->
                 </div>
             </div>
@@ -2263,7 +2280,7 @@
     </section>
 
     <!-- View: Controle de Horas -->
-    <section id="view-controle-horas" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
+    <section id="view-controle-horas" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen" style="background: var(--color-bg-secondary);">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
             <!-- Header -->
             <header class=" border-b px-6 py-6 mb-6 rounded-lg shadow-sm" style="border-color: var(--color-border);">
@@ -2278,7 +2295,7 @@
                         <p class="text-sm" style="color: var(--color-text-secondary);">Registre e acompanhe suas horas trabalhadas</p>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button id="btn-exportar-horas" class="px-4 py-2 text-sm rounded-lg transition-colors flex items-center gap-2" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <button id="btn-exportar-horas" class="px-4 py-2 text-sm rounded-lg transition-colors flex items-center gap-2" style="background: var(--color-bg-hover); color: var(--color-text);" onmouseover="this.style.background='var(--color-bg-hover)'; this.style.opacity='0.8';" onmouseout="this.style.background='var(--color-bg-hover)'; this.style.opacity='1';">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                             </svg>
@@ -2297,11 +2314,11 @@
             <div class="flex flex-wrap items-end gap-3 mt-4">
                 <div class="flex-1 min-w-[150px]">
                     <label class="block text-xs font-medium mb-1" style="color: var(--color-text-secondary);">Data</label>
-                    <input type="date" id="filtro-data" class="w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                    <input type="date" id="filtro-data" class="w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);">
                 </div>
                 <div class="flex-1 min-w-[150px]">
                     <label class="block text-xs font-medium mb-1" style="color: var(--color-text-secondary);">Tipo</label>
-                    <select id="filtro-tipo" class="w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                    <select id="filtro-tipo" class="w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);">
                         <option value="">Todos</option>
                         <option value="Testing">Testing</option>
                         <option value="Suporte">Suporte</option>
@@ -2311,7 +2328,7 @@
                 </div>
                 <div class="flex-1 min-w-[150px]">
                     <label class="block text-xs font-medium mb-1" style="color: var(--color-text-secondary);">Período</label>
-                    <select id="filtro-periodo" class="w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                    <select id="filtro-periodo" class="w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);">
                         <option value="hoje">Hoje</option>
                         <option value="semana">Esta Semana</option>
                         <option value="mes" selected>Este Mês</option>
@@ -2399,7 +2416,7 @@
                 <div class=" rounded-lg border p-6 shadow-sm" style="border-color: var(--color-border);">
                     <div class="flex items-center justify-between mb-4">
                         <h3 class="text-lg font-semibold" style="color: var(--color-text);">Evolução de Horas</h3>
-                        <select id="chart-evolucao-periodo" class="text-xs px-2 py-1 border rounded" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                        <select id="chart-evolucao-periodo" class="text-xs px-2 py-1 border rounded" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);">
                             <option value="7">Últimos 7 dias</option>
                             <option value="14">Últimas 2 semanas</option>
                             <option value="30" selected>Últimos 30 dias</option>
@@ -2427,7 +2444,7 @@
             <div class=" rounded-lg border shadow-sm overflow-hidden" style="border-color: var(--color-border);">
                 <div class="overflow-x-auto">
                     <table class="w-full">
-                        <thead class="bg-gray-50" style="background: rgba(55, 53, 47, 0.03);">
+                        <thead class="bg-gray-50" style="background: var(--color-bg-hover);">
                             <tr>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: var(--color-text-secondary);">Data</th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide" style="color: var(--color-text-secondary);">Dia da Semana</th>
@@ -2452,7 +2469,7 @@
 
     <!-- Modal: Nova Pasta -->
     <div id="modal-nova-pasta" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: var(--color-modal-backdrop);">
-        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: var(--color-shadow-lg) 0px 4px 12px;">
             <!-- Header -->
             <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--color-border);">
                 <h3 class="text-xl font-semibold" style="color: var(--color-text);" id="modal-pasta-titulo">Criar Nova Pasta</h3>
@@ -2524,11 +2541,11 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium mb-1" style="color: var(--color-text);">Data *</label>
-                        <input type="date" id="registro-data" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                        <input type="date" id="registro-data" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);">
                     </div>
                     <div>
                         <label class="block text-sm font-medium mb-1" style="color: var(--color-text);">Tipo *</label>
-                        <select id="registro-tipo" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                        <select id="registro-tipo" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);">
                             <option value="Testing">Testing</option>
                             <option value="Suporte">Suporte</option>
                             <option value="Reunião">Reunião</option>
@@ -2538,24 +2555,24 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-1" style="color: var(--color-text);">ID (Azure, Zendesk)</label>
-                    <input type="text" id="registro-id-externo" placeholder="AZ-12345 ou ZD-67890" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                    <input type="text" id="registro-id-externo" placeholder="AZ-12345 ou ZD-67890" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);">
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-1" style="color: var(--color-text);">Nome Atividade / Projeto *</label>
-                    <input type="text" id="registro-atividade" required placeholder="Ex: Projeto Control QA" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                    <input type="text" id="registro-atividade" required placeholder="Ex: Projeto Control QA" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);">
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-1" style="color: var(--color-text);">Tarefa / Descrição *</label>
-                    <textarea id="registro-descricao" required rows="3" placeholder="Descreva a tarefa realizada..." class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200 resize-none" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);"></textarea>
+                    <textarea id="registro-descricao" required rows="3" placeholder="Descreva a tarefa realizada..." class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200 resize-none" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);"></textarea>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium mb-1" style="color: var(--color-text);">Hora Início *</label>
-                        <input type="time" id="registro-hora-inicio" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                        <input type="time" id="registro-hora-inicio" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);">
                     </div>
                     <div>
                         <label class="block text-sm font-medium mb-1" style="color: var(--color-text);">Hora Fim *</label>
-                        <input type="time" id="registro-hora-fim" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                        <input type="time" id="registro-hora-fim" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);">
                     </div>
                 </div>
                 <div class="bg-blue-50 rounded-lg p-3 mt-4" style="background: rgba(46, 170, 220, 0.1);">
@@ -2576,7 +2593,7 @@
 
     <!-- Modal: Editar Documento (seletor de pasta) -->
     <div id="modal-editar-pasta-documento" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: var(--color-modal-backdrop);">
-        <div class="rounded-lg shadow-xl w-full max-w-md mx-4" style="background-color: var(--color-bg); box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+        <div class="rounded-lg shadow-xl w-full max-w-md mx-4" style="background-color: var(--color-bg); box-shadow: var(--color-shadow-lg) 0px 4px 12px;">
             <!-- Header -->
             <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--color-border);">
                 <h3 class="text-xl font-semibold" style="color: var(--color-text);">Mover Documento</h3>
@@ -2618,7 +2635,7 @@
     </div>
 
     <div id="modal-cenario" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: var(--color-modal-backdrop);">
-        <div class="rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col" style="background-color: var(--color-bg); box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+        <div class="rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col" style="background-color: var(--color-bg); box-shadow: var(--color-shadow-lg) 0px 4px 12px;">
             <!-- Header -->
             <div class="px-6 py-4 border-b flex items-center justify-between flex-shrink-0" style="border-color: var(--color-border);">
                 <h3 class="text-xl font-semibold" style="color: var(--color-text);" id="modal-titulo">Criar Novo Cenário de Teste</h3>
@@ -2638,7 +2655,7 @@
                             type="text" 
                             id="cenario-id" 
                             class="w-full px-3 py-2 rounded text-sm border transition-colors" 
-                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: rgba(242, 241, 238, 0.6);"
+                            style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg-secondary);"
                             readonly
                         />
                     </div>
@@ -2653,7 +2670,7 @@
                             class="w-full px-3 py-2 rounded text-sm border transition-colors" 
                             style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);"
                             onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
-                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
+                            onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'"
                         />
                     </div>
                 </div>
@@ -2714,7 +2731,7 @@
                             class="w-full px-3 py-2 rounded text-sm border transition-colors" 
                             style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);"
                             onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
-                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
+                            onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'"
                         >
                             <option value="Pendente">Pendente</option>
                             <option value="Em progresso">Em progresso</option>
@@ -2730,7 +2747,7 @@
                             class="w-full px-3 py-2 rounded text-sm border transition-colors" 
                             style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);"
                             onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
-                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
+                            onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'"
                         />
                     </div>
                 </div>
@@ -2757,7 +2774,7 @@
                         Excluir Cenário
                     </button>
                 <div class="flex gap-2 ml-auto">
-                    <button type="button" id="btn-cancelar-cenario" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
+                    <button type="button" id="btn-cancelar-cenario" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--color-text); background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
                         Cancelar
                     </button>
                     <button type="submit" form="form-cenario" id="btn-salvar-cenario" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
@@ -2770,7 +2787,7 @@
 
     <!-- Modal: Nova Sprint -->
     <div id="modal-sprint" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: var(--color-modal-backdrop);">
-        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: var(--color-shadow-lg) 0px 4px 12px;">
             <!-- Header -->
             <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--color-border);">
                 <h3 class="text-xl font-semibold" style="color: var(--color-text);">Criar Nova Sprint</h3>
@@ -2802,7 +2819,7 @@
             
             <!-- Footer -->
             <div class="px-6 py-4 border-t flex justify-end gap-2" style="border-color: var(--color-border);">
-                <button type="button" id="btn-cancelar-sprint" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
+                <button type="button" id="btn-cancelar-sprint" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--color-text); background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
                     Cancelar
                 </button>
                 <button type="submit" form="form-sprint" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
@@ -2814,11 +2831,11 @@
 
     <!-- Modal: Nova Tarefa -->
     <div id="modal-tarefa" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: var(--color-modal-backdrop);">
-        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: var(--color-shadow-lg) 0px 4px 12px;">
             <!-- Header -->
             <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--color-border);">
                 <h3 class="text-xl font-semibold" style="color: var(--color-text);">Criar Nova Tarefa</h3>
-                <button id="btn-fechar-modal-tarefa" class="p-1 rounded transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
+                <button id="btn-fechar-modal-tarefa" class="p-1 rounded transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'; this.style.color='var(--color-text)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-text-secondary)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2846,7 +2863,7 @@
             
             <!-- Footer -->
             <div class="px-6 py-4 border-t flex justify-end gap-2" style="border-color: var(--color-border);">
-                <button type="button" id="btn-cancelar-tarefa" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
+                <button type="button" id="btn-cancelar-tarefa" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--color-text); background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
                     Cancelar
                 </button>
                 <button type="submit" form="form-tarefa" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
@@ -2857,12 +2874,12 @@
     </div>
 
     <!-- Modal: Suporte para Registro -->
-    <div id="modal-suporte-registro" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
-        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+    <div id="modal-suporte-registro" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: var(--color-modal-backdrop);">
+        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: var(--color-shadow-lg) 0px 4px 12px;">
             <!-- Header -->
             <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--color-border);">
                 <h3 class="text-xl font-semibold" style="color: var(--color-text);">Conta não encontrada</h3>
-                <button id="btn-fechar-modal-suporte" class="p-1 rounded transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
+                <button id="btn-fechar-modal-suporte" class="p-1 rounded transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'; this.style.color='var(--color-text)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-text-secondary)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2874,7 +2891,7 @@
                 <p class="text-sm" style="color: var(--color-text-secondary);">
                     Não encontramos uma conta cadastrada com este email. Para solicitar o registro de uma nova conta, entre em contato com o suporte.
                 </p>
-                <div class="p-4 rounded-lg" style="background: rgba(242, 241, 238, 0.6); border: 1px solid rgba(55, 53, 47, 0.09);">
+                <div class="p-4 rounded-lg" style="background: var(--color-bg-secondary); border: 1px solid var(--color-border);">
                     <p class="text-xs mb-2" style="color: var(--color-text-secondary);">Email de suporte:</p>
                     <a id="modal-suporte-email-link" href="#" class="font-semibold text-sm break-all transition-colors" style="color: rgb(46, 170, 220);" onmouseover="this.style.color='rgb(37, 150, 190)'" onmouseout="this.style.color='rgb(46, 170, 220)'"></a>
                 </div>
@@ -2890,12 +2907,12 @@
     </div>
 
     <!-- Modal: Editar Título (Genérico) -->
-    <div id="modal-editar-titulo" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
-        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+    <div id="modal-editar-titulo" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: var(--color-modal-backdrop);">
+        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: var(--color-shadow-lg) 0px 4px 12px;">
             <!-- Header -->
             <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--color-border);">
                 <h3 id="modal-editar-titulo-titulo" class="text-xl font-semibold" style="color: var(--color-text);">Editar Título</h3>
-                <button id="btn-fechar-modal-editar-titulo" class="p-1 rounded transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
+                <button id="btn-fechar-modal-editar-titulo" class="p-1 rounded transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'; this.style.color='var(--color-text)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-text-secondary)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2923,7 +2940,7 @@
             
             <!-- Footer -->
             <div class="px-6 py-4 border-t flex justify-end gap-2" style="border-color: var(--color-border);">
-                <button type="button" id="btn-cancelar-editar-titulo" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
+                <button type="button" id="btn-cancelar-editar-titulo" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--color-text); background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
                     Cancelar
                 </button>
                 <button type="submit" form="form-editar-titulo" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
@@ -2934,8 +2951,8 @@
     </div>
 
     <!-- Modal: Notificação Genérico -->
-    <div id="modal-notificacao" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
-        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4 overflow-hidden" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+    <div id="modal-notificacao" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: var(--color-modal-backdrop);">
+        <div class=" rounded-lg shadow-xl w-full max-w-md mx-4 overflow-hidden" style="box-shadow: var(--color-shadow-lg) 0px 4px 12px;">
             <!-- Header com título e botão fechar -->
             <div class="px-6 py-4 border-b" style="border-color: var(--color-border);">
                 <div class="flex items-center justify-between">
@@ -2948,7 +2965,7 @@
                         <h3 id="modal-notificacao-titulo" class="text-lg font-semibold flex-1 min-w-0" style="color: var(--color-text);"></h3>
                     </div>
                     <!-- Botão Fechar -->
-                    <button id="btn-fechar-modal-notificacao" type="button" class="p-1 rounded transition-colors ml-2 flex-shrink-0" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
+                    <button id="btn-fechar-modal-notificacao" type="button" class="p-1 rounded transition-colors ml-2 flex-shrink-0" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'; this.style.color='var(--color-text)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-text-secondary)'">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
@@ -2974,7 +2991,7 @@
 
     <!-- Modal: Configurações do Usuário -->
     <div id="modal-settings" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: var(--color-modal-backdrop);">
-        <div class="rounded-lg shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-hidden flex flex-col" style="background: var(--color-bg); box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+        <div class="rounded-lg shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-hidden flex flex-col" style="background: var(--color-bg); box-shadow: var(--color-shadow-lg) 0px 4px 12px;">
             <!-- Header -->
             <div class="px-6 py-4 border-b flex items-center justify-between flex-shrink-0" style="border-color: var(--color-border);">
                 <h3 class="text-xl font-semibold" style="color: var(--color-text);">Configurações</h3>
@@ -2992,28 +3009,28 @@
                 
                 <div class="space-y-6">
                     <!-- Seção: Alterar Email -->
-                    <div class="pb-4" style="border-bottom: 1px solid rgba(55, 53, 47, 0.09);">
+                    <div class="pb-4" style="border-bottom: 1px solid var(--color-border);">
                         <h4 class="text-base font-semibold mb-3" style="color: var(--color-text);">Alterar Email</h4>
                         <div class="space-y-3">
                             <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: var(--color-text);" for="settings-email-atual">Email Atual</label>
-                                <input id="settings-email-atual" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: rgba(242, 241, 238, 0.6);" readonly/>
+                                <input id="settings-email-atual" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg-secondary);" readonly/>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: var(--color-text);" for="settings-novo-email">Novo Email <span style="color: rgb(235, 87, 87);">*</span></label>
-                                <input id="settings-novo-email" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="novo@email.com"/>
+                                <input id="settings-novo-email" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'" placeholder="novo@email.com"/>
                                 <p id="settings-novo-email-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: var(--color-text);" for="settings-confirmar-email">Confirmar Novo Email <span style="color: rgb(235, 87, 87);">*</span></label>
-                                <input id="settings-confirmar-email" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="novo@email.com"/>
+                                <input id="settings-confirmar-email" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'" placeholder="novo@email.com"/>
                                 <p id="settings-confirmar-email-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
                             </div>
                             <div id="settings-section-senha-email">
                                 <label class="block text-sm font-medium mb-1.5" style="color: var(--color-text);" for="settings-senha-email">Senha Atual <span style="color: rgb(235, 87, 87);">*</span></label>
                                 <div class="relative">
-                                    <input id="settings-senha-email" type="password" autocomplete="current-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="Digite sua senha atual"/>
-                                    <button type="button" id="btn-toggle-senha-email" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'">Mostrar</button>
+                                    <input id="settings-senha-email" type="password" autocomplete="current-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'" placeholder="Digite sua senha atual"/>
+                                    <button type="button" id="btn-toggle-senha-email" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.color='var(--color-text)'" onmouseout="this.style.color='var(--color-text-secondary)'">Mostrar</button>
                                 </div>
                                 <p id="settings-senha-email-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
                             </div>
@@ -3023,7 +3040,7 @@
                     <!-- Seção: Alterar Senha -->
                     <div id="settings-section-senha" class="pb-4">
                         <h4 class="text-base font-semibold mb-3" style="color: var(--color-text);">Alterar Senha</h4>
-                        <div id="settings-google-message" class="hidden mb-3 p-3 rounded-lg text-sm" style="background: rgba(242, 241, 238, 0.6); border: 1px solid rgba(55, 53, 47, 0.09); color: rgb(55, 53, 47);">
+                        <div id="settings-google-message" class="hidden mb-3 p-3 rounded-lg text-sm" style="background: var(--color-bg-secondary); border: 1px solid var(--color-border); color: var(--color-text);">
                             <p class="font-medium mb-1">Conta Google</p>
                             <p>Sua senha é gerenciada pela sua conta Google. Para alterar sua senha, acesse as configurações da sua conta Google.</p>
                         </div>
@@ -3031,24 +3048,24 @@
                             <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: var(--color-text);" for="settings-senha-atual">Senha Atual <span style="color: rgb(235, 87, 87);">*</span></label>
                                 <div class="relative">
-                                    <input id="settings-senha-atual" type="password" autocomplete="current-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="Digite sua senha atual"/>
-                                    <button type="button" id="btn-toggle-senha-atual" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'">Mostrar</button>
+                                    <input id="settings-senha-atual" type="password" autocomplete="current-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'" placeholder="Digite sua senha atual"/>
+                                    <button type="button" id="btn-toggle-senha-atual" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.color='var(--color-text)'" onmouseout="this.style.color='var(--color-text-secondary)'">Mostrar</button>
                                 </div>
                                 <p id="settings-senha-atual-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: var(--color-text);" for="settings-nova-senha">Nova Senha <span style="color: rgb(235, 87, 87);">*</span></label>
                                 <div class="relative">
-                                    <input id="settings-nova-senha" type="password" autocomplete="new-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="Mínimo 6 caracteres"/>
-                                    <button type="button" id="btn-toggle-nova-senha" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'">Mostrar</button>
+                                    <input id="settings-nova-senha" type="password" autocomplete="new-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'" placeholder="Mínimo 6 caracteres"/>
+                                    <button type="button" id="btn-toggle-nova-senha" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.color='var(--color-text)'" onmouseout="this.style.color='var(--color-text-secondary)'">Mostrar</button>
                                 </div>
                                 <p id="settings-nova-senha-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: var(--color-text);" for="settings-confirmar-senha">Confirmar Nova Senha <span style="color: rgb(235, 87, 87);">*</span></label>
                                 <div class="relative">
-                                    <input id="settings-confirmar-senha" type="password" autocomplete="new-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="Confirme sua nova senha"/>
-                                    <button type="button" id="btn-toggle-confirmar-senha" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'">Mostrar</button>
+                                    <input id="settings-confirmar-senha" type="password" autocomplete="new-password" class="w-full px-3 py-2 pr-10 rounded text-sm border transition-colors" style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'" placeholder="Confirme sua nova senha"/>
+                                    <button type="button" id="btn-toggle-confirmar-senha" class="absolute inset-y-0 right-0 px-3 text-sm transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.color='var(--color-text)'" onmouseout="this.style.color='var(--color-text-secondary)'">Mostrar</button>
                                 </div>
                                 <p id="settings-confirmar-senha-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
                             </div>
@@ -3056,12 +3073,12 @@
                     </div>
 
                     <!-- Seção: Aparência -->
-                    <div class="pb-4" style="border-bottom: 1px solid rgba(55, 53, 47, 0.09);">
+                    <div class="pb-4" style="border-bottom: 1px solid var(--color-border);">
                         <h4 class="text-base font-semibold mb-3" style="color: var(--color-text);">Aparência</h4>
                         <div class="space-y-3">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-3">
-                                    <div class="flex items-center justify-center w-10 h-10 rounded-lg" style="background: rgba(55, 53, 47, 0.05);">
+                                    <div class="flex items-center justify-center w-10 h-10 rounded-lg" style="background: var(--color-bg-hover);">
                                         <!-- Ícone Sol (tema claro) -->
                                         <svg id="settings-theme-icon-light" class="w-5 h-5" style="color: var(--color-text);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
@@ -3101,7 +3118,7 @@
 
             <!-- Footer -->
             <div class="px-6 py-4 border-t flex justify-end gap-2 flex-shrink-0" style="border-color: var(--color-border);">
-                <button id="btn-cancelar-settings" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
+                <button id="btn-cancelar-settings" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--color-text); background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
                     Cancelar
                 </button>
                 <button id="btn-salvar-settings" class="px-3 py-1.5 rounded text-sm text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
@@ -3113,11 +3130,11 @@
     </div>
 
     <!-- Modal: Compartilhar -->
-    <div id="modal-compartilhar" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
-        <div class=" rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+    <div id="modal-compartilhar" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: var(--color-modal-backdrop);">
+        <div class=" rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col" style="box-shadow: var(--color-shadow-lg) 0px 4px 12px;">
             <div class="px-6 py-4 border-b flex items-center justify-between flex-shrink-0" style="border-color: var(--color-border);">
                 <h3 class="text-xl font-semibold" style="color: var(--color-text);" id="modal-compartilhar-titulo">Compartilhar</h3>
-                <button id="btn-fechar-modal-compartilhar" class="p-1 rounded transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
+                <button id="btn-fechar-modal-compartilhar" class="p-1 rounded transition-colors" style="color: var(--color-text-secondary);" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'; this.style.color='var(--color-text)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-text-secondary)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -3134,7 +3151,7 @@
                             class="flex-1 px-3 py-2 rounded text-sm border transition-colors" 
                             style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);"
                             onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
-                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
+                            onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'"
                             placeholder="email@exemplo.com"
                         />
                         <select 
@@ -3142,7 +3159,7 @@
                             class="px-3 py-2 rounded text-sm border transition-colors" 
                             style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);"
                             onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
-                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
+                            onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'"
                         >
                             <option value="viewer">Visualizador</option>
                             <option value="editor">Editor</option>
@@ -3161,7 +3178,7 @@
                 </div>
 
                 <!-- Informação do proprietário -->
-                <div id="compartilhar-proprietario-info" class="mb-4 p-3 rounded-lg" style="background: rgba(242, 241, 238, 0.6); border: 1px solid rgba(55, 53, 47, 0.09);">
+                <div id="compartilhar-proprietario-info" class="mb-4 p-3 rounded-lg" style="background: var(--color-bg-secondary); border: 1px solid var(--color-border);">
                     <p class="text-xs font-semibold mb-1" style="color: var(--color-text);">Proprietário</p>
                     <p id="compartilhar-proprietario-nome" class="text-sm" style="color: var(--color-text);">Carregando...</p>
                 </div>
@@ -3178,7 +3195,7 @@
                 </div>
 
                 <!-- Transferir propriedade -->
-                <div id="compartilhar-transferir-section" class="mt-6 pt-6" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                <div id="compartilhar-transferir-section" class="mt-6 pt-6" style="border-top: 1px solid var(--color-border);">
                     <h4 class="text-sm font-semibold mb-3" style="color: var(--color-text);">Transferir propriedade</h4>
                     <p class="text-xs mb-3" style="color: var(--color-text-tertiary);">Transfira a propriedade deste recurso para outro usuário. Você se tornará um editor.</p>
                     <div class="flex gap-2">
@@ -3188,7 +3205,7 @@
                             class="flex-1 px-3 py-2 rounded text-sm border transition-colors" 
                             style="border-color: var(--color-border-hover); color: var(--color-text); background: var(--color-bg);"
                             onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
-                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
+                            onblur="this.style.borderColor='var(--color-border-hover)'; this.style.boxShadow='none'"
                             placeholder="email@exemplo.com"
                         />
                         <button 
@@ -3679,7 +3696,7 @@
                     return `
                         <div class="flex items-center justify-between group">
                             <p class="truncate mr-4 flex-1">
-                                <span class="font-medium text-gray-700">${label}:</span> ${valueElement}
+                                <span class="font-medium" style="color: var(--color-text);">${label}:</span> ${valueElement}
                             </p>
                             <button 
                                 class="copy-btn flex-shrink-0 ml-2 p-2 h-8 w-8 flex items-center justify-center text-indigo-800 bg-indigo-200 rounded-lg opacity-75 group-hover:opacity-100 transition duration-150 hover:bg-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"

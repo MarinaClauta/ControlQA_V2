@@ -1700,9 +1700,9 @@ const renderizarGraficoResumo = (resumo) => {
 
     // Mapear status para cores Notion
     const statusColors = {
-        'Pendente': 'rgb(234, 179, 8)',
-        'Aprovado': 'rgb(34, 197, 94)',
-        'Falhou': 'rgb(239, 68, 68)'
+        'Pendente': 'var(--color-status-pendente)',
+        'Aprovado': 'var(--color-status-aprovado)',
+        'Falhou': 'var(--color-status-falhou)'
     };
 
     Object.keys(STATUS_MAP).forEach(status => {
@@ -1865,17 +1865,23 @@ const _renderizarSprintsDashboardOriginal = async () => {
     sprintsOrdenadas.forEach(sprint => {
         const card = document.createElement('div');
         card.className = 'sprint-card rounded-lg border p-6 cursor-pointer fade-in';
-        card.style.backgroundColor = 'var(--color-bg)';
-        card.style.borderColor = 'var(--color-border)';
+        card.style.backgroundColor = 'var(--color-bg-elevated, var(--color-bg))';
+        card.style.borderColor = 'var(--color-border-subtle, var(--color-border))';
         card.style.color = 'var(--color-text)';
+        card.style.boxShadow = 'var(--color-shadow-card, var(--color-shadow-sm) 0px 2px 4px)';
+        card.style.transition = 'all 0.2s ease-in-out';
         card.setAttribute('data-sprint-id', sprint.id);
         
-        // Hover effects (exatamente como no exemplo)
+        // Hover effects melhorados
         card.onmouseover = function() {
-            this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px';
+            this.style.transform = 'translateY(-2px)';
+            this.style.boxShadow = 'var(--color-shadow-lg) 0px 8px 16px';
+            this.style.borderColor = 'var(--color-border-hover)';
         };
         card.onmouseout = function() {
-            this.style.boxShadow = 'none';
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = 'var(--color-shadow-card, var(--color-shadow-sm) 0px 2px 4px)';
+            this.style.borderColor = 'var(--color-border-subtle, var(--color-border))';
         };
         
         // Verificar permissões e se está na lixeira
@@ -2283,16 +2289,21 @@ const renderizarSprintsAtivas = (lista) => {
         item.setAttribute('tabindex', '0');
         item.setAttribute('aria-label', `Selecionar sprint ${escapeHtml(sprint.nome)}`);
         
-        // Hover effects inline (para garantir funcionamento)
+        // Hover effects inline melhorados (para garantir funcionamento)
         if (!isSelected) {
+            item.style.transition = 'all 0.15s ease-in-out';
             item.onmouseover = function() {
                 this.style.backgroundColor = 'var(--color-bg-hover)';
-                this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+                this.style.boxShadow = 'var(--color-shadow-sm) 0px 1px 2px';
+                this.style.transform = 'translateX(2px)';
             };
             item.onmouseout = function() {
                 this.style.backgroundColor = 'transparent';
                 this.style.boxShadow = 'none';
+                this.style.transform = 'translateX(0)';
             };
+        } else {
+            item.style.transition = 'all 0.15s ease-in-out';
         }
         
         // Calcular métricas
@@ -2391,9 +2402,9 @@ const renderizarSprintsExcluidas = (lista, lixeiraVazia) => {
                     </svg>
                 </button>
             </div>
-            <div class="text-xs text-gray-500 mt-2 space-y-1">
+            <div class="text-xs mt-2 space-y-1" style="color: var(--color-text-secondary);">
                 <p>Excluída em: ${dataExclusao}</p>
-                ${sprint.excluidaPor && sprint.excluidaPor === currentUser?.uid ? '<p class="text-gray-400">Excluída por você</p>' : ''}
+                ${sprint.excluidaPor && sprint.excluidaPor === currentUser?.uid ? '<p style="color: var(--color-text-tertiary);">Excluída por você</p>' : ''}
             </div>
         `;
         item.dataset.sprintId = sprint.id;
@@ -2464,7 +2475,7 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
     const disabledAttr = apenasVisualizador ? 'disabled' : '';
     
     return `
-        <div class="trello-card p-3 cursor-pointer" data-tarefa-id="${tarefa.id}" style="background: var(--color-bg); border-radius: 8px; box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; transition: box-shadow 100ms ease-in 0s; word-wrap: break-word; overflow-wrap: break-word;" onmouseover="this.style.boxShadow='rgba(15, 15, 15, 0.2) 0px 2px 4px'" onmouseout="this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 1px 2px'">
+        <div class="trello-card p-3 cursor-pointer" data-tarefa-id="${tarefa.id}" style="background: var(--color-bg); border-radius: 8px; box-shadow: var(--color-shadow-sm) 0px 1px 2px; transition: box-shadow 100ms ease-in 0s; word-wrap: break-word; overflow-wrap: break-word;" onmouseover="this.style.boxShadow='var(--color-shadow-lg) 0px 2px 4px'" onmouseout="this.style.boxShadow='var(--color-shadow-sm) 0px 1px 2px'">
             <h4 class="text-sm font-medium mb-1.5" style="color: var(--color-text); word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4;">${escapeHtml(tarefa.titulo || tarefa.nome || 'Tarefa sem nome')}</h4>
             ${tarefa.descricao ? `
                 <p class="text-xs mb-2" style="color: var(--color-text-secondary); word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4; max-height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${escapeHtml(tarefa.descricao)}</p>
@@ -2743,9 +2754,9 @@ const renderizarTarefas = () => {
 
     // Criar estrutura de colunas Kanban
     const statuses = [
-        { id: 'pendente', nome: 'Pendente', cor: 'rgb(234, 179, 8)' },
-        { id: 'aprovado', nome: 'Aprovado', cor: 'rgb(34, 197, 94)' },
-        { id: 'falhou', nome: 'Falhou', cor: 'rgb(239, 68, 68)' }
+        { id: 'pendente', nome: 'Pendente', cor: 'var(--color-status-pendente)' },
+        { id: 'aprovado', nome: 'Aprovado', cor: 'var(--color-status-aprovado)' },
+        { id: 'falhou', nome: 'Falhou', cor: 'var(--color-status-falhou)' }
     ];
 
     if (!sprint.tarefas || !Array.isArray(sprint.tarefas) || sprint.tarefas.length === 0) {
@@ -2786,7 +2797,7 @@ const renderizarTarefas = () => {
                         </span>
                     </div>
                 </div>
-                <div class="flex-1 overflow-y-auto px-2 pb-2 space-y-2 coluna-tarefas-${status.id} kanban-scroll" style="scrollbar-width: thin; min-height: 0;">
+                <div class="flex-1 overflow-y-auto px-2 pb-2 space-y-2 coluna-tarefas-${status.id} kanban-scroll" style="scrollbar-width: thin; min-height: 0; color: var(--color-text);">
                     ${tarefasStatus.map(tarefa => {
                         // Verifica permissões específicas da tarefa
                         const apenasVisualizadorTarefa = ehApenasVisualizadorTarefa(tarefa, sprint);
@@ -3057,13 +3068,14 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
     const descricao = cenario.descricao || cenario.passos || cenario.resultadoEsperado || 'Sem descrição';
     
     const item = document.createElement('div');
-    item.className = 'cenario-card bg-white rounded-lg border p-5 cursor-pointer fade-in';
+    item.className = 'cenario-card rounded-lg border p-5 cursor-pointer fade-in';
+    item.style.backgroundColor = 'var(--color-bg)';
     item.style.borderColor = 'var(--color-border)';
     item.setAttribute('data-cenario-id', cenario.id);
     
     // Hover effects
     item.onmouseover = function() {
-        this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px';
+        this.style.boxShadow = 'var(--color-shadow-md) 0px 2px 4px';
     };
     item.onmouseout = function() {
         this.style.boxShadow = 'none';
@@ -3340,10 +3352,10 @@ const renderizarCenarios = () => {
 
         // Status disponíveis para Kanban
         const statuses = [
-            { id: 'pendente', nome: 'Pendente', cor: 'rgb(234, 179, 8)' },
-            { id: 'em-progresso', nome: 'Em progresso', cor: 'rgb(59, 130, 246)' },
-            { id: 'aprovado', nome: 'Aprovado', cor: 'rgb(34, 197, 94)' },
-            { id: 'falhou', nome: 'Falhou', cor: 'rgb(239, 68, 68)' }
+            { id: 'pendente', nome: 'Pendente', cor: 'var(--color-status-pendente)' },
+            { id: 'em-progresso', nome: 'Em progresso', cor: 'var(--color-status-em-progresso)' },
+            { id: 'aprovado', nome: 'Aprovado', cor: 'var(--color-status-aprovado)' },
+            { id: 'falhou', nome: 'Falhou', cor: 'var(--color-status-falhou)' }
         ];
 
         // Renderiza estado vazio se não há cenários
@@ -3418,7 +3430,7 @@ const renderizarCenarios = () => {
                             </span>
                         </div>
                     </div>
-                    <div class="flex-1 overflow-y-auto px-3 py-3 space-y-3 kanban-scroll cenario-drop-zone" data-status="${status.id}" style="scrollbar-width: thin; min-height: 200px;">
+                    <div class="flex-1 overflow-y-auto px-3 py-3 space-y-3 kanban-scroll cenario-drop-zone" data-status="${status.id}" style="scrollbar-width: thin; min-height: 200px; color: var(--color-text);">
                         ${cenariosStatus.map(cenario => {
                             // Usa permissões da tarefa (mais restritivas)
                             const indice = indicesCenarios.get(cenario.id) ?? null;
@@ -3462,7 +3474,7 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId,
     const getStatusColor = (status) => {
         switch(status) {
             case 'pendente': return 'var(--color-status-pendente)';
-            case 'em-progresso': return 'rgb(59, 130, 246)'; // Manter cor específica para em-progresso
+            case 'em-progresso': return 'var(--color-status-em-progresso)';
             case 'aprovado': return 'var(--color-status-aprovado)';
             case 'falhou': return 'var(--color-status-falhou)';
             default: return 'var(--color-status-pendente)';
@@ -3494,7 +3506,7 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId,
     }
     item.style.background = 'var(--color-bg)';
     item.style.borderRadius = '8px';
-    item.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+    item.style.boxShadow = 'var(--color-shadow-sm) 0px 1px 2px';
     item.style.transition = 'box-shadow 100ms ease-in 0s, transform 100ms ease-in 0s, opacity 200ms ease-in 0s';
     item.style.wordWrap = 'break-word';
     item.style.overflowWrap = 'break-word';
@@ -3518,11 +3530,11 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId,
     
     // Hover effects
     item.onmouseover = function() {
-        this.style.boxShadow = 'rgba(15, 15, 15, 0.2) 0px 2px 8px';
+        this.style.boxShadow = 'var(--color-shadow-lg) 0px 2px 8px';
         this.style.transform = 'translateY(-2px)';
     };
     item.onmouseout = function() {
-        this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+        this.style.boxShadow = 'var(--color-shadow-sm) 0px 1px 2px';
         this.style.transform = 'translateY(0)';
     };
     
@@ -4163,7 +4175,7 @@ const atualizarUIOtimista = (tipo, itemId, acao, opcoes = {}) => {
                     const btnToggleLixeira = document.getElementById('btn-toggle-lixeira');
                     if (btnToggleAtivas && btnToggleLixeira) {
                         btnToggleAtivas.style.background = 'var(--color-bg)';
-                        btnToggleAtivas.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+                        btnToggleAtivas.style.boxShadow = 'var(--color-shadow-sm) 0px 1px 2px';
                         btnToggleAtivas.style.color = 'var(--color-text)';
                         btnToggleLixeira.style.background = 'transparent';
                         btnToggleLixeira.style.boxShadow = 'none';
@@ -4603,14 +4615,16 @@ const renderizarListaCompartilhamento = async (listaContainer, listaVazia, dados
             const userName = userData?.displayName || userEmail;
             
             const item = document.createElement('div');
-            item.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200';
+            item.className = 'flex items-center justify-between p-3 rounded-lg border';
+            item.style.backgroundColor = 'var(--color-bg-secondary)';
+            item.style.borderColor = 'var(--color-border)';
             item.innerHTML = `
                 <div class="flex-1">
-                    <p class="font-medium text-gray-800">${userName}</p>
-                    <p class="text-xs text-gray-500">${userEmail}</p>
+                    <p class="font-medium" style="color: var(--color-text-heading);">${userName}</p>
+                    <p class="text-xs" style="color: var(--color-text-secondary);">${userEmail}</p>
                 </div>
                 <div class="flex items-center gap-3">
-                    <select class="compartilhar-role-select-user border border-gray-300 rounded px-2 py-1 text-sm" data-user-id="${userId}">
+                    <select class="compartilhar-role-select-user border rounded px-2 py-1 text-sm" style="border-color: var(--color-border); color: var(--color-text); background: var(--color-bg);" data-user-id="${userId}">
                         <option value="viewer" ${role === 'viewer' ? 'selected' : ''}>Visualizador</option>
                         <option value="editor" ${role === 'editor' ? 'selected' : ''}>Editor</option>
                     </select>
@@ -5298,9 +5312,10 @@ const _renderizarDashboardOriginal = () => {
         const taxaAprovacao = cenTotal > 0 ? Math.round((cenOk / cenTotal) * 100) : 0;
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-lg border p-4 transition-all';
+        card.className = 'rounded-lg border p-4 transition-all';
+        card.style.backgroundColor = 'var(--color-bg)';
         card.style.borderColor = 'var(--color-border)';
-        card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
+        card.onmouseover = function() { this.style.boxShadow = 'var(--color-shadow-md) 0px 2px 4px'; };
         card.onmouseout = function() { this.style.boxShadow = 'none'; };
         
         card.innerHTML = `
@@ -5769,9 +5784,10 @@ const renderizarDetalhesSprints = (sprintsAtivas, filtroStatus = '') => {
         const corTaxa = taxaAprovacao >= 85 ? 'rgb(34, 197, 94)' : taxaAprovacao >= 70 ? 'rgb(251, 191, 36)' : 'rgb(235, 87, 87)';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-lg border p-4 transition-all';
+        card.className = 'rounded-lg border p-4 transition-all';
+        card.style.backgroundColor = 'var(--color-bg)';
         card.style.borderColor = 'var(--color-border)';
-        card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
+        card.onmouseover = function() { this.style.boxShadow = 'var(--color-shadow-md) 0px 2px 4px'; };
         card.onmouseout = function() { this.style.boxShadow = 'none'; };
         
         card.innerHTML = `
@@ -5911,9 +5927,10 @@ const renderizarDetalhesTarefas = (sprintsAtivas, filtroStatus = '') => {
         const corStatus = statusTarefa === 'aprovado' ? 'rgb(34, 197, 94)' : statusTarefa === 'falhou' ? 'rgb(235, 87, 87)' : 'rgb(234, 179, 8)';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-lg border p-4 transition-all';
+        card.className = 'rounded-lg border p-4 transition-all';
+        card.style.backgroundColor = 'var(--color-bg)';
         card.style.borderColor = 'var(--color-border)';
-        card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
+        card.onmouseover = function() { this.style.boxShadow = 'var(--color-shadow-md) 0px 2px 4px'; };
         card.onmouseout = function() { this.style.boxShadow = 'none'; };
         
         card.innerHTML = `
@@ -6065,9 +6082,10 @@ const renderizarDetalhesCenarios = (sprintsAtivas, filtroStatus = '') => {
             const evidenciasCount = evidencias ? evidencias.length : 0;
             
             const card = document.createElement('div');
-            card.className = 'bg-white rounded-lg border p-3 mb-2 transition-all';
+            card.className = 'rounded-lg border p-3 mb-2 transition-all';
+            card.style.backgroundColor = 'var(--color-bg)';
             card.style.borderColor = 'var(--color-border)';
-            card.onmouseover = function() { this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px'; };
+            card.onmouseover = function() { this.style.boxShadow = 'var(--color-shadow-md) 0px 2px 4px'; };
             card.onmouseout = function() { this.style.boxShadow = 'none'; };
             
             card.innerHTML = `
@@ -8167,7 +8185,7 @@ function subscribeToDocumentosBiblioteca(bibliotecaId) {
     if (!biblioteca || !biblioteca.documentos || biblioteca.documentos.length === 0) {
         const lista = document.getElementById('biblioteca-lista-documentos');
         if (lista) {
-            lista.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum documento nesta biblioteca.</p>';
+            lista.innerHTML = '<p class="text-center py-4" style="color: var(--color-text-secondary);">Nenhum documento nesta biblioteca.</p>';
         }
         return;
     }
@@ -8211,19 +8229,21 @@ function renderizarListaDocumentosBiblioteca(documentosEncontrados) {
     if (!lista) return;
     
     if (documentosEncontrados.length === 0) {
-        lista.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum documento encontrado.</p>';
+        lista.innerHTML = '<p class="text-center py-4" style="color: var(--color-text-secondary);">Nenhum documento encontrado.</p>';
         return;
     }
     
     lista.innerHTML = '';
     documentosEncontrados.forEach(doc => {
         const item = document.createElement('div');
-        item.className = 'bg-gray-50 border border-gray-200 rounded-lg p-4';
+        item.className = 'rounded-lg border p-4';
+        item.style.backgroundColor = 'var(--color-bg-secondary)';
+        item.style.borderColor = 'var(--color-border)';
         item.innerHTML = `
             <div class="flex justify-between items-start">
                 <div class="flex-1">
-                    <h5 class="font-medium text-gray-800 mb-1">${escapeHtml(doc.titulo || 'Sem título')}</h5>
-                    <p class="text-xs text-gray-500">Atualizado em: ${doc.atualizadoEm ? (doc.atualizadoEm.toDate ? new Date(doc.atualizadoEm.toDate()).toLocaleDateString('pt-BR') : new Date(doc.atualizadoEm).toLocaleDateString('pt-BR')) : 'N/A'}</p>
+                    <h5 class="font-medium mb-1" style="color: var(--color-text-heading);">${escapeHtml(doc.titulo || 'Sem título')}</h5>
+                    <p class="text-xs" style="color: var(--color-text-secondary);">Atualizado em: ${doc.atualizadoEm ? (doc.atualizadoEm.toDate ? new Date(doc.atualizadoEm.toDate()).toLocaleDateString('pt-BR') : new Date(doc.atualizadoEm).toLocaleDateString('pt-BR')) : 'N/A'}</p>
                 </div>
                 <div class="flex space-x-2 ml-4">
                     <button class="btn-exportar-doc-biblioteca p-2 text-green-600 hover:bg-green-50 rounded-lg transition" data-id="${doc.id}" title="Exportar">
@@ -8689,11 +8709,12 @@ function renderizarBibliotecaDocumentos() {
         const criadoStr = criado ? new Date(criado).toLocaleDateString('pt-BR') : '';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl border cursor-pointer transition-all hover:shadow-lg group h-full flex flex-col';
+        card.className = 'rounded-xl border cursor-pointer transition-all hover:shadow-lg group h-full flex flex-col';
+        card.style.backgroundColor = 'var(--color-bg)';
         card.style.borderColor = 'var(--color-border)';
-        card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
+        card.style.boxShadow = 'var(--color-shadow-sm) 0px 1px 3px';
         card.setAttribute('onmouseover', "this.style.boxShadow='rgba(102, 126, 234, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(102, 126, 234, 0.3)'");
-        card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='rgba(55, 53, 47, 0.09)'");
+        card.setAttribute('onmouseout', "this.style.boxShadow='var(--color-shadow-sm) 0px 1px 3px'; this.style.borderColor='var(--color-border)'");
         card.setAttribute('data-pasta-id', p.id);
         card.setAttribute('data-pasta-dropzone', 'true');
         card.innerHTML = `
@@ -8721,7 +8742,7 @@ function renderizarBibliotecaDocumentos() {
                     <button class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all hover:opacity-90" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(46, 170, 220) 100%); color: white;" data-action="abrir-pasta" data-id="${p.id}">
                         Abrir
                     </button>
-                    <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: var(--color-text);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta" onmouseover="this.style.background='var(--color-bg-hover)'" onmouseout="this.style.background='var(--color-bg-secondary)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                         </svg>
@@ -8814,11 +8835,12 @@ function renderizarBibliotecaDocumentos() {
         const atualizadoTime = atualizado ? new Date(atualizado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl border cursor-move transition-all hover:shadow-lg group h-full flex flex-col';
+        card.className = 'rounded-xl border cursor-move transition-all hover:shadow-lg group h-full flex flex-col';
+        card.style.backgroundColor = 'var(--color-bg)';
         card.style.borderColor = 'var(--color-border)';
-        card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
+        card.style.boxShadow = 'var(--color-shadow-sm) 0px 1px 3px';
         card.setAttribute('onmouseover', "this.style.boxShadow='rgba(46, 170, 220, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(46, 170, 220, 0.3)'");
-        card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='rgba(55, 53, 47, 0.09)'");
+        card.setAttribute('onmouseout', "this.style.boxShadow='var(--color-shadow-sm) 0px 1px 3px'; this.style.borderColor='var(--color-border)'");
         card.setAttribute('draggable', 'true');
         card.setAttribute('data-document-id', d.id);
         card.innerHTML = `
@@ -8830,9 +8852,9 @@ function renderizarBibliotecaDocumentos() {
                         </svg>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-base font-semibold mb-2 line-clamp-2" style="color: rgb(55, 53, 47); word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
+                        <h3 class="text-base font-semibold mb-2 line-clamp-2" style="color: var(--color-text-heading); word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
                         ${atualizadoStr ? `
-                            <div class="flex items-center gap-2 text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                            <div class="flex items-center gap-2 text-xs" style="color: var(--color-text-tertiary);">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
@@ -8841,26 +8863,26 @@ function renderizarBibliotecaDocumentos() {
                         ` : ''}
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-2 pt-3 mt-auto" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                <div class="flex flex-wrap gap-2 pt-3 mt-auto" style="border-top: 1px solid var(--color-border);">
                     <button class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-90 flex-1 min-w-[80px]" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%); color: white;" data-action="editar" data-id="${d.id}">
                         Editar
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: var(--color-text);" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='var(--color-bg-hover)'" onmouseout="this.style.background='var(--color-bg-secondary)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: var(--color-text);" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF" onmouseover="this.style.background='var(--color-bg-hover)'" onmouseout="this.style.background='var(--color-bg-secondary)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: var(--color-text);" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX" onmouseover="this.style.background='var(--color-bg-hover)'" onmouseout="this.style.background='var(--color-bg-secondary)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: var(--color-text);" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki" onmouseover="this.style.background='var(--color-bg-hover)'" onmouseout="this.style.background='var(--color-bg-secondary)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                         </svg>
@@ -9150,7 +9172,65 @@ const setupActivityTracker = () => {
 let authInitialized = false;
 let lastAuthUserId = null;
 
+// Auto-login para desenvolvimento local
+let autoLoginAttempted = false;
+
+// Função para tentar auto-login quando authService estiver disponível
+const attemptAutoLogin = async () => {
+    if (autoLoginAttempted) return;
+    
+    const hostname = window.location.hostname;
+    const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0' || hostname === '';
+    
+    if (!isLocalhost) return;
+    
+    const autoLoginDisabled = localStorage.getItem('local_dev_auto_login_disabled') === 'true';
+    if (autoLoginDisabled) return;
+    
+    // Verifica se já está autenticado
+    if (auth.currentUser) {
+        return;
+    }
+    
+    // Aguarda authService estar disponível (até 3 segundos)
+    let attempts = 0;
+    const maxAttempts = 30; // 3 segundos (30 * 100ms)
+    
+    while (!window.authService && attempts < maxAttempts) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        attempts++;
+    }
+    
+    if (!window.authService) {
+        console.warn('⚠️ [DEV] AuthService não disponível para auto-login após 3 segundos');
+        return;
+    }
+    
+    autoLoginAttempted = true;
+    
+    try {
+        const { tryAutoLogin } = await import('./js/config/local-dev.js').catch(() => ({ tryAutoLogin: null }));
+        
+        if (tryAutoLogin) {
+            console.log('🔧 [DEV] Tentando auto-login...');
+            await tryAutoLogin(window.authService);
+        }
+    } catch (error) {
+        console.warn('⚠️ [DEV] Erro ao tentar auto-login:', error.message);
+    }
+};
+
+// Tenta auto-login quando DOM estiver pronto e após um pequeno delay
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(attemptAutoLogin, 200);
+    });
+} else {
+    setTimeout(attemptAutoLogin, 200);
+}
+
 onAuthStateChanged(auth, async (user) => {
+    
     // Atualiza classe do body para controle de CSS
     if (user) {
         document.body.classList.add('authenticated');
@@ -9497,15 +9577,15 @@ const renderizarListaEvidencias = () => {
         if (evidencia.tipo === 'arquivo') {
             const isVideo = evidencia.tipoArquivo === 'video';
             return `
-                <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
+                <div class="rounded-lg p-3 border flex items-center justify-between w-full" style="background: var(--color-bg-secondary); border-color: var(--color-border);" data-evidencia-index="${index}">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         ${isVideo ? 
                             `<video src="${evidencia.dados}" class="w-16 h-16 object-cover rounded" controls></video>` :
                             `<img src="${evidencia.dados}" alt="${evidencia.nome}" class="w-16 h-16 object-cover rounded">`
                         }
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(evidencia.nome)}</p>
-                            <p class="text-xs text-gray-500">Arquivo ${isVideo ? 'vídeo' : 'imagem'}</p>
+                            <p class="text-sm font-medium truncate" style="color: var(--color-text);">${escapeHtml(evidencia.nome)}</p>
+                            <p class="text-xs" style="color: var(--color-text-secondary);">Arquivo ${isVideo ? 'vídeo' : 'imagem'}</p>
                         </div>
                     </div>
                     <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${index}">
@@ -9522,7 +9602,7 @@ const renderizarListaEvidencias = () => {
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
                         </svg>
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(titulo)}</p>
+                            <p class="text-sm font-medium truncate" style="color: var(--color-text);">${escapeHtml(titulo)}</p>
                             <a href="${escapeHtml(evidencia.dados)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline truncate block">${escapeHtml(evidencia.dados)}</a>
                         </div>
                     </div>
@@ -11027,17 +11107,43 @@ document.addEventListener('DOMContentLoaded', () => {
     const viewResetPassword = document.getElementById('view-reset-password');
     
     // Se não há usuário autenticado, mostrar apenas login
+    // Mas aguarda um pouco para dar chance ao auto-login em ambiente local
     if (!currentUser) {
-        if (viewLogin) viewLogin.classList.remove('hidden');
-        if (viewApp) viewApp.classList.add('hidden');
-        if (viewDashboard) viewDashboard.classList.add('hidden');
-        if (viewCenarios) viewCenarios.classList.add('hidden');
-        if (viewEditarCenario) viewEditarCenario.classList.add('hidden');
-        if (viewEditorDocumentos) viewEditorDocumentos.classList.add('hidden');
-        if (viewBibliotecaDocumentos) viewBibliotecaDocumentos.classList.add('hidden');
-        if (viewSignup) viewSignup.classList.add('hidden');
-        if (viewForgotPassword) viewForgotPassword.classList.add('hidden');
-        if (viewResetPassword) viewResetPassword.classList.add('hidden');
+        const hostname = window.location.hostname;
+        const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0' || hostname === '';
+        const autoLoginDisabled = localStorage.getItem('local_dev_auto_login_disabled') === 'true';
+        
+        // Se estiver em localhost e auto-login não estiver desabilitado, aguarda um pouco
+        if (isLocalhost && !autoLoginDisabled) {
+            // Aguarda 1.5 segundos para dar tempo ao auto-login
+            setTimeout(() => {
+                if (!auth.currentUser) {
+                    // Se ainda não há usuário, mostra login
+                    if (viewLogin) viewLogin.classList.remove('hidden');
+                    if (viewApp) viewApp.classList.add('hidden');
+                    if (viewDashboard) viewDashboard.classList.add('hidden');
+                    if (viewCenarios) viewCenarios.classList.add('hidden');
+                    if (viewEditarCenario) viewEditarCenario.classList.add('hidden');
+                    if (viewEditorDocumentos) viewEditorDocumentos.classList.add('hidden');
+                    if (viewBibliotecaDocumentos) viewBibliotecaDocumentos.classList.add('hidden');
+                    if (viewSignup) viewSignup.classList.add('hidden');
+                    if (viewForgotPassword) viewForgotPassword.classList.add('hidden');
+                    if (viewResetPassword) viewResetPassword.classList.add('hidden');
+                }
+            }, 1500);
+        } else {
+            // Em produção ou se auto-login estiver desabilitado, mostra login imediatamente
+            if (viewLogin) viewLogin.classList.remove('hidden');
+            if (viewApp) viewApp.classList.add('hidden');
+            if (viewDashboard) viewDashboard.classList.add('hidden');
+            if (viewCenarios) viewCenarios.classList.add('hidden');
+            if (viewEditarCenario) viewEditarCenario.classList.add('hidden');
+            if (viewEditorDocumentos) viewEditorDocumentos.classList.add('hidden');
+            if (viewBibliotecaDocumentos) viewBibliotecaDocumentos.classList.add('hidden');
+            if (viewSignup) viewSignup.classList.add('hidden');
+            if (viewForgotPassword) viewForgotPassword.classList.add('hidden');
+            if (viewResetPassword) viewResetPassword.classList.add('hidden');
+        }
     }
     
     // 1. INICIALIZAÇÃO: subscribeToSprints será chamado após autenticação em onAuthStateChanged
@@ -11299,7 +11405,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mostrarLixeira) {
             if (btnLixeira) {
                 btnLixeira.style.background = 'var(--color-bg)';
-                btnLixeira.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+                btnLixeira.style.boxShadow = 'var(--color-shadow-sm) 0px 1px 2px';
                 btnLixeira.style.color = 'var(--color-text)';
             }
             if (btnAtivas) {
@@ -11310,7 +11416,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             if (btnAtivas) {
                 btnAtivas.style.background = 'var(--color-bg)';
-                btnAtivas.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
+                btnAtivas.style.boxShadow = 'var(--color-shadow-sm) 0px 1px 2px';
                 btnAtivas.style.color = 'var(--color-text)';
             }
             if (btnLixeira) {
@@ -14063,7 +14169,7 @@ const renderizarDocumentosBiblioteca = (bibliotecaId) => {
     }
     
     if (!biblioteca.documentos || biblioteca.documentos.length === 0) {
-        lista.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum documento nesta biblioteca.</p>';
+        lista.innerHTML = '<p class="text-center py-4" style="color: var(--color-text-secondary);">Nenhum documento nesta biblioteca.</p>';
         return;
     }
     
@@ -15872,8 +15978,8 @@ const abrirModalMudarCenariosSprint = () => {
     modal.id = modalId;
     modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
     modal.innerHTML = `
-        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background: rgb(255, 255, 255);">
-            <div class="p-6 border-b" style="border-bottom: 1px solid rgba(55, 53, 47, 0.16);">
+        <div class="rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background: var(--color-bg); box-shadow: var(--color-shadow-xl) 0px 4px 12px;">
+            <div class="p-6 border-b" style="border-bottom: 1px solid var(--color-border-hover);">
                 <h2 class="text-xl font-semibold" style="color: var(--color-text);">Mudar Cenários de Teste de Sprint</h2>
             </div>
             <div class="p-6">
@@ -15883,32 +15989,32 @@ const abrirModalMudarCenariosSprint = () => {
                 
                 <div class="mb-4">
                     <label class="block text-sm font-medium mb-2" style="color: var(--color-text);">Cenários da Tarefa Atual:</label>
-                    <div id="lista-cenarios-mover" class="border rounded-lg p-3 max-h-60 overflow-y-auto" style="border: 1px solid rgba(55, 53, 47, 0.16);">
+                    <div id="lista-cenarios-mover" class="border rounded-lg p-3 max-h-60 overflow-y-auto" style="border: 1px solid var(--color-border-hover);">
                         <!-- Cenários serão inseridos aqui -->
                     </div>
                 </div>
                 
                 <div class="mb-4">
                     <label class="block text-sm font-medium mb-2" style="color: var(--color-text);">Sprint de Destino:</label>
-                    <select id="select-sprint-destino" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);">
+                    <select id="select-sprint-destino" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid var(--color-border-hover); color: var(--color-text); background: var(--color-bg);">
                         <option value="">Selecione uma Sprint...</option>
                     </select>
                 </div>
                 
                 <div class="mb-4">
                     <label class="block text-sm font-medium mb-2" style="color: var(--color-text);">Tarefa de Destino:</label>
-                    <select id="select-tarefa-destino" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);" disabled>
+                    <select id="select-tarefa-destino" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid var(--color-border-hover); color: var(--color-text); background: var(--color-bg);" disabled>
                         <option value="">Selecione uma Sprint primeiro...</option>
                     </select>
                 </div>
             </div>
-            <div class="p-6 border-t flex justify-end gap-3" style="border-top: 1px solid rgba(55, 53, 47, 0.16);">
+            <div class="p-6 border-t flex justify-end gap-3" style="border-top: 1px solid var(--color-border-hover);">
                 <button 
                     id="btn-cancelar-mudar-cenarios"
                     class="px-4 py-2 rounded-lg text-sm font-medium transition-all"
-                    style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);"
-                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                    style="background: var(--color-bg-secondary); color: var(--color-text);"
+                    onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                    onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                 >
                     Cancelar
                 </button>
@@ -16185,8 +16291,8 @@ window.abrirModalMudarTarefaSprint = (sprintId, tarefaId) => {
     modal.id = modalId;
     modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
     modal.innerHTML = `
-        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background: rgb(255, 255, 255);">
-            <div class="p-6 border-b" style="border-bottom: 1px solid rgba(55, 53, 47, 0.16);">
+        <div class="rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" style="background: var(--color-bg); box-shadow: var(--color-shadow-xl) 0px 4px 12px;">
+            <div class="p-6 border-b" style="border-bottom: 1px solid var(--color-border-hover);">
                 <h2 class="text-xl font-semibold" style="color: var(--color-text);">Mover Tarefa para outra Sprint</h2>
             </div>
             <div class="p-6">
@@ -16196,18 +16302,18 @@ window.abrirModalMudarTarefaSprint = (sprintId, tarefaId) => {
                 
                 <div class="mb-4">
                     <label class="block text-sm font-medium mb-2" style="color: var(--color-text);">Sprint de Destino:</label>
-                    <select id="select-sprint-destino-tarefa" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47);">
+                    <select id="select-sprint-destino-tarefa" class="w-full px-3 py-2 border rounded-lg" style="border: 1px solid var(--color-border-hover); color: var(--color-text); background: var(--color-bg);">
                         <option value="">Selecione uma Sprint...</option>
                     </select>
                 </div>
             </div>
-            <div class="p-6 border-t flex justify-end gap-3" style="border-top: 1px solid rgba(55, 53, 47, 0.16);">
+            <div class="p-6 border-t flex justify-end gap-3" style="border-top: 1px solid var(--color-border-hover);">
                 <button 
                     id="btn-cancelar-mudar-tarefa"
                     class="px-4 py-2 rounded-lg text-sm font-medium transition-all"
-                    style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);"
-                    onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                    onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                    style="background: var(--color-bg-secondary); color: var(--color-text);"
+                    onmouseover="this.style.backgroundColor='var(--color-bg-hover)'"
+                    onmouseout="this.style.backgroundColor='var(--color-bg-secondary)'"
                 >
                     Cancelar
                 </button>
@@ -16288,13 +16394,13 @@ const mostrarModalLoading = (mensagem, progresso = null) => {
     modal.id = modalId;
     modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
     modal.innerHTML = `
-        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4" style="background: rgb(255, 255, 255);">
+        <div class="rounded-lg shadow-xl max-w-md w-full mx-4" style="background: var(--color-bg); box-shadow: var(--color-shadow-xl) 0px 4px 12px;">
             <div class="p-6">
                 <div class="flex flex-col items-center">
                     <div class="w-16 h-16 rounded-full mb-4 animate-spin" style="border: 4px solid rgba(46, 170, 220, 0.2); border-top-color: rgb(46, 170, 220);"></div>
                     <h3 class="text-lg font-semibold mb-2 text-center" style="color: var(--color-text);">${escapeHtml(mensagem)}</h3>
                     ${progresso !== null ? `
-                    <div class="w-full rounded-full h-2.5 mb-2" style="background: rgba(55, 53, 47, 0.1);">
+                    <div class="w-full rounded-full h-2.5 mb-2" style="background: var(--color-bg-hover);">
                         <div id="modal-loading-progress-bar" class="h-2.5 rounded-full transition-all duration-300" style="background: rgb(46, 170, 220); width: ${Math.min(100, Math.max(0, progresso))}%;"></div>
                     </div>
                     <p id="modal-loading-progress-text" class="text-sm" style="color: var(--color-text-secondary);">${progresso.toFixed(0)}%</p>
@@ -16639,7 +16745,7 @@ const verHistoricoCenario = () => {
     
     let historicoHTML = `
         <div class="max-w-2xl mx-auto">
-            <div class="bg-white rounded-lg p-6 space-y-6" style="background: var(--color-bg);">
+            <div class="rounded-lg p-6 space-y-6" style="background: var(--color-bg);">
                 <!-- Informações Principais -->
                 <div class="space-y-4">
                     <div class="flex items-center gap-3 pb-4 border-b" style="border-color: var(--color-border);">
@@ -16734,13 +16840,13 @@ const verHistoricoCenario = () => {
                                     };
                                     
                                     return `
-                                        <div class="p-3 rounded-lg border" style="border-color: var(--color-border); background: rgba(55, 53, 47, 0.02);">
+                                        <div class="p-3 rounded-lg border" style="border-color: var(--color-border); background: var(--color-bg-secondary);">
                                             <div class="flex items-center justify-between mb-2">
                                                 <span class="text-xs font-medium" style="color: var(--color-text-secondary);">${escapeHtml(dataFormatada)}</span>
                                                 ${entrada.usuarioId && currentUser?.uid === entrada.usuarioId ? `
                                                     <span class="text-xs px-2 py-0.5 rounded" style="background: rgba(59, 130, 246, 0.1); color: rgb(59, 130, 246);">Você</span>
                                                 ` : entrada.usuarioId ? `
-                                                    <span class="text-xs px-2 py-0.5 rounded" style="background: rgba(55, 53, 47, 0.1); color: rgba(55, 53, 47, 0.65);">Outro usuário</span>
+                                                    <span class="text-xs px-2 py-0.5 rounded" style="background: var(--color-bg-hover); color: var(--color-text-secondary);">Outro usuário</span>
                                                 ` : ''}
                                             </div>
                                             <div class="space-y-2">
@@ -16766,7 +16872,7 @@ const verHistoricoCenario = () => {
                                                         return `
                                                             <div class="text-xs">
                                                                 <span class="font-medium" style="color: var(--color-text-secondary);">${escapeHtml(campoNome)}:</span>
-                                                                <div class="mt-1 pl-3 border-l-2" style="border-color: rgba(55, 53, 47, 0.1);">
+                                                                <div class="mt-1 pl-3 border-l-2" style="border-color: var(--color-border);">
                                                                     <div class="text-xs mb-1" style="color: rgba(239, 68, 68, 0.8);">
                                                                         <span class="font-medium">Removido:</span> ${valorAntigo.length > 100 ? escapeHtml(valorAntigo.substring(0, 100)) + '...' : escapeHtml(valorAntigo)}
                                                                     </div>
@@ -16784,7 +16890,7 @@ const verHistoricoCenario = () => {
                                 }).join('')}
                             </div>
                         ` : `
-                            <div class="flex items-start gap-2 p-3 rounded" style="background: rgba(55, 53, 47, 0.02);">
+                            <div class="flex items-start gap-2 p-3 rounded" style="background: var(--color-bg-secondary);">
                                 <svg class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: var(--color-text-tertiary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
@@ -17165,7 +17271,7 @@ function renderizarRegistrosHoras(registros) {
     tbody.innerHTML = registros.map(registro => {
         const corBadge = obterCorBadgeTipo(registro.tipo);
         return `
-            <tr class="hover:bg-gray-50 transition-colors">
+            <tr class="transition-colors" style="background: var(--color-bg);" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='var(--color-bg)'">
                 <td class="px-4 py-3 text-sm" style="color: var(--color-text);">${formatarData(registro.data)}</td>
                 <td class="px-4 py-3 text-sm" style="color: var(--color-text);">${registro.diaSemana || ''}</td>
                 <td class="px-4 py-3">
@@ -17179,7 +17285,7 @@ function renderizarRegistrosHoras(registros) {
                 <td class="px-4 py-3 text-sm font-semibold" style="color: var(--color-text);">${registro.total || '00:00'}</td>
                 <td class="px-4 py-3">
                     <div class="flex items-center gap-2">
-                        <button onclick="editarRegistroHoras('${registro.id}')" class="p-1 rounded hover:bg-gray-100" title="Editar">
+                        <button onclick="editarRegistroHoras('${registro.id}')" class="p-1 rounded" style="background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'" title="Editar">
                             <svg class="w-4 h-4" style="color: var(--color-text-secondary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                             </svg>
@@ -17463,7 +17569,7 @@ function atualizarGraficoEvolucaoHoras(registros) {
                                 return `${horas}h ${mins}m`;
                             }
                         },
-                        grid: { color: 'rgba(55, 53, 47, 0.05)' }
+                        grid: { color: 'var(--color-border)' }
                     },
                     x: { grid: { display: false } }
                 }
@@ -17543,7 +17649,7 @@ function atualizarEstatisticasProjetos(registros) {
                     </div>
                 </div>
                 <div class="mt-3">
-                    <div class="h-2 bg-gray-200 rounded-full overflow-hidden" style="background: var(--color-bg-secondary);">
+                    <div class="h-2 rounded-full overflow-hidden" style="background: var(--color-bg-secondary);">
                         <div class="h-full rounded-full transition-all" style="background: rgb(46, 170, 220); width: ${barraWidth}%;"></div>
                     </div>
                 </div>

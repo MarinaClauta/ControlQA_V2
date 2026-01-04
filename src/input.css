@@ -16,6 +16,7 @@
     --color-text: rgb(55, 53, 47);
     --color-text-secondary: rgba(55, 53, 47, 0.65);
     --color-text-tertiary: rgba(55, 53, 47, 0.4);
+    --color-text-heading: rgb(55, 53, 47); /* Mantém escuro no tema claro */
     
     /* Bordas */
     --color-border: rgba(55, 53, 47, 0.09);
@@ -28,6 +29,7 @@
     
     /* Status */
     --color-status-pendente: rgb(234, 179, 8);
+    --color-status-em-progresso: rgb(59, 130, 246);
     --color-status-aprovado: rgb(34, 197, 94);
     --color-status-falhou: rgb(239, 68, 68);
     
@@ -37,22 +39,34 @@
     /* Scrollbar */
     --color-scrollbar: rgba(55, 53, 47, 0.2);
     --color-scrollbar-hover: rgba(55, 53, 47, 0.3);
+    
+    /* Box Shadows */
+    --color-shadow-sm: rgba(15, 15, 15, 0.1);
+    --color-shadow-md: rgba(15, 15, 15, 0.15);
+    --color-shadow-lg: rgba(15, 15, 15, 0.2);
+    --color-shadow-xl: rgba(15, 15, 15, 0.3);
+    --color-shadow-card: rgba(15, 15, 15, 0.1) 0px 2px 8px, rgba(15, 15, 15, 0.05) 0px 1px 3px;
+    --color-bg-elevated: #ffffff;
+    --color-border-subtle: rgba(55, 53, 47, 0.06);
 }
 
 :root[data-theme="dark"] {
-    /* Backgrounds */
-    --color-bg: #1a1a1a;
-    --color-bg-secondary: rgba(30, 30, 30, 0.8);
-    --color-bg-hover: rgba(255, 255, 255, 0.05);
+    /* Backgrounds - tons mais suaves e menos contrastantes */
+    --color-bg: #1e1e1e; /* Ligeiramente mais claro */
+    --color-bg-secondary: #252525; /* Mais sólido, sem opacidade */
+    --color-bg-hover: rgba(255, 255, 255, 0.08); /* Hover mais visível */
+    --color-bg-elevated: #2a2a2a; /* Para cards elevados */
     
     /* Textos */
     --color-text: rgba(255, 255, 255, 0.9);
     --color-text-secondary: rgba(255, 255, 255, 0.7);
     --color-text-tertiary: rgba(255, 255, 255, 0.5);
+    --color-text-heading: rgba(255, 255, 255, 0.95); /* Branco quase puro no tema escuro */
     
-    /* Bordas */
-    --color-border: rgba(255, 255, 255, 0.1);
+    /* Bordas - mais visíveis */
+    --color-border: rgba(255, 255, 255, 0.12);
     --color-border-hover: rgba(255, 255, 255, 0.2);
+    --color-border-subtle: rgba(255, 255, 255, 0.06);
     
     /* Ações */
     --color-action-primary: rgb(96, 165, 250);
@@ -61,6 +75,7 @@
     
     /* Status */
     --color-status-pendente: rgb(250, 204, 21);
+    --color-status-em-progresso: rgb(96, 165, 250);
     --color-status-aprovado: rgb(74, 222, 128);
     --color-status-falhou: rgb(248, 113, 113);
     
@@ -70,6 +85,13 @@
     /* Scrollbar */
     --color-scrollbar: rgba(255, 255, 255, 0.2);
     --color-scrollbar-hover: rgba(255, 255, 255, 0.3);
+    
+    /* Sombras - mais profundas e realistas */
+    --color-shadow-sm: rgba(0, 0, 0, 0.4);
+    --color-shadow-md: rgba(0, 0, 0, 0.5);
+    --color-shadow-lg: rgba(0, 0, 0, 0.6);
+    --color-shadow-xl: rgba(0, 0, 0, 0.7);
+    --color-shadow-card: rgba(0, 0, 0, 0.3) 0px 2px 8px, rgba(0, 0, 0, 0.2) 0px 1px 3px;
 }
 
 /* Tema padrão (light) se nenhum tema estiver definido */
@@ -80,17 +102,26 @@
     --color-text: rgb(55, 53, 47);
     --color-text-secondary: rgba(55, 53, 47, 0.65);
     --color-text-tertiary: rgba(55, 53, 47, 0.4);
+    --color-text-heading: rgb(55, 53, 47);
     --color-border: rgba(55, 53, 47, 0.09);
     --color-border-hover: rgba(55, 53, 47, 0.16);
     --color-action-primary: rgb(46, 170, 220);
     --color-action-danger: rgb(235, 87, 87);
     --color-action-success: rgb(34, 197, 94);
     --color-status-pendente: rgb(234, 179, 8);
+    --color-status-em-progresso: rgb(59, 130, 246);
     --color-status-aprovado: rgb(34, 197, 94);
     --color-status-falhou: rgb(239, 68, 68);
     --color-modal-backdrop: rgba(55, 53, 47, 0.4);
     --color-scrollbar: rgba(55, 53, 47, 0.2);
     --color-scrollbar-hover: rgba(55, 53, 47, 0.3);
+    --color-shadow-sm: rgba(15, 15, 15, 0.1);
+    --color-shadow-md: rgba(15, 15, 15, 0.15);
+    --color-shadow-lg: rgba(15, 15, 15, 0.2);
+    --color-shadow-xl: rgba(15, 15, 15, 0.3);
+    --color-shadow-card: rgba(15, 15, 15, 0.1) 0px 2px 8px, rgba(15, 15, 15, 0.05) 0px 1px 3px;
+    --color-bg-elevated: #ffffff;
+    --color-border-subtle: rgba(55, 53, 47, 0.06);
 }
 
 /* Transições suaves para mudanças de tema */
@@ -289,5 +320,21 @@ textarea {
     background-color: var(--color-bg) !important;
     color: var(--color-text) !important;
     border-color: var(--color-border) !important;
+}
+
+/* =================================================================
+   REGRAS GLOBAIS PARA TÍTULOS
+   ================================================================= */
+
+/* Títulos - sempre com bom contraste */
+h1, h2, h3, h4, h5, h6 {
+    color: var(--color-text-heading) !important;
+}
+
+/* Headers dentro de cards e containers */
+.card h1, .card h2, .card h3,
+.sprint-card h1, .sprint-card h2, .sprint-card h3,
+.cenario-card h1, .cenario-card h2, .cenario-card h3 {
+    color: var(--color-text-heading) !important;
 }
 

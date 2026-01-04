@@ -135,6 +135,24 @@ export class AuthService {
     async login(email, password, rememberMe = false, maxRetries = 3) {
         let lastError;
         
+        // IMPORTANTE: Normaliza email e senha antes de tentar login
+        // Remove espaços do email e valida formato
+        const normalizedEmail = email ? email.trim() : '';
+        const normalizedPassword = password || '';
+        
+        // Validações básicas
+        if (!normalizedEmail) {
+            const error = new Error('Email não pode estar vazio.');
+            error.code = 'auth/invalid-email';
+            throw this.handleAuthError(error);
+        }
+        
+        if (!normalizedPassword) {
+            const error = new Error('Senha não pode estar vazia.');
+            error.code = 'auth/missing-password';
+            throw this.handleAuthError(error);
+        }
+        
         // IMPORTANTE: Configura persistência ANTES de tentar fazer login
         // Sempre usa sessão (não persiste após fechar navegador)
         // Nota: O parâmetro rememberMe é mantido para compatibilidade, mas não é usado
@@ -148,21 +166,53 @@ export class AuthService {
         
         for (let attempt = 0; attempt < maxRetries; attempt++) {
             try {
-                // Tenta fazer login
-                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                // Tenta fazer login com email e senha normalizados
+                const userCredential = await signInWithEmailAndPassword(auth, normalizedEmail, normalizedPassword);
                 
                 // Se chegou aqui, login foi bem-sucedido
                 return userCredential.user;
             } catch (error) {
                 lastError = error;
                 
-                // Trata erros do Google Identity Platform (formato diferente)
+                // Log detalhado do erro para diagnóstico (apenas em desenvolvimento)
+                if (localStorage.getItem('controlqa_debug') === 'true') {
+                    console.log('Erro de login capturado:', {
+                        code: error.code,
+                        message: error.message,
+                        hasErrorProperty: !!error.error,
+                        errorObject: error.error,
+                        hasErrorsArray: !!error.errors,
+                        errorsArray: error.errors
+                    });
+                }
+                
+                // Trata erros do Google Identity Platform (formato aninhado: {error: {code: 400, message: "INVALID_LOGIN_CREDENTIALS"}})
                 if (error.error && error.error.code === 400 && error.error.message === 'INVALID_LOGIN_CREDENTIALS') {
+                    // Cria um erro no formato esperado pelo handleAuthError
+                    const formattedError = {
+                        code: 400,
+                        message: 'INVALID_LOGIN_CREDENTIALS',
+                        error: error.error
+                    };
+                    throw this.handleAuthError(formattedError);
+                }
+                
+                // Trata erros do Google Identity Platform (formato direto)
+                if (error.code === 400 && error.message === 'INVALID_LOGIN_CREDENTIALS') {
                     throw this.handleAuthError(error);
                 }
                 
-                if (error.code === 400 && error.message === 'INVALID_LOGIN_CREDENTIALS') {
-                    throw this.handleAuthError(error);
+                // Trata formato alternativo onde o erro pode estar em error.errors[0]
+                if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+                    const firstError = error.errors[0];
+                    if (firstError.message === 'INVALID_LOGIN_CREDENTIALS' || firstError.reason === 'invalid') {
+                        const formattedError = {
+                            code: 400,
+                            message: 'INVALID_LOGIN_CREDENTIALS',
+                            errors: error.errors
+                        };
+                        throw this.handleAuthError(formattedError);
+                    }
                 }
                 
                 // Não tenta novamente para erros de credenciais ou validação

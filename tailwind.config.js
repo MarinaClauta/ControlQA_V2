@@ -16,6 +16,7 @@ export default {
         'theme-text': 'var(--color-text)',
         'theme-text-secondary': 'var(--color-text-secondary)',
         'theme-text-tertiary': 'var(--color-text-tertiary)',
+        'theme-text-heading': 'var(--color-text-heading)',
         'theme-border': 'var(--color-border)',
         'theme-border-hover': 'var(--color-border-hover)',
         'theme-action-primary': 'var(--color-action-primary)',

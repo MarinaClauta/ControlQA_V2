@@ -99,8 +99,15 @@ export class ThemeService {
         // Remove classes anteriores
         html.classList.remove('light', 'dark');
         
-        // Adiciona classe e atributo data-theme
-        html.classList.add(theme);
+        // Adiciona classe do tema e atributo data-theme
+        // A classe 'dark' é necessária para o Tailwind CSS darkMode: 'class'
+        // Quando theme === 'dark', a classe 'dark' será adicionada
+        // Quando theme === 'light', não adiciona classe 'dark' (comportamento padrão do Tailwind)
+        if (theme === 'dark') {
+            html.classList.add('dark');
+        }
+        // Não precisa adicionar 'light' explicitamente - Tailwind funciona sem ela
+        
         html.setAttribute('data-theme', theme);
     }
 
