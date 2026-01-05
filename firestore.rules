@@ -168,17 +168,15 @@ service cloud.firestore {
                        resource != null &&
                        (
                          // Caso 1: Migração - permite adicionar ownerId se não existir
-                         isMigrationUpdate()
-                       ) ||
-                       (
+                         isMigrationUpdate() ||
                          // Caso 2: Update normal - precisa ser owner ou editor
-                         canWrite(resource.data) && 
-                         // Não permite alterar ownerId (apenas owner pode transferir)
-                         // Só valida ownerId se estiver sendo atualizado
-                         (!request.resource.data.hasAny(['ownerId']) || 
-                          request.resource.data.ownerId == resource.data.ownerId || 
-                          isOwner(resource.data)) &&
-                         isValidSharedWith()
+                         (canWrite(resource.data) && 
+                          // Não permite alterar ownerId (apenas owner pode transferir)
+                          // Só valida ownerId se estiver sendo atualizado
+                          (!request.resource.data.hasAny(['ownerId']) || 
+                           request.resource.data.ownerId == resource.data.ownerId || 
+                           isOwner(resource.data)) &&
+                          isValidSharedWith())
                        );
       allow delete: if request.auth != null && 
                        resource != null &&
@@ -203,17 +201,15 @@ service cloud.firestore {
                        resource != null &&
                        (
                          // Caso 1: Migração - permite adicionar ownerId se não existir
-                         isMigrationUpdate()
-                       ) ||
-                       (
+                         isMigrationUpdate() ||
                          // Caso 2: Update normal - precisa ser owner ou editor
-                         canWrite(resource.data) && 
-                         // Não permite alterar ownerId (apenas owner pode transferir)
-                         // Só valida ownerId se estiver sendo atualizado
-                         (!request.resource.data.hasAny(['ownerId']) || 
-                          request.resource.data.ownerId == resource.data.ownerId || 
-                          isOwner(resource.data)) &&
-                         isValidSharedWith()
+                         (canWrite(resource.data) && 
+                          // Não permite alterar ownerId (apenas owner pode transferir)
+                          // Só valida ownerId se estiver sendo atualizado
+                          (!request.resource.data.hasAny(['ownerId']) || 
+                           request.resource.data.ownerId == resource.data.ownerId || 
+                           isOwner(resource.data)) &&
+                          isValidSharedWith())
                        );
       allow delete: if request.auth != null && 
                        resource != null &&
@@ -238,17 +234,15 @@ service cloud.firestore {
                        resource != null &&
                        (
                          // Caso 1: Migração - permite adicionar ownerId se não existir
-                         isMigrationUpdate()
-                       ) ||
-                       (
+                         isMigrationUpdate() ||
                          // Caso 2: Update normal - precisa ser owner ou editor
-                         canWrite(resource.data) && 
-                         // Não permite alterar ownerId (apenas owner pode transferir)
-                         // Só valida ownerId se estiver sendo atualizado
-                         (!request.resource.data.hasAny(['ownerId']) || 
-                          request.resource.data.ownerId == resource.data.ownerId || 
-                          isOwner(resource.data)) &&
-                         isValidSharedWith()
+                         (canWrite(resource.data) && 
+                          // Não permite alterar ownerId (apenas owner pode transferir)
+                          // Só valida ownerId se estiver sendo atualizado
+                          (!request.resource.data.hasAny(['ownerId']) || 
+                           request.resource.data.ownerId == resource.data.ownerId || 
+                           isOwner(resource.data)) &&
+                          isValidSharedWith())
                        );
       allow delete: if request.auth != null && 
                        resource != null &&
@@ -273,17 +267,15 @@ service cloud.firestore {
                        resource != null &&
                        (
                          // Caso 1: Migração - permite adicionar ownerId se não existir
-                         isMigrationUpdate()
-                       ) ||
-                       (
+                         isMigrationUpdate() ||
                          // Caso 2: Update normal - precisa ser owner ou editor
-                         canWrite(resource.data) && 
-                         // Não permite alterar ownerId (apenas owner pode transferir)
-                         // Só valida ownerId se estiver sendo atualizado
-                         (!request.resource.data.hasAny(['ownerId']) || 
-                          request.resource.data.ownerId == resource.data.ownerId || 
-                          isOwner(resource.data)) &&
-                         isValidSharedWith()
+                         (canWrite(resource.data) && 
+                          // Não permite alterar ownerId (apenas owner pode transferir)
+                          // Só valida ownerId se estiver sendo atualizado
+                          (!request.resource.data.hasAny(['ownerId']) || 
+                           request.resource.data.ownerId == resource.data.ownerId || 
+                           isOwner(resource.data)) &&
+                          isValidSharedWith())
                        );
       allow delete: if request.auth != null && 
                        resource != null &&
