@@ -1864,16 +1864,10 @@ const _renderizarSprintsDashboardOriginal = async () => {
     sprintsOrdenadas.forEach(sprint => {
         const card = document.createElement('div');
         card.className = 'sprint-card bg-white rounded-lg border p-6 cursor-pointer fade-in';
-        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.style.borderColor = 'var(--color-border)';
         card.setAttribute('data-sprint-id', sprint.id);
         
-        // Hover effects (exatamente como no exemplo)
-        card.onmouseover = function() {
-            this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px';
-        };
-        card.onmouseout = function() {
-            this.style.boxShadow = 'none';
-        };
+        // Hover effects - removidos pois já estão no CSS modular
         
         // Verificar permissões e se está na lixeira
         const isOwner = ehOwnerRecurso(sprint);
@@ -1931,8 +1925,8 @@ const _renderizarSprintsDashboardOriginal = async () => {
             <div class="flex items-start justify-between mb-4">
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 mb-2">
-                        <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: var(--color-action-primary); opacity: 0.1;">
-                            <svg class="w-4 h-4" style="color: var(--color-action-primary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: var(--color-action-primary); opacity: 0.15;">
+                            <svg class="w-4 h-4" style="color: rgba(52, 193, 254, 1);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
                         </div>
@@ -2005,23 +1999,23 @@ const _renderizarSprintsDashboardOriginal = async () => {
             
             <!-- Métricas -->
             <div class="flex gap-3 mb-4">
-                <div class="px-3 py-2 rounded flex-1" style="background: var(--color-action-primary); opacity: 0.08; border: 1px solid var(--color-action-primary); border-opacity: 0.2; width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
+                <div class="px-3 py-2 rounded flex-1 min-w-0" style="background: var(--color-action-primary); opacity: 0.12; border: 1px solid var(--color-action-primary); border-opacity: 0.3; display: flex; flex-direction: column; justify-content: center;">
                     <div class="flex items-center gap-2 mb-1">
-                        <svg width="13.9" height="13.9" style="color: var(--color-action-primary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg width="13.9" height="13.9" style="color: var(--color-action-primary); flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                         </svg>
-                        <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Tarefas</span>
+                        <span class="text-xs font-medium truncate" style="color: rgba(55, 53, 47, 0.65);">Tarefas</span>
                     </div>
-                    <div class="text-xl font-semibold" style="color: rgb(55, 53, 47);">${tarefasCount}</div>
+                    <div class="text-xl font-semibold truncate" style="color: rgb(55, 53, 47);">${tarefasCount}</div>
                 </div>
-                <div class="px-3 py-2 rounded flex-1" style="background: var(--color-status-aprovado); opacity: 0.08; border: 1px solid var(--color-status-aprovado); border-opacity: 0.2; width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
+                <div class="px-3 py-2 rounded flex-1 min-w-0" style="background: var(--color-status-aprovado); opacity: 0.12; border: 1px solid var(--color-status-aprovado); border-opacity: 0.3; display: flex; flex-direction: column; justify-content: center;">
                     <div class="flex items-center gap-2 mb-1">
-                        <svg width="13.9" height="13.9" style="color: var(--color-status-aprovado);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg width="13.9" height="13.9" style="color: var(--color-status-aprovado); flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
-                        <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Cenários</span>
+                        <span class="text-xs font-medium truncate" style="color: rgba(55, 53, 47, 0.65);">Cenários</span>
                     </div>
-                    <div class="text-xl font-semibold" style="color: rgb(55, 53, 47);">${cenariosCount}</div>
+                    <div class="text-xl font-semibold truncate" style="color: rgb(55, 53, 47);">${cenariosCount}</div>
                 </div>
             </div>
             
@@ -3058,13 +3052,7 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
     item.style.borderColor = 'var(--color-border)';
     item.setAttribute('data-cenario-id', cenario.id);
     
-    // Hover effects
-    item.onmouseover = function() {
-        this.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 2px 4px';
-    };
-    item.onmouseout = function() {
-        this.style.boxShadow = 'none';
-    };
+    // Hover effects - removidos pois já estão no CSS modular (cards.css)
     
     item.innerHTML = `
         <div class="mb-3">
