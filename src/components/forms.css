@@ -1,0 +1,241 @@
+/* =================================================================
+   ESTILOS DE FORMULÁRIOS - ISOLADOS POR FORMULÁRIO
+   Metodologia BEM (Block Element Modifier)
+   ================================================================= */
+
+/* Formulário de Login */
+.login-form__input {
+    border-color: var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.login-form__input:focus {
+    border-color: var(--color-action-primary);
+}
+
+.login-form__label {
+    color: var(--color-text);
+}
+
+.login-form__error {
+    color: var(--color-action-danger);
+    background: rgba(235, 87, 87, 0.1);
+    border-color: var(--color-action-danger);
+}
+
+/* Inputs do Modal Cenário */
+.modal-cenario__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-cenario__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-cenario__input--readonly {
+    background: var(--color-bg-secondary);
+}
+
+.modal-cenario__select {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-cenario__select:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-cenario__textarea {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-cenario__textarea:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-cenario__label {
+    color: var(--color-text);
+}
+
+/* Inputs do Modal Sprint */
+.modal-sprint__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-sprint__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-sprint__label {
+    color: var(--color-text);
+}
+
+/* Inputs do Modal Tarefa */
+.modal-tarefa__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-tarefa__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-tarefa__label {
+    color: var(--color-text);
+}
+
+/* Inputs do Modal Nova Pasta */
+.modal-nova-pasta__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-nova-pasta__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-nova-pasta__select {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-nova-pasta__select:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-nova-pasta__label {
+    color: var(--color-text);
+}
+
+/* Inputs do Modal Editar Pasta */
+.modal-editar-pasta__select {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-editar-pasta__select:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-editar-pasta__label {
+    color: var(--color-text);
+}
+
+/* Inputs do Modal Settings */
+.modal-settings__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-settings__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-settings__input--readonly {
+    background: var(--color-bg-secondary);
+}
+
+.modal-settings__label {
+    color: var(--color-text);
+}
+
+/* Inputs do Modal Compartilhar */
+.modal-compartilhar__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-compartilhar__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-compartilhar__select {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-compartilhar__select:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-compartilhar__label {
+    color: var(--color-text);
+}
+
+/* Inputs do Modal Novo Registro de Horas */
+.modal-novo-registro-horas__input {
+    border-color: var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-novo-registro-horas__input:focus {
+    border-color: var(--color-action-primary);
+}
+
+.modal-novo-registro-horas__select {
+    border-color: var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-novo-registro-horas__select:focus {
+    border-color: var(--color-action-primary);
+}
+
+.modal-novo-registro-horas__textarea {
+    border-color: var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-novo-registro-horas__textarea:focus {
+    border-color: var(--color-action-primary);
+}
+
+.modal-novo-registro-horas__label {
+    color: var(--color-text);
+}
+
+/* Inputs do Modal Editar Título */
+.modal-editar-titulo__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-editar-titulo__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-editar-titulo__label {
+    color: var(--color-text);
+}
+

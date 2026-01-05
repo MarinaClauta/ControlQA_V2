@@ -1,0 +1,567 @@
+/* =================================================================
+   ESTILOS DE MODAIS - ISOLADOS POR COMPONENTE
+   Metodologia BEM (Block Element Modifier)
+   ================================================================= */
+
+/* Modal Cenário */
+.modal-cenario {
+    background-color: var(--color-modal-backdrop);
+}
+
+.modal-cenario__container {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    box-shadow: var(--color-shadow-lg) 0px 4px 12px;
+}
+
+.modal-cenario__header {
+    border-color: var(--color-border);
+}
+
+.modal-cenario__title {
+    color: var(--color-text);
+}
+
+.modal-cenario__close-btn {
+    color: var(--color-text-secondary);
+}
+
+.modal-cenario__close-btn:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text);
+}
+
+.modal-cenario__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-cenario__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-cenario__input--readonly {
+    background: var(--color-bg-secondary);
+}
+
+.modal-cenario__label {
+    color: var(--color-text);
+}
+
+.modal-cenario__footer {
+    border-color: var(--color-border);
+}
+
+/* Modal Sprint */
+.modal-sprint {
+    background-color: var(--color-modal-backdrop);
+}
+
+.modal-sprint__container {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    box-shadow: var(--color-shadow-lg) 0px 4px 12px;
+}
+
+.modal-sprint__header {
+    border-color: var(--color-border);
+}
+
+.modal-sprint__title {
+    color: var(--color-text);
+}
+
+.modal-sprint__close-btn {
+    color: var(--color-text-secondary);
+}
+
+.modal-sprint__close-btn:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text);
+}
+
+.modal-sprint__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-sprint__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-sprint__label {
+    color: var(--color-text);
+}
+
+.modal-sprint__footer {
+    border-color: var(--color-border);
+}
+
+/* Modal Tarefa */
+.modal-tarefa {
+    background-color: var(--color-modal-backdrop);
+}
+
+.modal-tarefa__container {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    box-shadow: var(--color-shadow-lg) 0px 4px 12px;
+}
+
+.modal-tarefa__header {
+    border-color: var(--color-border);
+}
+
+.modal-tarefa__title {
+    color: var(--color-text);
+}
+
+.modal-tarefa__close-btn {
+    color: var(--color-text-secondary);
+}
+
+.modal-tarefa__close-btn:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text);
+}
+
+.modal-tarefa__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-tarefa__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-tarefa__label {
+    color: var(--color-text);
+}
+
+.modal-tarefa__footer {
+    border-color: var(--color-border);
+}
+
+/* Modal Nova Pasta */
+.modal-nova-pasta {
+    background-color: var(--color-modal-backdrop);
+}
+
+.modal-nova-pasta__container {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    box-shadow: var(--color-shadow-lg) 0px 4px 12px;
+}
+
+.modal-nova-pasta__header {
+    border-color: var(--color-border);
+}
+
+.modal-nova-pasta__title {
+    color: var(--color-text);
+}
+
+.modal-nova-pasta__close-btn {
+    color: var(--color-text-secondary);
+}
+
+.modal-nova-pasta__close-btn:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text);
+}
+
+.modal-nova-pasta__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-nova-pasta__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-nova-pasta__select {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-nova-pasta__select:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-nova-pasta__label {
+    color: var(--color-text);
+}
+
+.modal-nova-pasta__footer {
+    border-color: var(--color-border);
+}
+
+/* Modal Editar Pasta */
+.modal-editar-pasta {
+    background-color: var(--color-modal-backdrop);
+}
+
+.modal-editar-pasta__container {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    box-shadow: var(--color-shadow-lg) 0px 4px 12px;
+}
+
+.modal-editar-pasta__header {
+    border-color: var(--color-border);
+}
+
+.modal-editar-pasta__title {
+    color: var(--color-text);
+}
+
+.modal-editar-pasta__close-btn {
+    color: var(--color-text-secondary);
+}
+
+.modal-editar-pasta__close-btn:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text);
+}
+
+.modal-editar-pasta__select {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-editar-pasta__select:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-editar-pasta__label {
+    color: var(--color-text);
+}
+
+.modal-editar-pasta__footer {
+    border-color: var(--color-border);
+}
+
+/* Modal Suporte */
+.modal-suporte {
+    background-color: var(--color-modal-backdrop);
+}
+
+.modal-suporte__container {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    box-shadow: var(--color-shadow-lg) 0px 4px 12px;
+}
+
+.modal-suporte__header {
+    border-color: var(--color-border);
+}
+
+.modal-suporte__title {
+    color: var(--color-text);
+}
+
+.modal-suporte__close-btn {
+    color: var(--color-text-secondary);
+}
+
+.modal-suporte__close-btn:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text);
+}
+
+.modal-suporte__text {
+    color: var(--color-text-secondary);
+}
+
+.modal-suporte__info-box {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+}
+
+.modal-suporte__link {
+    color: var(--color-action-primary);
+}
+
+.modal-suporte__link:hover {
+    color: rgb(37, 150, 190);
+}
+
+.modal-suporte__footer {
+    border-color: var(--color-border);
+}
+
+/* Modal Editar Título */
+.modal-editar-titulo {
+    background-color: var(--color-modal-backdrop);
+}
+
+.modal-editar-titulo__container {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    box-shadow: var(--color-shadow-lg) 0px 4px 12px;
+}
+
+.modal-editar-titulo__header {
+    border-color: var(--color-border);
+}
+
+.modal-editar-titulo__title {
+    color: var(--color-text);
+}
+
+.modal-editar-titulo__close-btn {
+    color: var(--color-text-secondary);
+}
+
+.modal-editar-titulo__close-btn:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text);
+}
+
+.modal-editar-titulo__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-editar-titulo__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-editar-titulo__label {
+    color: var(--color-text);
+}
+
+.modal-editar-titulo__footer {
+    border-color: var(--color-border);
+}
+
+/* Modal Notificação */
+.modal-notificacao {
+    background-color: var(--color-modal-backdrop);
+}
+
+.modal-notificacao__container {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    box-shadow: var(--color-shadow-lg) 0px 4px 12px;
+}
+
+.modal-notificacao__header {
+    border-color: var(--color-border);
+}
+
+.modal-notificacao__title {
+    color: var(--color-text);
+}
+
+.modal-notificacao__close-btn {
+    color: var(--color-text-secondary);
+}
+
+.modal-notificacao__close-btn:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text);
+}
+
+.modal-notificacao__message {
+    color: var(--color-text-secondary);
+}
+
+.modal-notificacao__footer {
+    border-color: var(--color-border);
+}
+
+/* Modal Settings */
+.modal-settings {
+    background-color: var(--color-modal-backdrop);
+}
+
+.modal-settings__container {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    box-shadow: var(--color-shadow-lg) 0px 4px 12px;
+}
+
+.modal-settings__header {
+    border-color: var(--color-border);
+}
+
+.modal-settings__title {
+    color: var(--color-text);
+}
+
+.modal-settings__close-btn {
+    color: var(--color-text-secondary);
+}
+
+.modal-settings__close-btn:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text);
+}
+
+.modal-settings__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-settings__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-settings__input--readonly {
+    background: var(--color-bg-secondary);
+}
+
+.modal-settings__label {
+    color: var(--color-text);
+}
+
+.modal-settings__section-title {
+    color: var(--color-text);
+}
+
+.modal-settings__section-divider {
+    border-bottom: 1px solid var(--color-border);
+}
+
+.modal-settings__info-box {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+}
+
+/* Modal Compartilhar */
+.modal-compartilhar {
+    background-color: var(--color-modal-backdrop);
+}
+
+.modal-compartilhar__container {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    box-shadow: var(--color-shadow-lg) 0px 4px 12px;
+}
+
+.modal-compartilhar__header {
+    border-color: var(--color-border);
+}
+
+.modal-compartilhar__title {
+    color: var(--color-text);
+}
+
+.modal-compartilhar__close-btn {
+    color: var(--color-text-secondary);
+}
+
+.modal-compartilhar__close-btn:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text);
+}
+
+.modal-compartilhar__input {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-compartilhar__input:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-compartilhar__select {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-compartilhar__select:focus {
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 2px rgba(46, 170, 220, 0.1);
+}
+
+.modal-compartilhar__label {
+    color: var(--color-text);
+}
+
+.modal-compartilhar__info-box {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+}
+
+.modal-compartilhar__section-title {
+    color: var(--color-text);
+}
+
+.modal-compartilhar__section-divider {
+    border-top: 1px solid var(--color-border);
+}
+
+.modal-compartilhar__footer {
+    border-color: var(--color-border);
+}
+
+/* Modal Novo Registro de Horas */
+.modal-novo-registro-horas {
+    background-color: var(--color-modal-backdrop);
+}
+
+.modal-novo-registro-horas__container {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-novo-registro-horas__header {
+    border-color: var(--color-border);
+}
+
+.modal-novo-registro-horas__title {
+    color: var(--color-text);
+}
+
+.modal-novo-registro-horas__close-btn {
+    color: var(--color-text-secondary);
+}
+
+.modal-novo-registro-horas__input {
+    border-color: var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-novo-registro-horas__input:focus {
+    border-color: var(--color-action-primary);
+}
+
+.modal-novo-registro-horas__label {
+    color: var(--color-text);
+}
+
+.modal-novo-registro-horas__info-box {
+    background: rgba(46, 170, 220, 0.1);
+}
+
+.modal-novo-registro-horas__total {
+    color: var(--color-action-primary);
+}
+
+.modal-novo-registro-horas__footer {
+    border-color: var(--color-border);
+}
+

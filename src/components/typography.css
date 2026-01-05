@@ -1,0 +1,99 @@
+/* =================================================================
+   ESTILOS DE TIPOGRAFIA - ISOLADOS POR CONTEXTO
+   Metodologia BEM (Block Element Modifier)
+   ================================================================= */
+
+/* Títulos de Modais */
+.modal-cenario__title {
+    color: var(--color-text);
+}
+
+.modal-sprint__title {
+    color: var(--color-text);
+}
+
+.modal-tarefa__title {
+    color: var(--color-text);
+}
+
+.modal-nova-pasta__title {
+    color: var(--color-text);
+}
+
+.modal-editar-pasta__title {
+    color: var(--color-text);
+}
+
+.modal-suporte__title {
+    color: var(--color-text);
+}
+
+.modal-editar-titulo__title {
+    color: var(--color-text);
+}
+
+.modal-notificacao__title {
+    color: var(--color-text);
+}
+
+.modal-settings__title {
+    color: var(--color-text);
+}
+
+.modal-compartilhar__title {
+    color: var(--color-text);
+}
+
+.modal-novo-registro-horas__title {
+    color: var(--color-text);
+}
+
+/* Títulos de Cards */
+.sprint-card__title {
+    color: var(--color-text-heading);
+}
+
+.cenario-card__title {
+    color: var(--color-text-heading);
+}
+
+.tarefa-card__title {
+    color: var(--color-text-heading);
+}
+
+.notion-card__title {
+    color: var(--color-text-heading);
+}
+
+/* Títulos de Headers */
+.header-main__title {
+    color: var(--color-text);
+}
+
+.header-main__subtitle {
+    color: var(--color-text-secondary);
+}
+
+/* Títulos de Sidebar */
+.sidebar__title {
+    color: var(--color-text);
+}
+
+.sidebar__section-title {
+    color: var(--color-text-tertiary);
+}
+
+/* Títulos de Views */
+.view-login__title {
+    color: var(--color-text-heading);
+}
+
+.view-login__subtitle {
+    color: var(--color-text-secondary);
+}
+
+/* Títulos de Settings */
+.modal-settings__section-title {
+    color: var(--color-text);
+}
+
