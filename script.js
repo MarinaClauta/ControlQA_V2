@@ -1925,7 +1925,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
             <div class="flex items-start justify-between mb-4">
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 mb-2">
-                        <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: var(--color-action-primary); opacity: 0.15;">
+                        <div class="w-8 h-8 rounded flex items-center justify-center flex-shrink-0" style="background: rgba(46, 170, 220, 0.1); opacity: 1; border: none;">
                             <svg class="w-4 h-4" style="color: rgba(52, 193, 254, 1);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
@@ -1999,7 +1999,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
             
             <!-- Métricas -->
             <div class="flex gap-3 mb-4">
-                <div class="px-3 py-2 rounded flex-1 min-w-0" style="background: var(--color-action-primary); opacity: 0.12; border: 1px solid var(--color-action-primary); border-opacity: 0.3; display: flex; flex-direction: column; justify-content: center;">
+                <div class="px-3 py-2 rounded flex-1 min-w-0" style="background: rgba(46, 170, 220, 0.1); opacity: 1; border: 1px solid var(--color-action-primary); border-opacity: 0.3; display: flex; flex-direction: column; justify-content: center;">
                     <div class="flex items-center gap-2 mb-1">
                         <svg width="13.9" height="13.9" style="color: var(--color-action-primary); flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
@@ -2008,7 +2008,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     </div>
                     <div class="text-xl font-semibold truncate" style="color: rgb(55, 53, 47);">${tarefasCount}</div>
                 </div>
-                <div class="px-3 py-2 rounded flex-1 min-w-0" style="background: var(--color-status-aprovado); opacity: 0.12; border: 1px solid var(--color-status-aprovado); border-opacity: 0.3; display: flex; flex-direction: column; justify-content: center;">
+                <div class="px-3 py-2 rounded flex-1 min-w-0" style="background: rgba(34, 197, 94, 0.1); opacity: 1; border: 1px solid rgba(34, 197, 94, 1); border-opacity: 0.3; display: flex; flex-direction: column; justify-content: center;">
                     <div class="flex items-center gap-2 mb-1">
                         <svg width="13.9" height="13.9" style="color: var(--color-status-aprovado); flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -2025,7 +2025,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     <span class="text-xs font-medium" style="color: var(--color-text-secondary);">Taxa de Aprovação</span>
                     <span class="text-sm font-semibold" style="color: ${corTaxa};">${taxaAprovacaoFinal}%</span>
                 </div>
-                <div class="w-full h-2 rounded-full overflow-hidden" style="background: var(--color-bg-secondary);">
+                <div class="w-full h-2 rounded-full overflow-hidden" style="background: rgba(55, 53, 47, 0.1);">
                     <div class="h-full rounded-full transition-all" style="background: ${corTaxa}; width: ${taxaAprovacaoFinal}%;"></div>
                 </div>
             </div>
@@ -2474,7 +2474,7 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     <select 
                         data-tarefa-status-id="${tarefa.id}"
                         class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer flex-shrink-0"
-                        style="background: ${statusTarefa === 'pendente' ? 'var(--color-status-pendente)' : statusTarefa === 'aprovado' ? 'var(--color-status-aprovado)' : 'var(--color-status-falhou)'}; opacity: 0.2; color: var(--color-text);"
+                        style="background-color: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.25)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.25)' : 'rgba(239, 68, 68, 0.25)'}; opacity: 1; color: var(--color-text);"
                         onchange="atualizarStatusTarefa('${sprint.id}', '${tarefa.id}', this.value)"
                     >
                         <option value="pendente" ${statusTarefa === 'pendente' ? 'selected' : ''}>Pendente</option>
@@ -2508,9 +2508,9 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     <button 
                         data-export-azure-tarefa-id="${tarefa.id}"
                         class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0 ${disabledClass}"
-                        style="background: var(--color-action-primary); opacity: 0.1; color: var(--color-action-primary);"
-                        onmouseover="if(!this.disabled) this.style.opacity='0.15'"
-                        onmouseout="this.style.opacity='0.1'"
+                        style="background: rgba(46, 170, 220, 0.25); opacity: 1; color: var(--color-action-primary);"
+                        onmouseover="if(!this.disabled) this.style.opacity='1'"
+                        onmouseout="this.style.opacity='1'"
                         ${disabledAttr}
                         title="Exportar para Azure DevOps (CSV)"
                     >
@@ -2522,9 +2522,9 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     <button 
                         data-export-tarefa-id="${tarefa.id}"
                         class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0 ${disabledClass}"
-                        style="background: var(--color-action-primary); opacity: 0.1; color: var(--color-action-primary);"
-                        onmouseover="if(!this.disabled) this.style.opacity='0.15'"
-                        onmouseout="this.style.opacity='0.1'"
+                        style="background: rgba(46, 170, 220, 0.25); opacity: 1; color: var(--color-action-primary);"
+                        onmouseover="if(!this.disabled) this.style.opacity='1'"
+                        onmouseout="this.style.opacity='1'"
                         ${disabledAttr}
                         title="Exportar Tarefa (ZIP com PDFs e Evidências)"
                     >
@@ -3453,6 +3453,16 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId,
             default: return 'var(--color-status-pendente)';
         }
     };
+    // Função auxiliar para obter cor de status em rgba com 0.25 de opacidade para background
+    const getStatusColorRgba = (status) => {
+        switch(status) {
+            case 'pendente': return 'rgba(234, 179, 8, 0.25)';
+            case 'em-progresso': return 'rgba(59, 130, 246, 0.25)';
+            case 'aprovado': return 'rgba(34, 197, 94, 0.25)';
+            case 'falhou': return 'rgba(239, 68, 68, 0.25)';
+            default: return 'rgba(234, 179, 8, 0.25)';
+        }
+    };
     const statuses = [
         { id: 'pendente', nome: 'Pendente', cor: getStatusColor('pendente') },
         { id: 'em-progresso', nome: 'Em progresso', cor: getStatusColor('em-progresso') },
@@ -3554,7 +3564,7 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId,
             <select 
                 data-cenario-status-id="${cenario.id}"
                 class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer"
-                style="background: ${getStatusColor(statusNormalizado)}; opacity: 0.2; color: var(--color-text);"
+                style="background-color: ${getStatusColorRgba(statusNormalizado)}; opacity: 1; color: var(--color-text);"
                 onchange="atualizarStatusCenario('${sprintId}', '${tarefaId}', '${cenario.id}', this.value)"
                 onclick="event.stopPropagation()"
             >
@@ -6280,9 +6290,9 @@ function createToolbarButton(command, editorInstance) {
         if (command.isActive(editorInstance)) {
             button.classList.add('is-active');
             button.style.backgroundColor = 'var(--color-action-primary)';
-            button.style.opacity = '0.1';
+            button.style.opacity = '0.25';
             button.style.color = 'var(--color-action-primary)';
-            button.setAttribute('onmouseover', "this.style.opacity='0.15';");
+            button.setAttribute('onmouseover', "this.style.opacity='1';");
             button.setAttribute('onmouseout', "this.style.opacity='0.1'; this.style.color='var(--color-action-primary)';");
         } else {
             button.classList.remove('is-active');
@@ -8481,8 +8491,8 @@ function renderizarBreadcrumb() {
             // Botão Raiz com estilo moderno
             btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all hover:scale-105';
             if (isLast) {
-                btn.style.background = 'var(--color-action-primary)';
-                btn.style.opacity = '0.15';
+                btn.style.background = 'rgba(46, 170, 220, 0.25)';
+                btn.style.opacity = '1';
                 btn.style.color = 'var(--color-action-primary)';
             } else {
                 btn.style.background = 'var(--color-bg-hover)';
