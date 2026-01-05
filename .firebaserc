@@ -1,6 +1,7 @@
 {
   "projects": {
-    "default": "controlqa-b59fb"
+    "default": "controlqa-b59fb",
+    "staging": "controlqastaging"
   }
 }
 

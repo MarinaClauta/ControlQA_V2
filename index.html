@@ -747,75 +747,75 @@
     <!-- Sidebar de Navegação Estilo Notion - Melhorado -->
     <aside id="sidebar-navigation" class="fixed top-0 left-0 z-40 w-64 h-screen transition-transform -translate-x-full sm:translate-x-0 hidden flex flex-col bg-white" aria-label="Sidebar" style="border-right: 1px solid rgba(55, 53, 47, 0.09);">
         <!-- Header Compacto -->
-        <div class="px-3 py-2.5 border-b flex items-center gap-2 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
+        <div class="px-3 py-2.5 border-b flex items-center gap-2 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09); background-color: rgba(61, 61, 61, 1);">
             <div class="w-6 h-6 rounded flex items-center justify-center flex-shrink-0" style="background: rgb(46, 170, 220);">
                 <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
             </div>
-            <div class="flex-1 min-w-0">
-                <h1 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">Controle QA</h1>
+            <div class="flex-1 min-w-0" style="color: rgba(255, 255, 255, 1);">
+                <h1 class="text-sm font-semibold truncate" style="color: rgba(255, 255, 255, 1);">Controle QA</h1>
             </div>
         </div>
 
         <!-- Menu Principal com Scroll -->
-        <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll">
+        <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll" style="background-color: rgba(61, 61, 61, 1);">
             <!-- Seção: Workspace -->
             <div class="mb-4">
-                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.4);">Workspace</div>
-                <div class="space-y-0.5 mt-1">
-                    <button id="btn-open-app" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="app">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: rgba(255, 255, 255, 1);">Workspace</div>
+                <div class="space-y-0.5 mt-1" style="color: rgba(255, 255, 255, 1);">
+                    <button id="btn-open-app" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgba(255, 255, 255, 1);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="app">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(255, 255, 255, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                         </svg>
-                        <span class="truncate">App</span>
+                        <span class="truncate" style="color: rgba(255, 255, 255, 1);">App</span>
                     </button>
                     <button id="btn-open-dashboard" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="dashboard">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(255, 255, 255, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6.025A7.5 7.5 0 1 0 17.975 14H10V6.025Z"/>
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.5 3c-.169 0-.334.014-.5.025V11h7.975c.011-.166.025-.331.025-.5A7.5 7.5 0 0 0 13.5 3Z"/>
                         </svg>
-                        <span class="truncate">Dashboard</span>
+                        <span class="truncate" style="color: rgba(255, 255, 255, 1);">Dashboard</span>
                     </button>
                     <button id="btn-open-biblioteca" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="biblioteca">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(255, 255, 255, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                         </svg>
-                        <span class="truncate">Documentos</span>
+                        <span class="truncate" style="color: rgba(255, 255, 255, 1);">Documentos</span>
                     </button>
                     <button id="btn-open-gerador-usuarios" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="gerador-usuarios">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(255, 255, 255, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" style="color: rgba(255, 255, 255, 0.65);"></path>
                         </svg>
-                        <span class="truncate">Gerador de Usuários</span>
+                        <span class="truncate" style="color: rgba(255, 255, 255, 1);">Gerador de Usuários</span>
                     </button>
                 </div>
             </div>
 
             <!-- Seção: Configurações -->
             <div class="mb-4">
-                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.4);">Configurações</div>
+                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: rgba(255, 255, 255, 1);">Configurações</div>
                 <div class="space-y-0.5 mt-1">
                     <button id="btn-open-settings" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="settings">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(255, 255, 255, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                         </svg>
-                        <span class="truncate">Configurações</span>
+                        <span class="truncate" style="color: rgba(255, 255, 255, 1);">Configurações</span>
                     </button>
                 </div>
             </div>
         </div>
 
         <!-- Footer com Usuário -->
-        <div class="border-t px-2 py-2 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
+        <div class="border-t px-2 py-2 flex-shrink-0" style="border-color: rgba(33, 32, 28, 1); background-color: rgba(61, 61, 61, 1);">
             <div class="flex items-center gap-2 px-2 py-1.5 rounded transition-colors cursor-pointer" style="color: rgb(55, 53, 47);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
                 <div id="user-avatar-sidebar" class="w-6 h-6 rounded flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(118, 75, 162) 100%);">
                     <!-- Avatar será preenchido via JavaScript -->
                 </div>
                 <div class="flex-1 min-w-0">
-                    <div id="user-name-sidebar" class="text-xs font-medium truncate" style="color: rgb(55, 53, 47);">Usuário</div>
-                    <div id="user-email-sidebar" class="text-xs truncate" style="color: rgba(55, 53, 47, 0.4);">email@exemplo.com</div>
+                    <div id="user-name-sidebar" class="text-xs font-medium truncate" style="color: rgba(255, 255, 255, 0.4);">Usuário</div>
+                    <div id="user-email-sidebar" class="text-xs truncate" style="color: rgba(255, 255, 255, 0.4);">email@exemplo.com</div>
                 </div>
                 <button id="btn-logout" type="button" class="p-1 rounded transition-colors flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(235, 87, 87, 0.1)'; this.style.color='rgb(235, 87, 87)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'" title="Sair">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
