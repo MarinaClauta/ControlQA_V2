@@ -1,0 +1,116 @@
+/* =================================================================
+   ESTILOS DE CARDS - ISOLADOS POR TIPO
+   Metodologia BEM (Block Element Modifier)
+   ================================================================= */
+
+/* Sprint Card */
+.sprint-card {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    color: var(--color-text);
+    transition: all 150ms ease-in-out;
+}
+
+.sprint-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--color-shadow-lg) 0px 8px 16px;
+    border-color: var(--color-border-hover);
+}
+
+.sprint-card__title {
+    color: var(--color-text-heading);
+}
+
+.sprint-card__subtitle {
+    color: var(--color-text-secondary);
+}
+
+.sprint-card__content {
+    color: var(--color-text);
+}
+
+/* Cenário Card */
+.cenario-card {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+.cenario-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--color-shadow-md) 0px 4px 12px;
+}
+
+.cenario-card__title {
+    color: var(--color-text-heading);
+}
+
+.cenario-card__subtitle {
+    color: var(--color-text-secondary);
+}
+
+.cenario-card__content {
+    color: var(--color-text);
+}
+
+.cenario-card.dragging {
+    opacity: 0.5;
+    transform: rotate(2deg);
+    box-shadow: var(--color-shadow-xl) 0px 4px 12px;
+}
+
+.cenario-card.drag-over {
+    border: 2px solid var(--color-action-primary);
+    transform: translateY(-4px);
+    box-shadow: var(--color-action-primary) 0px 4px 12px;
+    opacity: 0.3;
+}
+
+/* Tarefa Card */
+.tarefa-card {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+.tarefa-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--color-shadow-md) 0px 4px 12px;
+}
+
+.tarefa-card__title {
+    color: var(--color-text-heading);
+}
+
+.tarefa-card__subtitle {
+    color: var(--color-text-secondary);
+}
+
+.tarefa-card__content {
+    color: var(--color-text);
+}
+
+/* Notion Card (usado no painel de sprints) */
+.notion-card {
+    transition: background-color 100ms ease-in 0s, box-shadow 100ms ease-in 0s;
+    cursor: pointer;
+}
+
+.notion-card:hover {
+    background-color: var(--color-bg-hover);
+    box-shadow: var(--color-shadow-sm) 0px 1px 2px;
+}
+
+.notion-card.selected {
+    background-color: var(--color-action-primary);
+    opacity: 0.1;
+}
+
+.notion-card__title {
+    color: var(--color-text-heading);
+}
+
+.notion-card__content {
+    color: var(--color-text);
+}
+

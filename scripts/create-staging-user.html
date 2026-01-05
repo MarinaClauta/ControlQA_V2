@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criar Usuário Staging - ControlQA</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Criar/Configurar Usuário Staging</h1>
+        <p>Este script cria ou recria um usuário no Firebase Authentication do projeto de staging.</p>
+        <p><strong>Nota:</strong> Se o usuário já existir, você precisará deletá-lo primeiro no Firebase Console.</p>
+        
+        <form id="createUserForm">
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" value="dev@local.test" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Senha:</label>
+                <input type="password" id="password" value="dev123456" required minlength="8">
+                <small style="color: #666;">Mínimo 8 caracteres</small>
+            </div>
+            <button type="submit" id="submitBtn">Criar Usuário</button>
+        </form>
+        
+        <div id="message"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+        import { getAuth, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+        
+        // Configuração de staging
+        const firebaseConfig = {
+            apiKey: "AIzaSyBZjqeEhjdNYjJzTSb5l-Bv-ard4-u-2Ws",
+            authDomain: "controlqastaging.firebaseapp.com",
+            projectId: "controlqastaging",
+            storageBucket: "controlqastaging.firebasestorage.app",
+            messagingSenderId: "361492020574",
+            appId: "1:361492020574:web:de23e0d762db33aafee3cf",
+            measurementId: "G-T4W8HRXNRH"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const form = document.getElementById('createUserForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const messageDiv = document.getElementById('message');
+
+        function showMessage(text, type = 'info') {
+            messageDiv.innerHTML = `<div class="message ${type}">${text}</div>`;
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Criando usuário...';
+            showMessage('⏳ Criando usuário...', 'info');
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                
+                showMessage(`
+                    <strong>✅ Usuário criado com sucesso!</strong><br>
+                    <br>
+                    <strong>Detalhes:</strong><br>
+                    UID: <code>${user.uid}</code><br>
+                    Email: <code>${user.email}</code><br>
+                    Email verificado: ${user.emailVerified ? 'Sim' : 'Não'}<br>
+                    <br>
+                    <strong>🎉 Agora você pode fazer login com:</strong><br>
+                    Email: <code>${email}</code><br>
+                    Senha: <code>${password}</code>
+                `, 'success');
+            } catch (error) {
+                let errorMessage = '';
+                
+                if (error.code === 'auth/email-already-in-use') {
+                    errorMessage = `
+                        <strong>⚠️ Usuário já existe!</strong><br>
+                        <br>
+                        O email <code>${email}</code> já está cadastrado no Firebase Authentication.<br>
+                        <br>
+                        <strong>Opções:</strong><br>
+                        1. Use a senha atual para fazer login<br>
+                        2. Ou resetar a senha no Firebase Console<br>
+                        3. Ou deletar o usuário e criar novamente
+                    `;
+                } else if (error.code === 'auth/weak-password') {
+                    errorMessage = `
+                        <strong>❌ Senha muito fraca!</strong><br>
+                        <br>
+                        A senha deve ter pelo menos 8 caracteres e atender aos requisitos de segurança.
+                    `;
+                } else if (error.code === 'auth/invalid-email') {
+                    errorMessage = `
+                        <strong>❌ Email inválido!</strong><br>
+                        <br>
+                        O formato do email não é válido.
+                    `;
+                } else {
+                    errorMessage = `
+                        <strong>❌ Erro ao criar usuário:</strong><br>
+                        <br>
+                        Código: <code>${error.code}</code><br>
+                        Mensagem: ${error.message}
+                    `;
+                }
+                
+                showMessage(errorMessage, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Criar Usuário';
+            }
+        });
+    </script>
+</body>
+</html>
+

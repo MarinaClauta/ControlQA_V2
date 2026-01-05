@@ -182,102 +182,42 @@ body {
     color: var(--color-text);
 }
 
-/* Sidebar */
+/* Sidebar - manter apenas estilos específicos necessários */
 #sidebar-navigation {
-    background-color: var(--color-bg) !important;
-    border-color: var(--color-border) !important;
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
 }
 
-/* Headers */
-header {
-    background-color: var(--color-bg) !important;
-    border-color: var(--color-border) !important;
-}
-
-header h1,
-header h2,
-header h3 {
-    color: var(--color-text) !important;
-}
-
-header p {
-    color: var(--color-text-secondary) !important;
-}
-
-/* Cards e containers */
-.bg-white,
-.sprint-card,
-.cenario-card {
-    background-color: var(--color-bg) !important;
-    border-color: var(--color-border) !important;
-    color: var(--color-text) !important;
-}
-
-/* Modais */
-[id^="modal-"] {
-    background-color: var(--color-modal-backdrop) !important;
-}
-
-[id^="modal-"] > div {
-    background-color: var(--color-bg) !important;
-    border-color: var(--color-border) !important;
-}
-
-/* Painéis */
-#painel-sprints,
-#painel-cenarios {
-    background-color: var(--color-bg) !important;
-    border-color: var(--color-border) !important;
-}
-
-/* Inputs e formulários */
-input[type="text"],
-input[type="email"],
-input[type="password"],
-textarea,
-select {
-    background-color: var(--color-bg) !important;
-    color: var(--color-text) !important;
-    border-color: var(--color-border) !important;
-}
-
-input[type="text"]::placeholder,
-input[type="email"]::placeholder,
-input[type="password"]::placeholder,
-textarea::placeholder {
-    color: var(--color-text-tertiary) !important;
-}
-
-/* Botões de navegação */
+/* Botões de navegação - manter apenas estilos específicos necessários */
 .nav-menu-item {
-    color: var(--color-text) !important;
+    color: var(--color-text);
 }
 
 .nav-menu-item:hover:not(.active) {
-    background-color: var(--color-bg-hover) !important;
+    background-color: var(--color-bg-hover);
 }
 
 .nav-menu-item.active {
-    background-color: var(--color-bg-hover) !important;
-    color: var(--color-action-primary) !important;
+    background-color: var(--color-bg-hover);
+    color: var(--color-action-primary);
 }
 
-/* Textos secundários */
+/* Textos secundários - manter apenas estilos específicos necessários */
 .text-secondary,
 .text-muted {
-    color: var(--color-text-secondary) !important;
+    color: var(--color-text-secondary);
 }
 
-/* View principal */
+/* View principal - manter apenas estilos específicos necessários */
 #view-app,
 #view-dashboard,
 #view-biblioteca-documentos,
 #view-gerador-usuarios,
 #view-controle-horas {
-    background-color: var(--color-bg-secondary) !important;
+    background-color: var(--color-bg-secondary);
 }
 
-/* Garantir que todos os elementos principais usem variáveis de tema */
+/* Garantir que elementos principais usem variáveis de tema */
 header,
 aside,
 main,
@@ -286,55 +226,16 @@ section {
     color: var(--color-text);
 }
 
-/* Modais - garantir background */
-[id^="modal-"] > div {
-    background-color: var(--color-bg) !important;
-}
-
-/* Cards e containers */
-.card,
-.sprint-card,
-.cenario-card,
-.tarefa-card {
-    background-color: var(--color-bg) !important;
-    border-color: var(--color-border) !important;
-    color: var(--color-text) !important;
-}
-
-/* Botões primários */
-button[style*="rgb(46, 170, 220)"],
-button[style*="background: rgb(46"] {
-    background-color: var(--color-action-primary) !important;
-}
-
 /* Override para elementos com bg-white */
 .bg-white,
 [class*="bg-white"] {
-    background-color: var(--color-bg) !important;
+    background-color: var(--color-bg);
 }
 
-/* Garantir que inputs e selects usem tema */
-input:not([type="checkbox"]):not([type="radio"]),
-select,
-textarea {
-    background-color: var(--color-bg) !important;
-    color: var(--color-text) !important;
-    border-color: var(--color-border) !important;
-}
-
-/* =================================================================
-   REGRAS GLOBAIS PARA TÍTULOS
-   ================================================================= */
-
-/* Títulos - sempre com bom contraste */
-h1, h2, h3, h4, h5, h6 {
-    color: var(--color-text-heading) !important;
-}
-
-/* Headers dentro de cards e containers */
-.card h1, .card h2, .card h3,
-.sprint-card h1, .sprint-card h2, .sprint-card h3,
-.cenario-card h1, .cenario-card h2, .cenario-card h3 {
-    color: var(--color-text-heading) !important;
+/* Painéis - manter apenas estilos específicos necessários */
+#painel-sprints,
+#painel-cenarios {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
 }
 
