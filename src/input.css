@@ -16,7 +16,7 @@
     --color-text: rgb(55, 53, 47);
     --color-text-secondary: rgba(55, 53, 47, 0.65);
     --color-text-tertiary: rgba(55, 53, 47, 0.4);
-    --color-text-heading: rgb(55, 53, 47); /* Mantém escuro no tema claro */
+    --color-text-heading: rgb(55, 53, 47);
     
     /* Bordas */
     --color-border: rgba(55, 53, 47, 0.09);
@@ -51,19 +51,19 @@
 }
 
 :root[data-theme="dark"] {
-    /* Backgrounds - tons mais suaves e menos contrastantes */
-    --color-bg: #1e1e1e; /* Ligeiramente mais claro */
-    --color-bg-secondary: #252525; /* Mais sólido, sem opacidade */
-    --color-bg-hover: rgba(255, 255, 255, 0.08); /* Hover mais visível */
-    --color-bg-elevated: #2a2a2a; /* Para cards elevados */
+    /* Backgrounds */
+    --color-bg: #1e1e1e;
+    --color-bg-secondary: #252525;
+    --color-bg-hover: rgba(255, 255, 255, 0.08);
+    --color-bg-elevated: #2a2a2a;
     
     /* Textos */
     --color-text: rgba(255, 255, 255, 0.9);
     --color-text-secondary: rgba(255, 255, 255, 0.7);
     --color-text-tertiary: rgba(255, 255, 255, 0.5);
-    --color-text-heading: rgba(255, 255, 255, 0.95); /* Branco quase puro no tema escuro */
+    --color-text-heading: rgba(255, 255, 255, 0.95);
     
-    /* Bordas - mais visíveis */
+    /* Bordas */
     --color-border: rgba(255, 255, 255, 0.12);
     --color-border-hover: rgba(255, 255, 255, 0.2);
     --color-border-subtle: rgba(255, 255, 255, 0.06);
@@ -86,7 +86,7 @@
     --color-scrollbar: rgba(255, 255, 255, 0.2);
     --color-scrollbar-hover: rgba(255, 255, 255, 0.3);
     
-    /* Sombras - mais profundas e realistas */
+    /* Sombras */
     --color-shadow-sm: rgba(0, 0, 0, 0.4);
     --color-shadow-md: rgba(0, 0, 0, 0.5);
     --color-shadow-lg: rgba(0, 0, 0, 0.6);
@@ -238,4 +238,3 @@ section {
     background-color: var(--color-bg);
     border-color: var(--color-border);
 }
-

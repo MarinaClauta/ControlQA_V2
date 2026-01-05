@@ -545,6 +545,10 @@
     color: var(--color-text);
 }
 
+.modal-novo-registro-horas__input:focus {
+    border-color: var(--color-action-primary);
+}
+
 .modal-novo-registro-horas__label {
     color: var(--color-text);
 }
