@@ -17,6 +17,7 @@ if (window.appState) {
 import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField, reatribuirIdsCenarios } from './js/utils/helpers.js';
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from './js/utils/validators.js';
 import { mostrarModalSucesso, mostrarModalErro, mostrarModalAviso, mostrarModalInfo, fecharModalNotificacao } from './js/utils/notifications.js';
+import { showToast } from './js/utils/toast.js';
 import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP, SUPPORT_EMAIL } from './js/config/constants.js';
 // Importa utilitários de performance
 import { debounce, throttle, rafThrottle } from './js/utils/performance.js';
@@ -61,6 +62,16 @@ import {
 import {
     renderizarDashboard as renderizarDashboardModule
 } from './js/modules/dashboard/index.js';
+import {
+    adicionarRegistroTempo as adicionarRegistroTempoModule,
+    editarRegistroTempo as editarRegistroTempoModule,
+    excluirRegistroTempo as excluirRegistroTempoModule,
+    renderizarTelaTempoGasto as renderizarTelaTempoGastoModule,
+    renderizarListaRegistros as renderizarListaRegistrosModule,
+    calcularEstatisticas as calcularEstatisticasModule,
+    exportarParaCSV as exportarParaCSVModule,
+    exportarParaJSON as exportarParaJSONModule
+} from './js/modules/time-tracking/index.js';
 
 // Importa auth e funções do Firestore do módulo de configuração do Firebase (já inicializado)
 // db não é mais necessário pois usamos firestoreService (que agora usa Realtime Database)
@@ -7956,6 +7967,7 @@ const mostrarView = (view) => {
 
 // Expõe globalmente para compatibilidade
 window.mostrarView = mostrarView;
+window.showToast = showToast;
 
 // ===============================
 // Biblioteca de Documentos (TipTap)
@@ -12512,6 +12524,402 @@ document.addEventListener('DOMContentLoaded', () => {
 
             fecharMenuMobile();
         });
+    }
+    const btnOpenTempoGasto = document.getElementById('btn-open-tempo-gasto');
+    if (btnOpenTempoGasto) {
+        btnOpenTempoGasto.addEventListener('click', () => {
+            try {
+                mostrarView('tempo-gasto');
+            } catch (error) {
+                console.error('Erro ao abrir view tempo-gasto via mostrarView:', error);
+            }
+            fecharMenuMobile();
+        });
+    }
+
+    // Função para calcular total de horas em decimal (hora fim - hora início)
+    function calcularTotalHorasEmDecimal(horaInicio, horaFim) {
+        if (!horaInicio || !horaFim) return 0;
+        
+        const [hInicio, mInicio] = horaInicio.split(':').map(Number);
+        const [hFim, mFim] = horaFim.split(':').map(Number);
+        
+        const totalMinutos = (hFim * 60 + mFim) - (hInicio * 60 + mInicio);
+        
+        if (totalMinutos < 0) {
+            return 0; // Hora fim menor que início
+        }
+        
+        // Converte para horas decimais (ex: 2h30min = 2.5)
+        return totalMinutos / 60;
+    }
+    
+    // Função para formatar horas decimais para exibição (ex: 2.5 -> "2h30min")
+    function formatarHorasDecimais(horas) {
+        if (!horas || horas <= 0) return '0h';
+        
+        const horasInt = Math.floor(horas);
+        const minutos = Math.round((horas - horasInt) * 60);
+        
+        if (minutos === 0) {
+            return `${horasInt}h`;
+        }
+        return `${horasInt}h${minutos}min`;
+    }
+    
+    // Função para atualizar total calculado
+    function atualizarTotalHorasCalculado() {
+        const horaInicio = document.getElementById('time-tracking-hora-inicio')?.value || '';
+        const horaFim = document.getElementById('time-tracking-hora-fim')?.value || '';
+        const totalHorasInput = document.getElementById('time-tracking-total-horas');
+        
+        if (totalHorasInput) {
+            if (horaInicio && horaFim) {
+                const totalHoras = calcularTotalHorasEmDecimal(horaInicio, horaFim);
+                if (totalHoras > 0) {
+                    totalHorasInput.value = formatarHorasDecimais(totalHoras);
+                } else {
+                    totalHorasInput.value = 'Hora fim deve ser maior que hora início';
+                }
+            } else {
+                totalHorasInput.value = '';
+            }
+        }
+    }
+    
+    // 16.1. Event Listeners para Controle de Tempo Gasto
+    const timeTrackingForm = document.getElementById('time-tracking-form');
+    if (timeTrackingForm) {
+        // Adiciona event listeners para calcular total automaticamente
+        const horaInicioInput = document.getElementById('time-tracking-hora-inicio');
+        const horaFimInput = document.getElementById('time-tracking-hora-fim');
+        
+        // Força formato 24h (brasileiro) nos campos de hora
+        if (horaInicioInput) {
+            horaInicioInput.setAttribute('step', '1');
+            horaInicioInput.setAttribute('lang', 'pt-BR');
+            // Força formato 24h removendo qualquer configuração de 12h
+            horaInicioInput.addEventListener('focus', function() {
+                this.setAttribute('lang', 'pt-BR');
+            });
+            horaInicioInput.addEventListener('change', atualizarTotalHorasCalculado);
+            horaInicioInput.addEventListener('input', atualizarTotalHorasCalculado);
+        }
+        
+        if (horaFimInput) {
+            horaFimInput.setAttribute('step', '1');
+            horaFimInput.setAttribute('lang', 'pt-BR');
+            // Força formato 24h removendo qualquer configuração de 12h
+            horaFimInput.addEventListener('focus', function() {
+                this.setAttribute('lang', 'pt-BR');
+            });
+            horaFimInput.addEventListener('change', atualizarTotalHorasCalculado);
+            horaFimInput.addEventListener('input', atualizarTotalHorasCalculado);
+        }
+        
+        timeTrackingForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const userStory = document.getElementById('time-tracking-sprint-select')?.value?.trim();
+            const tarefaNome = document.getElementById('time-tracking-tarefa-select')?.value?.trim();
+            const horaInicio = document.getElementById('time-tracking-hora-inicio')?.value;
+            const horaFim = document.getElementById('time-tracking-hora-fim')?.value;
+            const data = document.getElementById('time-tracking-data')?.value;
+            const observacoes = document.getElementById('time-tracking-observacoes')?.value || '';
+            
+            // Valida hora início
+            if (!horaInicio) {
+                mostrarModalAviso('O campo Hora Início é obrigatório.', 'Atenção');
+                return;
+            }
+            
+            // Valida hora fim
+            if (!horaFim) {
+                mostrarModalAviso('O campo Hora Fim é obrigatório.', 'Atenção');
+                return;
+            }
+            
+            // Calcula o total de horas
+            const totalHoras = calcularTotalHorasEmDecimal(horaInicio, horaFim);
+            if (totalHoras <= 0) {
+                mostrarModalAviso('A hora fim deve ser maior que a hora início.', 'Atenção');
+                return;
+            }
+            
+            // Valida User Story
+            if (!userStory) {
+                mostrarModalAviso('O campo User Story é obrigatório.', 'Atenção');
+                return;
+            }
+            
+            // Valida Tarefa
+            if (!tarefaNome) {
+                mostrarModalAviso('O campo Tarefa é obrigatório.', 'Atenção');
+                return;
+            }
+            
+            // Verifica se está editando
+            const isEditando = timeTrackingForm.getAttribute('data-editando') === 'true';
+            const registroId = timeTrackingForm.getAttribute('data-registro-id');
+            const editSprintId = timeTrackingForm.getAttribute('data-sprint-id');
+            const editTarefaId = timeTrackingForm.getAttribute('data-tarefa-id');
+            
+            // Para salvar, ainda precisa de sprintId
+            // Se estiver editando, usa o ID salvo
+            // Se não, usa a primeira sprint disponível (o serviço criará a tarefa se necessário)
+            let sprintId = editSprintId;
+            let tarefaId = editTarefaId;
+            
+            // Se não estiver editando, busca a primeira sprint disponível
+            if (!isEditando && !sprintId) {
+                const estado = window.estado || [];
+                if (estado.length > 0) {
+                    sprintId = estado[0].id;
+                } else {
+                    mostrarModalAviso('É necessário ter pelo menos uma sprint criada para registrar tempo.', 'Atenção');
+                    return;
+                }
+            }
+            
+            // Valida sprintId
+            if (!sprintId) {
+                mostrarModalAviso('Não foi possível encontrar uma sprint para armazenar o registro.', 'Atenção');
+                return;
+            }
+            
+            const dependencies = {
+                sprintService,
+                currentUser: window.currentUser,
+                mostrarModalErro,
+                mostrarModalAviso,
+                showToast: window.showToast || null,
+                estado: window.estado || [],
+                getSprint: (id) => (window.estado || []).find(s => s.id === id),
+                getTarefa: (sprintId, tarefaId) => {
+                    const sprint = (window.estado || []).find(s => s.id === sprintId);
+                    return sprint?.tarefas?.find(t => t.id === tarefaId);
+                },
+                excluirRegistroTempo: excluirRegistroTempoModule
+            };
+            
+            try {
+                if (isEditando && registroId) {
+                    await editarRegistroTempoModule(
+                        editSprintId || sprintId,
+                        editTarefaId || tarefaId,
+                        registroId,
+                        totalHoras,
+                        data,
+                        observacoes,
+                        dependencies,
+                        userStory,
+                        tarefaNome,
+                        horaInicio,
+                        horaFim
+                    );
+                } else {
+                    await adicionarRegistroTempoModule(
+                        sprintId,
+                        tarefaId,
+                        totalHoras,
+                        data,
+                        observacoes,
+                        dependencies,
+                        userStory,
+                        tarefaNome,
+                        horaInicio,
+                        horaFim
+                    );
+                }
+                
+                // Limpa formulário
+                timeTrackingForm.reset();
+                timeTrackingForm.removeAttribute('data-editando');
+                timeTrackingForm.removeAttribute('data-sprint-id');
+                timeTrackingForm.removeAttribute('data-tarefa-id');
+                timeTrackingForm.removeAttribute('data-registro-id');
+                
+                // Limpa campos de hora e atualiza total
+                const horaInicioInput = document.getElementById('time-tracking-hora-inicio');
+                const horaFimInput = document.getElementById('time-tracking-hora-fim');
+                const totalHorasInput = document.getElementById('time-tracking-total-horas');
+                if (horaInicioInput) {
+                    horaInicioInput.value = '';
+                    horaInicioInput.dispatchEvent(new Event('change'));
+                }
+                if (horaFimInput) {
+                    horaFimInput.value = '';
+                    horaFimInput.dispatchEvent(new Event('change'));
+                }
+                if (totalHorasInput) totalHorasInput.value = '';
+                
+                // Define data padrão como hoje
+                const hoje = new Date().toISOString().split('T')[0];
+                const dataInput = document.getElementById('time-tracking-data');
+                if (dataInput) dataInput.value = hoje;
+                
+                // Re-renderiza a tela
+                if (window.renderizarTelaTempoGasto) {
+                    window.renderizarTelaTempoGasto(dependencies);
+                }
+            } catch (error) {
+                console.error('Erro ao salvar registro de tempo:', error);
+            }
+        });
+    }
+    
+    const timeTrackingBtnCancelar = document.getElementById('time-tracking-btn-cancelar');
+    if (timeTrackingBtnCancelar) {
+        timeTrackingBtnCancelar.addEventListener('click', () => {
+            const form = document.getElementById('time-tracking-form');
+            if (form) {
+                form.reset();
+                form.removeAttribute('data-editando');
+                form.removeAttribute('data-sprint-id');
+                form.removeAttribute('data-tarefa-id');
+                form.removeAttribute('data-registro-id');
+                
+                // Define data padrão como hoje
+                const hoje = new Date().toISOString().split('T')[0];
+                const dataInput = document.getElementById('time-tracking-data');
+                if (dataInput) dataInput.value = hoje;
+            }
+        });
+    }
+    
+    // Botões de exportação
+    const btnExportarCSV = document.getElementById('time-tracking-btn-exportar-csv');
+    if (btnExportarCSV) {
+        btnExportarCSV.addEventListener('click', () => {
+            const dependencies = {
+                estado: window.estado || [],
+                mostrarModalAviso,
+                showToast: window.showToast || null
+            };
+            
+            // Coleta todos os registros
+            const registros = [];
+            const sprints = (window.estado || []).filter(s => !s.excluida);
+            
+            sprints.forEach(sprint => {
+                if (!sprint.tarefas) return;
+                sprint.tarefas.forEach(tarefa => {
+                    if (!tarefa.tempoGasto || !Array.isArray(tarefa.tempoGasto)) return;
+                    tarefa.tempoGasto.forEach(registro => {
+                        registros.push({
+                            ...registro,
+                            sprintId: sprint.id,
+                            sprintNome: sprint.nome || sprint.titulo || `Sprint ${sprint.id}`,
+                            tarefaId: tarefa.id,
+                            tarefaTitulo: tarefa.titulo || `Tarefa ${tarefa.id}`
+                        });
+                    });
+                });
+            });
+            
+            exportarParaCSVModule(registros, dependencies);
+        });
+    }
+    
+    const btnExportarJSON = document.getElementById('time-tracking-btn-exportar-json');
+    if (btnExportarJSON) {
+        btnExportarJSON.addEventListener('click', () => {
+            const dependencies = {
+                estado: window.estado || [],
+                mostrarModalAviso,
+                showToast: window.showToast || null
+            };
+            
+            // Coleta todos os registros
+            const registros = [];
+            const sprints = (window.estado || []).filter(s => !s.excluida);
+            
+            sprints.forEach(sprint => {
+                if (!sprint.tarefas) return;
+                sprint.tarefas.forEach(tarefa => {
+                    if (!tarefa.tempoGasto || !Array.isArray(tarefa.tempoGasto)) return;
+                    tarefa.tempoGasto.forEach(registro => {
+                        registros.push({
+                            ...registro,
+                            sprintId: sprint.id,
+                            sprintNome: sprint.nome || sprint.titulo || `Sprint ${sprint.id}`,
+                            tarefaId: tarefa.id,
+                            tarefaTitulo: tarefa.titulo || `Tarefa ${tarefa.id}`
+                        });
+                    });
+                });
+            });
+            
+            exportarParaJSONModule(registros, dependencies);
+        });
+    }
+    
+    // Filtros de tempo gasto
+    const filtros = [
+        'time-tracking-filtro-sprint',
+        'time-tracking-filtro-tarefa',
+        'time-tracking-filtro-data-inicio',
+        'time-tracking-filtro-data-fim'
+    ];
+    
+    filtros.forEach(filtroId => {
+        const filtro = document.getElementById(filtroId);
+        if (filtro) {
+            filtro.addEventListener('change', () => {
+                const dependencies = {
+                    estado: window.estado || [],
+                    getSprint: (id) => (window.estado || []).find(s => s.id === id),
+                    getTarefa: (sprintId, tarefaId) => {
+                        const sprint = (window.estado || []).find(s => s.id === sprintId);
+                        return sprint?.tarefas?.find(t => t.id === tarefaId);
+                    },
+                    excluirRegistroTempo: excluirRegistroTempoModule
+                };
+                
+                if (window.renderizarListaRegistros) {
+                    window.renderizarListaRegistros(window.estado || [], dependencies);
+                }
+            });
+        }
+    });
+    
+    // Disponibiliza funções globalmente para o módulo de views
+    window.renderizarTelaTempoGasto = (dependencies) => {
+        // Garante que window.estado está atualizado com appState antes de renderizar
+        if (window.appState && window.appState.sprints) {
+            window.estado = window.appState.sprints;
+        }
+        
+        const deps = dependencies || {
+            estado: window.estado || [],
+            getSprint: (id) => (window.estado || []).find(s => s.id === id),
+            getTarefa: (sprintId, tarefaId) => {
+                const sprint = (window.estado || []).find(s => s.id === sprintId);
+                return sprint?.tarefas?.find(t => t.id === tarefaId);
+            },
+            excluirRegistroTempo: excluirRegistroTempoModule
+        };
+        renderizarTelaTempoGastoModule(deps);
+    };
+    
+    window.renderizarListaRegistros = (sprints, dependencies) => {
+        const deps = dependencies || {
+            estado: sprints,
+            getSprint: (id) => sprints.find(s => s.id === id),
+            getTarefa: (sprintId, tarefaId) => {
+                const sprint = sprints.find(s => s.id === sprintId);
+                return sprint?.tarefas?.find(t => t.id === tarefaId);
+            },
+            excluirRegistroTempo: excluirRegistroTempoModule
+        };
+        renderizarListaRegistrosModule(sprints, deps);
+    };
+    
+    // Define data padrão como hoje no formulário
+    const dataInput = document.getElementById('time-tracking-data');
+    if (dataInput) {
+        const hoje = new Date().toISOString().split('T')[0];
+        dataInput.value = hoje;
     }
 
     

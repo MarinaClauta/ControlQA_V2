@@ -1,27 +1,3 @@
----
-name: Corrigir Tela Controle de Horas
-overview: Corrigir todos os problemas identificados na tela de Controle de Horas para torná-la totalmente funcional, incluindo correções de sintaxe, lógica de dados, formatação e inicialização.
-todos:
-  - id: fix-date-format
-    content: Criar função formatarDataSimples e usar na renderização da tabela de registros
-    status: pending
-  - id: fix-modal-display
-    content: Remover style inline do modal e corrigir controle de visibilidade via classes CSS
-    status: pending
-  - id: fix-graphs-data
-    content: Corrigir atualizarGraficoEvolucaoHoras para usar parâmetro registros em vez de window.registrosHorasGlobal
-    status: pending
-  - id: fix-totals-calculation
-    content: Ajustar calcularTotaisHoras para calcular métricas usando todos os registros, mantendo filtros apenas para tabela
-    status: pending
-  - id: improve-initialization
-    content: Garantir inicialização correta de gráficos e verificações de DOM quando view é aberta
-    status: pending
-  - id: add-error-handling
-    content: Adicionar verificações de null/undefined e melhorar tratamento de erros nas funções principais
-    status: pending
----
-
 #Correção da Tela Controle de Horas
 
 ## Problemas Identificados

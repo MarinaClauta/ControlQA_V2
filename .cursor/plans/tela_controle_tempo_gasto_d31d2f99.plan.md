@@ -1,39 +1,3 @@
----
-name: Tela Controle Tempo Gasto
-overview: Criar uma nova tela completa para controlar o tempo gasto em tarefas, com entrada manual de horas, listagem, relatórios, gráficos e exportação de dados.
-todos:
-  - id: add-time-field-tasks
-    content: Adicionar estrutura de dados tempoGasto nas tarefas (SprintService e validações)
-    status: pending
-  - id: create-time-tracking-module
-    content: Criar módulo time-tracking com CRUD, renderização, relatórios e exportação
-    status: pending
-  - id: create-html-view
-    content: Criar view HTML view-tempo-gasto com formulário, listagem, estatísticas e gráficos
-    status: pending
-  - id: add-sidebar-menu
-    content: Adicionar item de menu no sidebar para acessar a tela de tempo gasto
-    status: pending
-  - id: update-views-module
-    content: Atualizar módulo views.js para incluir navegação para view-tempo-gasto
-    status: pending
-  - id: add-event-listeners
-    content: Adicionar event listeners no script.js para formulário e ações da tela
-    status: pending
-    dependencies:
-      - create-html-view
-  - id: implement-charts
-    content: Implementar gráficos usando biblioteca de charts (Chart.js ou similar)
-    status: pending
-    dependencies:
-      - create-time-tracking-module
-  - id: implement-export
-    content: Implementar funcionalidades de exportação CSV e JSON
-    status: pending
-    dependencies:
-      - create-time-tracking-module
----
-
 # Implementação da Tela de Controle de Tempo Gasto
 
 ## Visão Geral
@@ -62,8 +26,6 @@ Adicionar campo `tempoGasto` nas tarefas para armazenar registros de tempo:
   cenarios: Array<...>
 }
 ```
-
-
 
 ## Arquivos a Criar/Modificar
 
@@ -206,8 +168,6 @@ AppState atualiza estado
     ↓
 time-tracking-render.js re-renderiza UI
 ```
-
-
 
 ## Considerações de UX
 

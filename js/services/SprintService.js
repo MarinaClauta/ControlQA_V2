@@ -578,6 +578,204 @@ export class SprintService {
         
         return null;
     }
+    
+    /**
+     * Adiciona um registro de tempo gasto em uma tarefa
+     * @param {string} sprintId - ID da sprint
+     * @param {string} tarefaId - ID da tarefa (opcional se tarefaNome for fornecido)
+     * @param {number} horas - Horas trabalhadas (ex: 2.5 = 2h30min)
+     * @param {string} data - Data do registro (ISO date string)
+     * @param {string} observacoes - Observações opcionais
+     * @param {string} usuarioId - ID do usuário que registrou
+     * @param {string} userStory - Nome da User Story (opcional)
+     * @param {string} tarefaNome - Nome da tarefa (opcional, usado se tarefaId não for fornecido)
+     * @returns {Promise<void>}
+     */
+    async adicionarTempoTarefa(sprintId, tarefaId, horas, data, observacoes = '', usuarioId, userStory = '', tarefaNome = '', horaInicio = '', horaFim = '') {
+        // Tenta buscar do appState primeiro, senão busca do banco
+        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
+        if (!sprint) {
+            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        }
+        
+        if (!sprint) {
+            throw new Error('Sprint não encontrada');
+        }
+        
+        // Se não tiver tarefaId mas tiver tarefaNome, busca ou cria a tarefa
+        let tarefa = null;
+        if (tarefaId) {
+            tarefa = (sprint.tarefas || []).find(t => t.id === tarefaId);
+        }
+        
+        // Se não encontrou por ID e tem nome, busca por nome
+        if (!tarefa && tarefaNome) {
+            tarefa = (sprint.tarefas || []).find(t => t.titulo === tarefaNome);
+        }
+        
+        // Se ainda não encontrou e tem nome, cria uma nova tarefa
+        if (!tarefa && tarefaNome) {
+            const novaTarefa = {
+                id: gerarId('T'),
+                titulo: tarefaNome,
+                descricao: '',
+                status: 'pendente',
+                tempoGasto: [],
+                tempoTotal: 0,
+                cenarios: [],
+                criadoEm: new Date().toISOString()
+            };
+            
+            const tarefas = this._deepCopyTarefas(sprint.tarefas || []);
+            tarefas.push(novaTarefa);
+            await this.atualizarTarefas(sprintId, tarefas);
+            tarefa = novaTarefa;
+            tarefaId = novaTarefa.id;
+        }
+        
+        if (!tarefa) {
+            throw new Error('Tarefa não encontrada e não foi possível criar uma nova');
+        }
+        
+        // Inicializa array de tempoGasto se não existir
+        if (!tarefa.tempoGasto) {
+            tarefa.tempoGasto = [];
+        }
+        
+        // Cria novo registro de tempo
+        const novoRegistro = {
+            id: gerarId('TG'), // TG = Time Gasto
+            horas: horas,
+            data: data,
+            observacoes: observacoes || '',
+            usuarioId: usuarioId || null,
+            userStory: userStory || '',
+            tarefaNome: tarefaNome || tarefa.titulo || '',
+            horaInicio: horaInicio || '',
+            horaFim: horaFim || '',
+            criadoEm: new Date().toISOString()
+        };
+        
+        // Adiciona registro ao array
+        tarefa.tempoGasto.push(novoRegistro);
+        
+        // Calcula tempo total
+        tarefa.tempoTotal = tarefa.tempoGasto.reduce((total, r) => total + (r.horas || 0), 0);
+        
+        // Atualiza tarefas da sprint
+        const tarefas = this._deepCopyTarefas(sprint.tarefas || []);
+        const tarefaIndex = tarefas.findIndex(t => t.id === tarefaId);
+        if (tarefaIndex !== -1) {
+            tarefas[tarefaIndex] = tarefa;
+        }
+        
+        await this.atualizarTarefas(sprintId, tarefas);
+    }
+    
+    /**
+     * Atualiza um registro de tempo gasto existente
+     * @param {string} sprintId - ID da sprint
+     * @param {string} tarefaId - ID da tarefa
+     * @param {string} registroId - ID do registro de tempo
+     * @param {number} horas - Novas horas trabalhadas
+     * @param {string} data - Nova data do registro
+     * @param {string} observacoes - Novas observações
+     * @param {string} userStory - Nome da User Story (opcional)
+     * @param {string} tarefaNome - Nome da tarefa (opcional)
+     * @returns {Promise<void>}
+     */
+    async atualizarTempoTarefa(sprintId, tarefaId, registroId, horas, data, observacoes = '', userStory = '', tarefaNome = '', horaInicio = '', horaFim = '') {
+        // Tenta buscar do appState primeiro, senão busca do banco
+        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
+        if (!sprint) {
+            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        }
+        
+        if (!sprint) {
+            throw new Error('Sprint não encontrada');
+        }
+        
+        const tarefa = (sprint.tarefas || []).find(t => t.id === tarefaId);
+        if (!tarefa) {
+            throw new Error('Tarefa não encontrada');
+        }
+        
+        if (!tarefa.tempoGasto || !Array.isArray(tarefa.tempoGasto)) {
+            throw new Error('Registro de tempo não encontrado');
+        }
+        
+        // Atualiza registro
+        const registroIndex = tarefa.tempoGasto.findIndex(r => r.id === registroId);
+        if (registroIndex === -1) {
+            throw new Error('Registro de tempo não encontrado');
+        }
+        
+        tarefa.tempoGasto[registroIndex] = {
+            ...tarefa.tempoGasto[registroIndex],
+            horas: horas,
+            data: data,
+            observacoes: observacoes || '',
+            userStory: userStory || tarefa.tempoGasto[registroIndex].userStory || '',
+            tarefaNome: tarefaNome || tarefa.tempoGasto[registroIndex].tarefaNome || tarefa.titulo || '',
+            horaInicio: horaInicio || tarefa.tempoGasto[registroIndex].horaInicio || '',
+            horaFim: horaFim || tarefa.tempoGasto[registroIndex].horaFim || ''
+        };
+        
+        // Recalcula tempo total
+        tarefa.tempoTotal = tarefa.tempoGasto.reduce((total, r) => total + (r.horas || 0), 0);
+        
+        // Atualiza tarefas da sprint
+        const tarefas = this._deepCopyTarefas(sprint.tarefas || []);
+        const tarefaIndex = tarefas.findIndex(t => t.id === tarefaId);
+        if (tarefaIndex !== -1) {
+            tarefas[tarefaIndex] = tarefa;
+        }
+        
+        await this.atualizarTarefas(sprintId, tarefas);
+    }
+    
+    /**
+     * Remove um registro de tempo gasto
+     * @param {string} sprintId - ID da sprint
+     * @param {string} tarefaId - ID da tarefa
+     * @param {string} registroId - ID do registro de tempo
+     * @returns {Promise<void>}
+     */
+    async removerTempoTarefa(sprintId, tarefaId, registroId) {
+        // Tenta buscar do appState primeiro, senão busca do banco
+        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
+        if (!sprint) {
+            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        }
+        
+        if (!sprint) {
+            throw new Error('Sprint não encontrada');
+        }
+        
+        const tarefa = (sprint.tarefas || []).find(t => t.id === tarefaId);
+        if (!tarefa) {
+            throw new Error('Tarefa não encontrada');
+        }
+        
+        if (!tarefa.tempoGasto || !Array.isArray(tarefa.tempoGasto)) {
+            throw new Error('Registro de tempo não encontrado');
+        }
+        
+        // Remove registro
+        tarefa.tempoGasto = tarefa.tempoGasto.filter(r => r.id !== registroId);
+        
+        // Recalcula tempo total
+        tarefa.tempoTotal = tarefa.tempoGasto.reduce((total, r) => total + (r.horas || 0), 0);
+        
+        // Atualiza tarefas da sprint
+        const tarefas = this._deepCopyTarefas(sprint.tarefas || []);
+        const tarefaIndex = tarefas.findIndex(t => t.id === tarefaId);
+        if (tarefaIndex !== -1) {
+            tarefas[tarefaIndex] = tarefa;
+        }
+        
+        await this.atualizarTarefas(sprintId, tarefas);
+    }
 }
 
 // Exporta uma instância singleton (será inicializada no main.js)

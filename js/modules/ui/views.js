@@ -27,6 +27,7 @@ export const mostrarView = (view) => {
     const bibliotecaView = document.getElementById('view-biblioteca-documentos');
     const geradorUsuariosView = document.getElementById('view-gerador-usuarios');
     const controleHorasView = document.getElementById('view-controle-horas');
+    const tempoGastoView = document.getElementById('view-tempo-gasto');
     const viewCenarios = document.getElementById('view-cenarios');
     const header = document.querySelector('header');
     const sidebar = document.getElementById('sidebar-navigation');
@@ -44,6 +45,7 @@ export const mostrarView = (view) => {
         if (bibliotecaView) bibliotecaView.classList.add('hidden');
         if (geradorUsuariosView) geradorUsuariosView.classList.add('hidden');
         if (controleHorasView) controleHorasView.classList.add('hidden');
+        if (tempoGastoView) tempoGastoView.classList.add('hidden');
         if (viewCenarios) viewCenarios.classList.add('hidden');
         if (header) header.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
@@ -108,6 +110,10 @@ export const mostrarView = (view) => {
         controleHorasView.classList.add('hidden');
         controleHorasView.style.setProperty('display', 'none', 'important');
     }
+    if (tempoGastoView) {
+        tempoGastoView.classList.add('hidden');
+        tempoGastoView.style.setProperty('display', 'none', 'important');
+    }
     if (viewCenarios) {
         viewCenarios.classList.add('hidden');
         viewCenarios.style.setProperty('display', 'none', 'important');
@@ -163,6 +169,19 @@ export const mostrarView = (view) => {
                 carregarRegistrosHoras();
             }
         }
+    } else if (view === 'tempo-gasto') {
+        if (tempoGastoView) {
+            tempoGastoView.classList.remove('hidden');
+            tempoGastoView.style.setProperty('display', 'block', 'important');
+            // Garante que o estado está sincronizado com appState antes de renderizar
+            if (appState && appState.sprints) {
+                window.estado = appState.sprints;
+            }
+            // Renderiza a tela de tempo gasto
+            if (typeof window.renderizarTelaTempoGasto === 'function') {
+                window.renderizarTelaTempoGasto(window.dependencies || {});
+            }
+        }
     }
     
     // Atualizar estado ativo do menu
@@ -176,6 +195,7 @@ export const mostrarView = (view) => {
             (view === 'dashboard' && dataView === 'dashboard') ||
             (view === 'gerador-usuarios' && dataView === 'gerador-usuarios') ||
             (view === 'controle-horas' && dataView === 'controle-horas') ||
+            (view === 'tempo-gasto' && dataView === 'tempo-gasto') ||
             (view === 'settings' && dataView === 'settings')) {
             item.classList.add('active');
             // Aplicar estilo ativo inline para garantir
@@ -187,10 +207,11 @@ export const mostrarView = (view) => {
         } else {
             // Remover estilos inline quando não ativo
             item.style.backgroundColor = '';
+            item.style.color = '#FFFFFF';
             const svg = item.querySelector('svg');
-            if (svg) svg.style.color = 'rgba(55, 53, 47, 0.65)';
+            if (svg) svg.style.color = 'rgba(255, 255, 255, 0.65)';
             const span = item.querySelector('span');
-            if (span) span.style.color = 'rgb(55, 53, 47)';
+            if (span) span.style.color = '#FFFFFF';
         }
     });
 };
