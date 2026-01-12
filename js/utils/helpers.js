@@ -185,3 +185,76 @@ export const escapeCsvField = (field) => {
     return str;
 };
 
+/**
+ * Sanitiza erros removendo dados sensíveis antes de logar
+ * Remove senhas, tokens, credenciais e outras informações sensíveis
+ * @param {Error|Object} error - Erro ou objeto a sanitizar
+ * @returns {Object} Objeto sanitizado seguro para logging
+ */
+export const sanitizeError = (error) => {
+    // Lista de campos sensíveis que devem ser removidos ou mascarados
+    const sensitiveFields = [
+        'password', 'senha', 'pass', 'pwd',
+        'token', 'accessToken', 'refreshToken', 'idToken',
+        'credential', 'credentials', 'apiKey', 'secret',
+        'authorization', 'auth', 'cookie', 'session'
+    ];
+    
+    // Função recursiva para sanitizar objetos
+    const sanitizeObject = (obj, depth = 0) => {
+        // Limita profundidade para evitar loops infinitos
+        if (depth > 10) {
+            return '[Object too deep]';
+        }
+        
+        // Se for null ou undefined
+        if (obj === null || obj === undefined) {
+            return obj;
+        }
+        
+        // Se for primitivo
+        if (typeof obj !== 'object') {
+            return obj;
+        }
+        
+        // Se for array
+        if (Array.isArray(obj)) {
+            return obj.map(item => sanitizeObject(item, depth + 1));
+        }
+        
+        // Se for Error, extrai apenas informações seguras
+        if (obj instanceof Error) {
+            return {
+                name: obj.name,
+                message: obj.message,
+                code: obj.code,
+                stack: obj.stack ? '[Stack trace hidden]' : undefined
+            };
+        }
+        
+        // Se for objeto, sanitiza recursivamente
+        const sanitized = {};
+        for (const key in obj) {
+            if (obj.hasOwnProperty(key)) {
+                const lowerKey = key.toLowerCase();
+                
+                // Verifica se o campo é sensível
+                const isSensitive = sensitiveFields.some(field => 
+                    lowerKey.includes(field.toLowerCase())
+                );
+                
+                if (isSensitive) {
+                    // Mascara campos sensíveis
+                    sanitized[key] = '[REDACTED]';
+                } else {
+                    // Sanitiza recursivamente
+                    sanitized[key] = sanitizeObject(obj[key], depth + 1);
+                }
+            }
+        }
+        
+        return sanitized;
+    };
+    
+    return sanitizeObject(error);
+};

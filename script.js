@@ -5,16 +5,41 @@
 // Importa módulos refatorados (disponibilizados via main.js)
 // Estes serviços são inicializados em js/main.js e disponibilizados via window
 let appState, firestoreService, authService, sprintService, sharingService;
-if (window.appState) {
-    appState = window.appState;
-    firestoreService = window.firestoreService;
-    authService = window.authService;
-    sprintService = window.sprintService;
-    sharingService = window.sharingService;
+
+// Função para inicializar serviços do window (pode ser chamada múltiplas vezes)
+const initializeServices = () => {
+    if (window.appState) {
+        appState = window.appState;
+        firestoreService = window.firestoreService;
+        authService = window.authService;
+        sprintService = window.sprintService;
+        sharingService = window.sharingService;
+        return true;
+    }
+    return false;
+}
+
+// Tenta inicializar imediatamente
+initializeServices();
+
+// Se não estiver disponível, tenta novamente após um pequeno delay
+if (!appState) {
+    // Aguarda até 2 segundos para o main.js carregar
+    let attempts = 0;
+    const maxAttempts = 20; // 20 tentativas de 100ms = 2 segundos
+    const checkInterval = setInterval(() => {
+        attempts++;
+        if (initializeServices() || attempts >= maxAttempts) {
+            clearInterval(checkInterval);
+            if (!appState) {
+                console.error('⚠️ appState não foi inicializado após 2 segundos. Verifique se js/main.js está carregando corretamente.');
+            }
+        }
+    }, 100);
 }
 
 // Importa constantes e utilitários dos módulos refatorados
-import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField } from './js/utils/helpers.js';
+import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField, sanitizeError } from './js/utils/helpers.js';
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from './js/utils/validators.js';
 import { mostrarModalSucesso, mostrarModalErro, mostrarModalAviso, mostrarModalInfo, fecharModalNotificacao } from './js/utils/notifications.js';
 import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP, SUPPORT_EMAIL } from './js/config/constants.js';
@@ -243,7 +268,13 @@ let unsubscribeDocumentosBiblioteca = null; // Unsubscribe listener de documento
  * @param {string} id - ID da sprint
  * @returns {Object|null} Sprint encontrada ou null
  */
-const getSprint = (id) => appState.getSprint(id);
+const getSprint = (id) => {
+    if (!appState) {
+        console.warn('appState não está inicializado');
+        return null;
+    }
+    return appState.getSprint(id);
+};
 
 /**
  * Obtém uma tarefa pelo ID da sprint e ID da tarefa
@@ -251,7 +282,13 @@ const getSprint = (id) => appState.getSprint(id);
  * @param {string} tarefaId - ID da tarefa
  * @returns {Object|null} Tarefa encontrada ou null
  */
-const getTarefa = (sprintId, tarefaId) => appState.getTarefa(sprintId, tarefaId);
+const getTarefa = (sprintId, tarefaId) => {
+    if (!appState) {
+        console.warn('appState não está inicializado');
+        return null;
+    }
+    return appState.getTarefa(sprintId, tarefaId);
+};
 
 /**
  * Obtém um cenário pelo ID da sprint, ID da tarefa e ID do cenário
@@ -3372,6 +3409,7 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
     item.style.overflowWrap = 'break-word';
     item.style.padding = '12px';
     item.style.marginBottom = '0';
+    item.style.cursor = 'pointer';
     item.setAttribute('data-cenario-id', cenario.id);
     
     // Hover effects
@@ -3457,9 +3495,16 @@ const adicionarEventListenersCenarios = () => {
         
         newCard.addEventListener('click', (e) => {
             // Não abrir se clicar no botão Editar, no select de status ou no checkbox
-            if (e.target.closest('.btn-detalhes-cenario, select, [data-cenario-status-id], .checkbox-cenario')) {
+            const clickedElement = e.target;
+            const isSelect = clickedElement.tagName === 'SELECT' || clickedElement.closest('select');
+            const isCheckbox = clickedElement.type === 'checkbox' || clickedElement.closest('.checkbox-cenario');
+            const isButton = clickedElement.closest('.btn-detalhes-cenario');
+            const isStatusSelect = clickedElement.closest('[data-cenario-status-id]');
+            
+            if (isSelect || isCheckbox || isButton || isStatusSelect) {
                 return;
             }
+            
             const cenarioId = newCard.dataset.cenarioId;
             debugLog('Clique no card de cenário:', cenarioId);
             if (cenarioId) {
@@ -3468,9 +3513,11 @@ const adicionarEventListenersCenarios = () => {
                     abrirModalCenario(cenarioId);
                 } catch (error) {
                     console.error('Erro ao abrir modal de cenário:', error);
+                    mostrarModalErro('Erro ao abrir edição do cenário. Tente novamente.');
                 }
             } else {
                 debugLog('Cenário ID não encontrado no card');
+                console.warn('Card de cenário sem ID:', newCard);
             }
         });
         
