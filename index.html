@@ -2430,18 +2430,19 @@
     <section id="view-gerador-usuarios" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background: #3D3D3D;">
         <div class="max-w-4xl mx-auto" style="background-color: #3D3D3D;">
             <!-- Header -->
-            <div class="bg-white p-6 md:p-10 rounded-xl shadow-2xl mb-6">
+            <div class="bg-white p-6 md:p-10 rounded-xl shadow-2xl mb-6" style="background-color: var(--color-bg-secondary);">
                 <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Gerador de Registros</h1>
-                <p class="text-gray-500 mb-8">Baseado na lógica de geração de e-mails em **@testbmgmoney.com**.</p>
+                <p class="text-gray-500 mb-8" style="color: var(--color-bg-elevated);">Baseado na lógica de geração de e-mails em **@testbmgmoney.com**.</p>
 
                 <!-- Seção de Input e Botão -->
-                <div class="flex flex-col sm:flex-row gap-4 mb-10 p-5 bg-indigo-50 rounded-lg border border-indigo-200" style="background-color: rgba(238, 242, 255, 1); border-color: rgba(196, 206, 252, 1);">
+                <div class="flex flex-col sm:flex-row gap-4 mb-10 p-5 bg-indigo-50 rounded-lg border border-indigo-200" style="background-color: var(--color-bg-secondary); border-color: var(--color-action-primary);">
                     <input type="number" id="quantidadeInput" placeholder="Quantos registros deseja gerar?" min="1" value="5"
                            class="flex-grow p-3 border-2 border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-lg shadow-inner transition duration-150"
-                           style="background-color: rgba(165, 180, 252, 0.1); border-color: rgba(165, 180, 252, 1);">
+                           style="background-color: rgba(59, 130, 246, 0.2); border-color: var(--color-action-primary);">
 
                     <button id="generateButton"
-                            class="w-full sm:w-auto px-6 py-3 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition duration-300 transform hover:scale-[1.02] active:scale-100 focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50">
+                            class="w-full sm:w-auto px-6 py-3 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition duration-300 transform hover:scale-[1.02] active:scale-100 focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50"
+                            style="background-color: var(--color-action-primary);">
                         Gerar Usuários
                     </button>
                 </div>
