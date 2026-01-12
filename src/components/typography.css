@@ -94,6 +94,6 @@
 
 /* Títulos de Settings */
 .modal-settings__section-title {
-    color: var(--color-text);
+    color: white;
 }
 

@@ -224,12 +224,12 @@ export const renderizarListaRegistros = (sprints, dependencies) => {
             <table class="w-full border-collapse">
                 <thead>
                     <tr class="border-b border-gray-200">
-                        <th class="text-left py-2 px-4 font-semibold text-sm text-gray-700">Data</th>
-                        <th class="text-left py-2 px-4 font-semibold text-sm text-gray-700">User Story</th>
-                        <th class="text-left py-2 px-4 font-semibold text-sm text-gray-700">Tarefa</th>
-                        <th class="text-left py-2 px-4 font-semibold text-sm text-gray-700">Horas</th>
-                        <th class="text-left py-2 px-4 font-semibold text-sm text-gray-700">Observações</th>
-                        <th class="text-center py-2 px-4 font-semibold text-sm text-gray-700">Ações</th>
+                        <th class="text-left py-2 px-4 font-semibold text-sm text-gray-700" style="color: rgba(17, 24, 39, 1);">Data</th>
+                        <th class="text-left py-2 px-4 font-semibold text-sm text-gray-700" style="color: rgba(17, 24, 39, 1);">User Story</th>
+                        <th class="text-left py-2 px-4 font-semibold text-sm text-gray-700" style="color: rgba(17, 24, 39, 1);">Tarefa</th>
+                        <th class="text-left py-2 px-4 font-semibold text-sm text-gray-700" style="color: rgba(17, 24, 39, 1);">Horas</th>
+                        <th class="text-left py-2 px-4 font-semibold text-sm text-gray-700" style="color: rgba(17, 24, 39, 1);">Observações</th>
+                        <th class="text-center py-2 px-4 font-semibold text-sm text-gray-700" style="color: rgba(17, 24, 39, 1);">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -347,22 +347,22 @@ export const renderizarEstatisticas = (sprints, dependencies) => {
     
     container.innerHTML = `
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
+            <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200" style="background-color: var(--color-bg-secondary); border-color: var(--color-action-primary);">
                 <h3 class="text-sm font-medium text-gray-600 mb-1">Total de Horas</h3>
-                <p class="text-2xl font-bold text-gray-900">${formatarHoras(estatisticas.totalHoras)}</p>
+                <p class="text-2xl font-bold text-gray-900" style="color: rgba(0, 0, 0, 1);">${formatarHoras(estatisticas.totalHoras)}</p>
             </div>
-            <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
+            <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200" style="background-color: var(--color-bg-secondary); border-color: var(--color-action-primary);">
                 <h3 class="text-sm font-medium text-gray-600 mb-1">Média Diária</h3>
-                <p class="text-2xl font-bold text-gray-900">${formatarHoras(estatisticas.mediaDiaria)}</p>
+                <p class="text-2xl font-bold text-gray-900" style="color: rgba(0, 0, 0, 1);">${formatarHoras(estatisticas.mediaDiaria)}</p>
             </div>
-            <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
+            <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200" style="background-color: var(--color-bg-secondary); border-color: var(--color-action-primary);">
                 <h3 class="text-sm font-medium text-gray-600 mb-1">Tarefa com Mais Tempo</h3>
-                <p class="text-lg font-semibold text-gray-900">${estatisticas.tarefaMaisTempo || '-'}</p>
+                <p class="text-lg font-semibold text-gray-900" style="color: rgba(0, 0, 0, 1);">${estatisticas.tarefaMaisTempo || '-'}</p>
                 <p class="text-sm text-gray-600">${estatisticas.tarefaMaisTempoHoras ? formatarHoras(estatisticas.tarefaMaisTempoHoras) : ''}</p>
             </div>
-            <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
+            <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200" style="background-color: var(--color-bg-secondary); border-color: var(--color-action-primary);">
                 <h3 class="text-sm font-medium text-gray-600 mb-1">Sprint com Mais Tempo</h3>
-                <p class="text-lg font-semibold text-gray-900">${estatisticas.sprintMaisTempo || '-'}</p>
+                <p class="text-lg font-semibold text-gray-900" style="color: rgba(0, 0, 0, 1);">${estatisticas.sprintMaisTempo || '-'}</p>
                 <p class="text-sm text-gray-600">${estatisticas.sprintMaisTempoHoras ? formatarHoras(estatisticas.sprintMaisTempoHoras) : ''}</p>
             </div>
         </div>
@@ -381,7 +381,7 @@ export const renderizarGraficos = (sprints, dependencies) => {
     if (!containerGraficos) return;
     
     containerGraficos.innerHTML = `
-        <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+        <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-200" style="background-color: var(--color-bg-secondary); border-color: var(--color-action-primary);">
             <h3 class="text-lg font-semibold mb-4">Gráficos de Tempo Gasto</h3>
             <p class="text-gray-600">Gráficos serão implementados em breve.</p>
         </div>

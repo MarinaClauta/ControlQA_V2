@@ -429,7 +429,7 @@
 }
 
 .modal-settings__label {
-    color: white;
+    color: var(--color-bg);
 }
 
 .modal-settings__section-title {

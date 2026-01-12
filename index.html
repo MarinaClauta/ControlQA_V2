@@ -823,7 +823,7 @@
                     <div id="user-name-sidebar" class="text-xs font-medium truncate" style="color: rgba(255, 255, 255, 0.4);">Usuário</div>
                     <div id="user-email-sidebar" class="text-xs truncate" style="color: rgba(255, 255, 255, 0.4);">email@exemplo.com</div>
                 </div>
-                <button id="btn-logout" type="button" class="p-1 rounded transition-colors flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(235, 87, 87, 0.1)'; this.style.color='rgb(235, 87, 87)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'" title="Sair">
+                <button id="btn-logout" type="button" class="p-1 rounded transition-colors flex-shrink-0" style="color: rgb(235, 87, 87);" onmouseover="this.style.backgroundColor='rgba(235, 87, 87, 0.1)'; this.style.color='rgb(235, 87, 87)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgb(235, 87, 87)'" title="Sair">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                     </svg>
@@ -839,7 +839,7 @@
         <!-- Dashboard de Sprints (Nova Estrutura) -->
         <div id="dashboard-sprints-container" class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8" style="background-color: #3D3D3D;">
             <!-- Header Estilo Notion -->
-            <header class="bg-white border-b px-6 py-6 mb-6 fade-in" style="border-color: rgba(55, 53, 47, 0.09);">
+            <header class="bg-white border-b px-6 py-6 mb-6 fade-in" style="border-color: rgba(55, 53, 47, 0.09); box-sizing: content-box; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;">
                 <div class="flex items-center justify-between mb-4">
                     <div>
                         <h1 class="text-2xl font-semibold mb-1" style="color: rgb(55, 53, 47);">App</h1>
@@ -1576,18 +1576,18 @@
     <section id="view-tempo-gasto" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen" style="background: #3D3D3D;">
         <div class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8" style="background-color: #3D3D3D;">
             <!-- Header Estilo Notion -->
-            <header class="bg-white border-b px-6 py-6 mb-6 fade-in" style="border-color: rgba(55, 53, 47, 0.09);">
-                <h1 class="text-2xl font-semibold mb-2" style="color: rgb(55, 53, 47);">Controle de Tempo Gasto</h1>
+            <header class="bg-white border-b px-6 py-6 mb-6 fade-in" style="border-color: var(--color-action-primary); background-color: var(--color-action-primary);">
+                <h1 class="text-2xl font-semibold mb-2" style="color: rgba(255, 255, 255, 1);">Controle de Tempo Gasto</h1>
                 <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Registre e acompanhe o tempo gasto em tarefas</p>
             </header>
 
             <!-- Formulário de Entrada de Tempo -->
-            <div class="bg-white rounded-lg border mb-6 p-6" style="border-color: rgba(55, 53, 47, 0.09);">
-                <h2 class="text-lg font-semibold mb-4" style="color: rgb(55, 53, 47);">Registrar Tempo</h2>
+            <div class="bg-white rounded-lg border mb-6 p-6" style="border-color: var(--color-action-primary); background-color: var(--color-bg-secondary);">
+                <h2 class="text-lg font-semibold mb-4" style="color: rgba(0, 0, 0, 1);">Registrar Tempo</h2>
                 <form id="time-tracking-form" class="space-y-4">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label for="time-tracking-sprint-select" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
+                            <label for="time-tracking-sprint-select" class="block text-sm font-medium mb-1.5" style="color: rgba(0, 0, 0, 1);">
                                 User Story <span style="color: rgb(235, 87, 87);">*</span>
                             </label>
                             <input 
@@ -1600,7 +1600,7 @@
                             />
                         </div>
                         <div>
-                            <label for="time-tracking-tarefa-select" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
+                            <label for="time-tracking-tarefa-select" class="block text-sm font-medium mb-1.5" style="color: rgba(0, 0, 0, 1);">
                                 Tarefa <span style="color: rgb(235, 87, 87);">*</span>
                             </label>
                             <input 
@@ -1615,7 +1615,7 @@
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label for="time-tracking-hora-inicio" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
+                            <label for="time-tracking-hora-inicio" class="block text-sm font-medium mb-1.5" style="color: rgba(0, 0, 0, 1);">
                                 Hora Início <span style="color: rgb(235, 87, 87);">*</span>
                             </label>
                             <input 
@@ -1629,7 +1629,7 @@
                             />
                         </div>
                         <div>
-                            <label for="time-tracking-hora-fim" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
+                            <label for="time-tracking-hora-fim" class="block text-sm font-medium mb-1.5" style="color: rgba(0, 0, 0, 1);">
                                 Hora Fim <span style="color: rgb(235, 87, 87);">*</span>
                             </label>
                             <input 
@@ -1645,7 +1645,7 @@
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label for="time-tracking-data" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
+                            <label for="time-tracking-data" class="block text-sm font-medium mb-1.5" style="color: rgba(0, 0, 0, 1);">
                                 Data <span style="color: rgb(235, 87, 87);">*</span>
                             </label>
                             <input 
@@ -1653,11 +1653,11 @@
                                 id="time-tracking-data" 
                                 required
                                 class="w-full px-3 py-2 rounded text-sm border transition-colors"
-                                style="border-color: rgba(55, 53, 47, 0.16); color: white;"
+                                style="border-color: rgba(55, 53, 47, 0.16); color: white; background-color: rgba(59, 59, 59, 1);"
                             />
                         </div>
                         <div>
-                            <label for="time-tracking-total-horas" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
+                            <label for="time-tracking-total-horas" class="block text-sm font-medium mb-1.5" style="color: rgba(0, 0, 0, 1);">
                                 Total de Horas
                             </label>
                             <input 
@@ -1665,13 +1665,13 @@
                                 id="time-tracking-total-horas" 
                                 readonly
                                 class="w-full px-3 py-2 rounded text-sm border transition-colors"
-                                style="border-color: rgba(55, 53, 47, 0.16); color: white; background-color: rgba(55, 53, 47, 0.05);"
+                                style="border-color: rgba(55, 53, 47, 0.16); color: rgba(0, 0, 0, 1); background-color: rgba(55, 53, 47, 0.05);"
                                 placeholder="Calculado automaticamente"
                             />
                         </div>
                     </div>
                     <div>
-                        <label for="time-tracking-observacoes" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
+                        <label for="time-tracking-observacoes" class="block text-sm font-medium mb-1.5" style="color: rgba(0, 0, 0, 1);">
                             Observações
                         </label>
                         <textarea 
@@ -1707,7 +1707,7 @@
             </div>
 
             <!-- Filtros -->
-            <div class="bg-white rounded-lg border mb-6 p-6" style="border-color: rgba(55, 53, 47, 0.09);">
+            <div class="bg-white rounded-lg border mb-6 p-6" style="border-color: var(--color-action-primary); background-color: var(--color-bg-secondary);">
                 <h2 class="text-lg font-semibold mb-4" style="color: rgb(55, 53, 47);">Filtros</h2>
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div>
@@ -1767,25 +1767,23 @@
             </div>
 
             <!-- Lista de Registros -->
-            <div class="bg-white rounded-lg border mb-6 p-6" style="border-color: rgba(55, 53, 47, 0.09);">
+            <div class="bg-white rounded-lg border mb-6 p-6" style="border-color: var(--color-action-primary); background-color: var(--color-bg-secondary);">
                 <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-lg font-semibold" style="color: rgb(55, 53, 47);">Registros de Tempo</h2>
+                    <h2 class="text-lg font-semibold" style="color: rgba(0, 0, 0, 1);">Registros de Tempo</h2>
                     <div class="flex gap-2">
                         <button 
                             id="time-tracking-btn-exportar-csv"
                             class="px-3 py-1.5 rounded text-sm transition-colors"
-                            style="color: rgb(55, 53, 47); background: rgba(55, 53, 47, 0.06);"
-                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.12)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            style="color: rgb(55, 53, 47); background: #C7D2FE;"
                         >
                             Exportar CSV
                         </button>
                         <button 
                             id="time-tracking-btn-exportar-json"
                             class="px-3 py-1.5 rounded text-sm transition-colors"
-                            style="color: rgb(55, 53, 47); background: rgba(55, 53, 47, 0.06);"
-                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.12)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            style="color: rgb(55, 53, 47); background: rgba(254, 249, 195, 1);"
+                            onmouseover="this.style.backgroundColor='rgba(254, 249, 195, 1)'"
+                            onmouseout="this.style.backgroundColor='rgba(254, 249, 195, 1)'"
                         >
                             Exportar JSON
                         </button>
@@ -2885,7 +2883,7 @@
             <div class="modal-settings__header px-6 py-4 border-b flex items-center justify-between flex-shrink-0" style="background-color: #3D3D3D;">
                 <h3 class="modal-settings__title text-xl font-semibold">Configurações</h3>
                 <button id="btn-fechar-modal-settings" class="modal-settings__close-btn p-1 rounded transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(255, 255, 255, 1);">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
                 </button>

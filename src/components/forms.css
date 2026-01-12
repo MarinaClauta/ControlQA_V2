@@ -158,7 +158,7 @@
 }
 
 .modal-settings__label {
-    color: var(--color-text);
+    color: var(--color-bg);
 }
 
 /* Inputs do Modal Compartilhar */

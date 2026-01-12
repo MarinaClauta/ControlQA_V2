@@ -238,3 +238,8 @@ section {
     background-color: var(--color-bg);
     border-color: var(--color-border);
 }
+
+/* Label com classe block */
+label.block {
+    color: rgba(0, 0, 0, 1);
+}
