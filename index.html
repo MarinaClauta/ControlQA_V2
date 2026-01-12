@@ -16,10 +16,6 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Control QA">
     <link rel="stylesheet" href="dist/output.css">
-    <link rel="stylesheet" href="src/components/modals.css">
-    <link rel="stylesheet" href="src/components/cards.css">
-    <link rel="stylesheet" href="src/components/forms.css">
-    <link rel="stylesheet" href="src/components/typography.css">
     <script>
         // Suprime avisos conhecidos do console
         (function() {
@@ -244,6 +240,12 @@
             color: rgb(235, 87, 87);
         }
 
+        /* Hover effect para cards de cenário */
+        .cenario-card:hover {
+            transform: translateY(-2px);
+            box-shadow: rgba(15, 15, 15, 0.15) 0px 4px 12px !important;
+        }
+
         /* Transições suaves */
         .notion-transition {
             transition: background-color 100ms ease-in 0s, box-shadow 100ms ease-in 0s;
@@ -273,27 +275,6 @@
             transform: scale(1.02);
         }
 
-        /* Estilos específicos para drag and drop de cenários */
-        .draggable-cenario {
-            cursor: grab !important;
-            user-select: none;
-        }
-
-        .draggable-cenario:active {
-            cursor: grabbing !important;
-        }
-        
-        /* Garantir que cursor-pointer não sobrescreva cursor: grab em cards draggable */
-        .draggable-cenario.cursor-pointer {
-            cursor: grab !important;
-        }
-
-        .cenario-drop-zone.drag-over {
-            background-color: rgba(46, 170, 220, 0.1);
-            border: 2px dashed rgba(46, 170, 220, 0.5);
-            border-radius: 8px;
-        }
-
         /* Responsividade - Menu Mobile */
         #painel-sprints.mobile-open {
             transform: translateX(0);
@@ -303,7 +284,21 @@
             transform: translateX(0);
         }
 
-        /* Estilos para Cards Notion no Painel de Sprints - mantidos apenas estilos específicos */
+        /* Estilos para Cards Notion no Painel de Sprints */
+        .notion-card {
+            transition: background-color 100ms ease-in 0s, box-shadow 100ms ease-in 0s;
+            cursor: pointer;
+        }
+
+        .notion-card:hover {
+            background-color: rgba(55, 53, 47, 0.03) !important;
+            box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px;
+        }
+
+        .notion-card.selected {
+            background-color: rgba(46, 170, 220, 0.1) !important;
+        }
+
         .notion-card.selected svg {
             color: rgb(46, 170, 220) !important;
         }
@@ -385,9 +380,14 @@
             border-radius: 0.375rem;
         }
 
-        /* Estilos para Dashboard de Sprints - Transições */
-        button {
+        /* Estilos para Dashboard de Sprints - Exatamente como no exemplo */
+        button, .sprint-card {
             transition: all 150ms ease-in-out;
+        }
+
+        .sprint-card:hover {
+            transform: translateY(-2px);
+            box-shadow: rgba(15, 15, 15, 0.15) 0px 4px 12px !important;
         }
 
         /* Animação de fade in */
@@ -2222,12 +2222,12 @@
     </section>
 
     <!-- Modal: Nova Pasta -->
-    <div id="modal-nova-pasta" class="modal-nova-pasta fixed inset-0 z-50 flex items-center justify-center hidden p-4">
-        <div class="modal-nova-pasta__container bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+    <div id="modal-nova-pasta" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
             <!-- Header -->
-            <div class="modal-nova-pasta__header px-6 py-4 border-b flex items-center justify-between">
-                <h3 class="modal-nova-pasta__title text-xl font-semibold" id="modal-pasta-titulo">Criar Nova Pasta</h3>
-                <button id="btn-fechar-modal-pasta" class="modal-nova-pasta__close-btn p-1 rounded transition-colors">
+            <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);">
+                <h3 class="text-xl font-semibold" style="color: rgb(55, 53, 47);" id="modal-pasta-titulo">Criar Nova Pasta</h3>
+                <button id="btn-fechar-modal-pasta" class="p-1 rounded transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2237,24 +2237,30 @@
             <!-- Body -->
             <form id="form-pasta" class="px-6 py-4 space-y-4">
                 <div>
-                    <label for="pasta-nome" class="modal-nova-pasta__label block text-sm font-medium mb-1.5">
+                    <label for="pasta-nome" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
                         Nome da Pasta <span style="color: rgb(235, 87, 87);">*</span>
                     </label>
                     <input 
                         type="text" 
                         id="pasta-nome" 
                         required 
-                        class="modal-nova-pasta__input w-full px-3 py-2 rounded text-sm border transition-colors"
+                        class="w-full px-3 py-2 rounded text-sm border transition-colors" 
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                        onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                         placeholder="Ex.: Documentação, Projetos, etc."
                     />
                 </div>
                 <div>
-                    <label for="pasta-pai" class="modal-nova-pasta__label block text-sm font-medium mb-1.5">
+                    <label for="pasta-pai" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
                         Pasta Pai (opcional)
                     </label>
                     <select 
                         id="pasta-pai" 
-                        class="modal-nova-pasta__select w-full px-3 py-2 rounded text-sm border transition-colors"
+                        class="w-full px-3 py-2 rounded text-sm border transition-colors" 
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                        onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                     >
                         <option value="root">Raiz</option>
                     </select>
@@ -2263,8 +2269,8 @@
             </form>
             
             <!-- Footer -->
-            <div class="modal-nova-pasta__footer px-6 py-4 border-t flex justify-end gap-2">
-                <button type="button" id="btn-cancelar-pasta" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--color-text); background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
+            <div class="px-6 py-4 border-t flex justify-end gap-2" style="border-color: rgba(55, 53, 47, 0.09);">
+                <button type="button" id="btn-cancelar-pasta" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
                     Cancelar
                 </button>
                 <button type="submit" form="form-pasta" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
@@ -2275,12 +2281,12 @@
     </div>
 
     <!-- Modal: Editar Documento (seletor de pasta) -->
-    <div id="modal-editar-pasta-documento" class="modal-editar-pasta fixed inset-0 z-50 flex items-center justify-center hidden p-4">
-        <div class="modal-editar-pasta__container bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+    <div id="modal-editar-pasta-documento" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
             <!-- Header -->
-            <div class="modal-editar-pasta__header px-6 py-4 border-b flex items-center justify-between">
-                <h3 class="modal-editar-pasta__title text-xl font-semibold">Mover Documento</h3>
-                <button id="btn-fechar-modal-editar-pasta" class="modal-editar-pasta__close-btn p-1 rounded transition-colors">
+            <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);">
+                <h3 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Mover Documento</h3>
+                <button id="btn-fechar-modal-editar-pasta" class="p-1 rounded transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2290,12 +2296,15 @@
             <!-- Body -->
             <div class="px-6 py-4 space-y-4">
                 <div>
-                    <label for="documento-pasta-select" class="modal-editar-pasta__label block text-sm font-medium mb-1.5">
+                    <label for="documento-pasta-select" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
                         Mover para pasta
                     </label>
                     <select 
                         id="documento-pasta-select" 
-                        class="modal-editar-pasta__select w-full px-3 py-2 rounded text-sm border transition-colors"
+                        class="w-full px-3 py-2 rounded text-sm border transition-colors" 
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                        onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                     >
                         <option value="root">Raiz</option>
                     </select>
@@ -2303,8 +2312,8 @@
                 </div>
             
             <!-- Footer -->
-            <div class="modal-editar-pasta__footer px-6 py-4 border-t flex justify-end gap-2">
-                <button type="button" id="btn-cancelar-mover-documento" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--color-text); background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
+            <div class="px-6 py-4 border-t flex justify-end gap-2" style="border-color: rgba(55, 53, 47, 0.09);">
+                <button type="button" id="btn-cancelar-mover-documento" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
                     Cancelar
                 </button>
                 <button type="button" id="btn-confirmar-mover-documento" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
@@ -2314,12 +2323,12 @@
         </div>
     </div>
 
-    <div id="modal-cenario" class="modal-cenario fixed inset-0 z-50 flex items-center justify-center hidden p-4">
-        <div class="modal-cenario__container bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+    <div id="modal-cenario" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
             <!-- Header -->
-            <div class="modal-cenario__header px-6 py-4 border-b flex items-center justify-between flex-shrink-0">
-                <h3 class="modal-cenario__title text-xl font-semibold" id="modal-titulo">Criar Novo Cenário de Teste</h3>
-                <button id="btn-fechar-modal-cenario" class="modal-cenario__close-btn p-1 rounded transition-colors">
+            <div class="px-6 py-4 border-b flex items-center justify-between flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
+                <h3 class="text-xl font-semibold" style="color: rgb(55, 53, 47);" id="modal-titulo">Criar Novo Cenário de Teste</h3>
+                <button id="btn-fechar-modal-cenario" class="p-1 rounded transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2330,69 +2339,88 @@
             <form id="form-cenario" class="px-6 py-4 space-y-4 overflow-y-auto flex-1">
                 <div class="flex space-x-4">
                     <div class="flex-1">
-                        <label for="cenario-id" class="modal-cenario__label block text-sm font-medium mb-1.5">ID</label>
+                        <label for="cenario-id" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">ID</label>
                         <input 
                             type="text" 
                             id="cenario-id" 
-                            class="modal-cenario__input modal-cenario__input--readonly w-full px-3 py-2 rounded text-sm border transition-colors"
+                            class="w-full px-3 py-2 rounded text-sm border transition-colors" 
+                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: rgba(242, 241, 238, 0.6);"
                             readonly
                         />
                     </div>
                     <div class="flex-2 w-2/3">
-                        <label for="cenario-funcionalidade" class="modal-cenario__label block text-sm font-medium mb-1.5">
+                        <label for="cenario-funcionalidade" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
                             Funcionalidade/Componente <span style="color: rgb(235, 87, 87);">*</span>
                         </label>
                         <input 
                             type="text" 
                             id="cenario-funcionalidade" 
                             required 
-                            class="modal-cenario__input w-full px-3 py-2 rounded text-sm border transition-colors"
+                            class="w-full px-3 py-2 rounded text-sm border transition-colors" 
+                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                            onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                         />
                     </div>
                 </div>
                 <div>
-                    <label for="cenario-titulo" class="modal-cenario__label block text-sm font-medium mb-1.5">
+                    <label for="cenario-titulo" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
                         Título <span style="color: rgb(235, 87, 87);">*</span>
                     </label>
                     <input 
                         type="text" 
                         id="cenario-titulo" 
                         required 
-                        class="modal-cenario__input w-full px-3 py-2 rounded text-sm border transition-colors"
+                        class="w-full px-3 py-2 rounded text-sm border transition-colors" 
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                        onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                     />
                 </div>
                 <div>
-                    <label for="cenario-gherkin" class="modal-cenario__label block text-sm font-medium mb-1.5">Gherkin</label>
+                    <label for="cenario-gherkin" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">Gherkin</label>
                     <textarea 
                         id="cenario-gherkin" 
                         rows="5" 
-                        class="modal-cenario__textarea w-full px-3 py-2 rounded text-sm border transition-colors resize-none font-mono"
+                        class="w-full px-3 py-2 rounded text-sm border transition-colors resize-none font-mono" 
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                        onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                         placeholder="Feature: Nome da funcionalidade&#10;Scenario: Nome do cenário&#10;  Given um contexto&#10;  When uma ação&#10;  Then um resultado esperado"
                     ></textarea>
                     <p class="text-xs mt-1" style="color: rgba(55, 53, 47, 0.4);">Formato Gherkin (Given/When/Then)</p>
                 </div>
                 <div>
-                    <label for="cenario-passos" class="modal-cenario__label block text-sm font-medium mb-1.5">Passo-a-passo para Execução</label>
+                    <label for="cenario-passos" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">Passo-a-passo para Execução</label>
                     <textarea 
                         id="cenario-passos" 
                         rows="4" 
-                        class="modal-cenario__textarea w-full px-3 py-2 rounded text-sm border transition-colors resize-none"
+                        class="w-full px-3 py-2 rounded text-sm border transition-colors resize-none" 
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                        onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                     ></textarea>
                 </div>
                 <div>
-                    <label for="cenario-resultado" class="modal-cenario__label block text-sm font-medium mb-1.5">Resultado Esperado</label>
+                    <label for="cenario-resultado" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">Resultado Esperado</label>
                     <textarea 
                         id="cenario-resultado" 
                         rows="3" 
-                        class="modal-cenario__textarea w-full px-3 py-2 rounded text-sm border transition-colors resize-none"
+                        class="w-full px-3 py-2 rounded text-sm border transition-colors resize-none" 
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                        onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                     ></textarea>
                 </div>
                 <div class="flex space-x-4">
                     <div class="w-1/3">
-                        <label for="cenario-status" class="modal-cenario__label block text-sm font-medium mb-1.5">Status</label>
+                        <label for="cenario-status" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">Status</label>
                         <select 
                             id="cenario-status" 
-                            class="modal-cenario__select w-full px-3 py-2 rounded text-sm border transition-colors"
+                            class="w-full px-3 py-2 rounded text-sm border transition-colors" 
+                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                            onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                         >
                             <option value="Pendente">Pendente</option>
                             <option value="Em progresso">Em progresso</option>
@@ -2401,17 +2429,20 @@
                         </select>
                     </div>
                     <div class="w-2/3">
-                        <label for="cenario-observacao" class="modal-cenario__label block text-sm font-medium mb-1.5">Observação</label>
+                        <label for="cenario-observacao" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">Observação</label>
                         <input 
                             type="text" 
                             id="cenario-observacao" 
-                            class="modal-cenario__input w-full px-3 py-2 rounded text-sm border transition-colors"
+                            class="w-full px-3 py-2 rounded text-sm border transition-colors" 
+                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                            onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                         />
                     </div>
                 </div>
                 
                 <div>
-                    <label for="cenario-evidencia-file" class="modal-cenario__label block text-sm font-medium mb-1.5">Evidência (Imagem ou Vídeo)</label>
+                    <label for="cenario-evidencia-file" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">Evidência (Imagem ou Vídeo)</label>
                     <input type="file" id="cenario-evidencia-file" accept=".png,.jpeg,.jpg,.mp4,image/png,image/jpeg,video/mp4" class="w-full text-sm" style="color: rgba(55, 53, 47, 0.65);">
                     <p class="text-xs mt-1" style="color: rgba(55, 53, 47, 0.4);">Formatos aceitos: PNG, JPEG, JPG, MP4</p>
                     <input type="hidden" id="cenario-evidencia-data">
@@ -2427,12 +2458,12 @@
             </form>
             
             <!-- Footer -->
-            <div class="modal-cenario__footer px-6 py-4 border-t flex justify-between items-center flex-shrink-0">
+            <div class="px-6 py-4 border-t flex justify-between items-center flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
                 <button type="button" id="btn-excluir-cenario" class="px-3 py-1.5 rounded text-sm text-white transition-colors hidden disabled:opacity-50" style="background: rgb(235, 87, 87);" onmouseover="this.style.backgroundColor='rgb(220, 70, 70)'" onmouseout="this.style.backgroundColor='rgb(235, 87, 87)'" disabled>
                         Excluir Cenário
                     </button>
                 <div class="flex gap-2 ml-auto">
-                    <button type="button" id="btn-cancelar-cenario" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--color-text); background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
+                    <button type="button" id="btn-cancelar-cenario" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
                         Cancelar
                     </button>
                     <button type="submit" form="form-cenario" id="btn-salvar-cenario" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
@@ -2444,12 +2475,12 @@
     </div>
 
     <!-- Modal: Nova Sprint -->
-    <div id="modal-sprint" class="modal-sprint fixed inset-0 z-50 flex items-center justify-center hidden p-4">
-        <div class="modal-sprint__container bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+    <div id="modal-sprint" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
             <!-- Header -->
-            <div class="modal-sprint__header px-6 py-4 border-b flex items-center justify-between">
-                <h3 class="modal-sprint__title text-xl font-semibold">Criar Nova Sprint</h3>
-                <button id="btn-fechar-modal-sprint" class="modal-sprint__close-btn p-1 rounded transition-colors">
+            <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);">
+                <h3 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Criar Nova Sprint</h3>
+                <button id="btn-fechar-modal-sprint" class="p-1 rounded transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2459,22 +2490,25 @@
             <!-- Body -->
             <form id="form-sprint" class="px-6 py-4 space-y-4">
                 <div>
-                    <label for="sprint-nome" class="modal-sprint__label block text-sm font-medium mb-1.5">
+                    <label for="sprint-nome" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
                         Nome da Sprint <span style="color: rgb(235, 87, 87);">*</span>
                     </label>
                     <input 
                         type="text" 
                         id="sprint-nome" 
                         required 
-                        class="modal-sprint__input w-full px-3 py-2 rounded text-sm border transition-colors"
+                        class="w-full px-3 py-2 rounded text-sm border transition-colors" 
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                        onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                         placeholder="Ex.: Sprint 25"
                     />
                 </div>
             </form>
             
             <!-- Footer -->
-            <div class="modal-sprint__footer px-6 py-4 border-t flex justify-end gap-2">
-                <button type="button" id="btn-cancelar-sprint" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--color-text); background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
+            <div class="px-6 py-4 border-t flex justify-end gap-2" style="border-color: rgba(55, 53, 47, 0.09);">
+                <button type="button" id="btn-cancelar-sprint" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
                     Cancelar
                 </button>
                 <button type="submit" form="form-sprint" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
@@ -2485,12 +2519,12 @@
     </div>
 
     <!-- Modal: Nova Tarefa -->
-    <div id="modal-tarefa" class="modal-tarefa fixed inset-0 z-50 flex items-center justify-center hidden p-4">
-        <div class="modal-tarefa__container bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+    <div id="modal-tarefa" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
             <!-- Header -->
-            <div class="modal-tarefa__header px-6 py-4 border-b flex items-center justify-between">
-                <h3 class="modal-tarefa__title text-xl font-semibold">Criar Nova Tarefa</h3>
-                <button id="btn-fechar-modal-tarefa" class="modal-tarefa__close-btn p-1 rounded transition-colors">
+            <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);">
+                <h3 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Criar Nova Tarefa</h3>
+                <button id="btn-fechar-modal-tarefa" class="p-1 rounded transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2500,22 +2534,25 @@
             <!-- Body -->
             <form id="form-tarefa" class="px-6 py-4 space-y-4">
                 <div>
-                    <label for="tarefa-titulo" class="modal-tarefa__label block text-sm font-medium mb-1.5">
+                    <label for="tarefa-titulo" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
                         Título da Tarefa <span style="color: rgb(235, 87, 87);">*</span>
                     </label>
                     <input 
                         type="text" 
                         id="tarefa-titulo" 
                         required 
-                        class="modal-tarefa__input w-full px-3 py-2 rounded text-sm border transition-colors"
+                        class="w-full px-3 py-2 rounded text-sm border transition-colors" 
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                        onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                         placeholder="Ex.: Ajustar tela de login"
                     />
                 </div>
             </form>
             
             <!-- Footer -->
-            <div class="modal-tarefa__footer px-6 py-4 border-t flex justify-end gap-2">
-                <button type="button" id="btn-cancelar-tarefa" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--color-text); background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
+            <div class="px-6 py-4 border-t flex justify-end gap-2" style="border-color: rgba(55, 53, 47, 0.09);">
+                <button type="button" id="btn-cancelar-tarefa" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
                     Cancelar
                 </button>
                 <button type="submit" form="form-tarefa" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
@@ -2526,12 +2563,12 @@
     </div>
 
     <!-- Modal: Suporte para Registro -->
-    <div id="modal-suporte-registro" class="modal-suporte fixed inset-0 z-50 flex items-center justify-center hidden p-4">
-        <div class="modal-suporte__container bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+    <div id="modal-suporte-registro" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
             <!-- Header -->
-            <div class="modal-suporte__header px-6 py-4 border-b flex items-center justify-between">
-                <h3 class="modal-suporte__title text-xl font-semibold">Conta não encontrada</h3>
-                <button id="btn-fechar-modal-suporte" class="modal-suporte__close-btn p-1 rounded transition-colors">
+            <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);">
+                <h3 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Conta não encontrada</h3>
+                <button id="btn-fechar-modal-suporte" class="p-1 rounded transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2540,17 +2577,17 @@
             
             <!-- Body -->
             <div class="px-6 py-4 space-y-4">
-                <p class="modal-suporte__text text-sm">
+                <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">
                     Não encontramos uma conta cadastrada com este email. Para solicitar o registro de uma nova conta, entre em contato com o suporte.
                 </p>
-                <div class="modal-suporte__info-box p-4 rounded-lg">
+                <div class="p-4 rounded-lg" style="background: rgba(242, 241, 238, 0.6); border: 1px solid rgba(55, 53, 47, 0.09);">
                     <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">Email de suporte:</p>
-                    <a id="modal-suporte-email-link" href="#" class="modal-suporte__link font-semibold text-sm break-all transition-colors"></a>
+                    <a id="modal-suporte-email-link" href="#" class="font-semibold text-sm break-all transition-colors" style="color: rgb(46, 170, 220);" onmouseover="this.style.color='rgb(37, 150, 190)'" onmouseout="this.style.color='rgb(46, 170, 220)'"></a>
                 </div>
                 </div>
             
             <!-- Footer -->
-            <div class="modal-suporte__footer px-6 py-4 border-t flex justify-end gap-2">
+            <div class="px-6 py-4 border-t flex justify-end gap-2" style="border-color: rgba(55, 53, 47, 0.09);">
                 <button id="btn-fechar-modal-suporte-footer" type="button" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
                     Fechar
                 </button>
@@ -2559,12 +2596,12 @@
     </div>
 
     <!-- Modal: Editar Título (Genérico) -->
-    <div id="modal-editar-titulo" class="modal-editar-titulo fixed inset-0 z-50 flex items-center justify-center hidden p-4">
-        <div class="modal-editar-titulo__container bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+    <div id="modal-editar-titulo" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
             <!-- Header -->
-            <div class="modal-editar-titulo__header px-6 py-4 border-b flex items-center justify-between">
-                <h3 id="modal-editar-titulo-titulo" class="modal-editar-titulo__title text-xl font-semibold">Editar Título</h3>
-                <button id="btn-fechar-modal-editar-titulo" class="modal-editar-titulo__close-btn p-1 rounded transition-colors">
+            <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);">
+                <h3 id="modal-editar-titulo-titulo" class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Editar Título</h3>
+                <button id="btn-fechar-modal-editar-titulo" class="p-1 rounded transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2574,22 +2611,25 @@
             <!-- Body -->
             <form id="form-editar-titulo" class="px-6 py-4 space-y-4">
                 <div>
-                    <label for="input-editar-titulo" class="modal-editar-titulo__label block text-sm font-medium mb-1.5">
+                    <label for="input-editar-titulo" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
                         Título <span style="color: rgb(235, 87, 87);">*</span>
                     </label>
                     <input 
                         type="text" 
                         id="input-editar-titulo" 
                         required 
-                        class="modal-editar-titulo__input w-full px-3 py-2 rounded text-sm border transition-colors"
+                        class="w-full px-3 py-2 rounded text-sm border transition-colors" 
+                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                        onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                        onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                         placeholder="Digite o novo título"
                     />
                 </div>
             </form>
             
             <!-- Footer -->
-            <div class="modal-editar-titulo__footer px-6 py-4 border-t flex justify-end gap-2">
-                <button type="button" id="btn-cancelar-editar-titulo" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: var(--color-text); background: transparent;" onmouseover="this.style.backgroundColor='var(--color-bg-hover)'" onmouseout="this.style.backgroundColor='transparent'">
+            <div class="px-6 py-4 border-t flex justify-end gap-2" style="border-color: rgba(55, 53, 47, 0.09);">
+                <button type="button" id="btn-cancelar-editar-titulo" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
                     Cancelar
                 </button>
                 <button type="submit" form="form-editar-titulo" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
@@ -2600,10 +2640,10 @@
     </div>
 
     <!-- Modal: Notificação Genérico -->
-    <div id="modal-notificacao" class="modal-notificacao fixed inset-0 z-50 flex items-center justify-center hidden p-4">
-        <div class="modal-notificacao__container bg-white rounded-lg shadow-xl w-full max-w-md mx-4 overflow-hidden">
+    <div id="modal-notificacao" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 overflow-hidden" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
             <!-- Header com título e botão fechar -->
-            <div class="modal-notificacao__header px-6 py-4 border-b">
+            <div class="px-6 py-4 border-b" style="border-color: rgba(55, 53, 47, 0.09);">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         <!-- Ícone -->
@@ -2611,10 +2651,10 @@
                             <!-- Ícone será preenchido dinamicamente -->
                         </div>
                         <!-- Título -->
-                        <h3 id="modal-notificacao-titulo" class="modal-notificacao__title text-lg font-semibold flex-1 min-w-0"></h3>
+                        <h3 id="modal-notificacao-titulo" class="text-lg font-semibold flex-1 min-w-0" style="color: rgb(55, 53, 47);"></h3>
                     </div>
                     <!-- Botão Fechar -->
-                    <button id="btn-fechar-modal-notificacao" type="button" class="modal-notificacao__close-btn p-1 rounded transition-colors ml-2 flex-shrink-0">
+                    <button id="btn-fechar-modal-notificacao" type="button" class="p-1 rounded transition-colors ml-2 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
@@ -2624,11 +2664,11 @@
             
             <!-- Conteúdo da mensagem -->
             <div class="px-6 py-4">
-                <div id="modal-notificacao-mensagem" class="modal-notificacao__message text-sm break-words"></div>
+                <div id="modal-notificacao-mensagem" class="text-sm break-words" style="color: rgba(55, 53, 47, 0.65);"></div>
             </div>
             
             <!-- Footer com botão OK -->
-            <div class="modal-notificacao__footer px-6 py-4 border-t">
+            <div class="px-6 py-4" style="border-color: rgba(55, 53, 47, 0.09);">
                 <div class="flex justify-end">
                     <button id="btn-ok-modal-notificacao" type="button" class="px-4 py-2 rounded text-sm font-medium text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
                         OK
@@ -2639,12 +2679,12 @@
     </div>
 
     <!-- Modal: Configurações do Usuário -->
-    <div id="modal-settings" class="modal-settings fixed inset-0 z-50 flex items-center justify-center hidden p-4">
-        <div class="modal-settings__container bg-white rounded-lg shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+    <div id="modal-settings" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-hidden flex flex-col" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
             <!-- Header -->
-            <div class="modal-settings__header px-6 py-4 border-b flex items-center justify-between flex-shrink-0">
-                <h3 class="modal-settings__title text-xl font-semibold">Configurações</h3>
-                <button id="btn-fechar-modal-settings" class="modal-settings__close-btn p-1 rounded transition-colors">
+            <div class="px-6 py-4 border-b flex items-center justify-between flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
+                <h3 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Configurações</h3>
+                <button id="btn-fechar-modal-settings" class="p-1 rounded transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2658,21 +2698,21 @@
                 
                 <div class="space-y-6">
                     <!-- Seção: Alterar Email -->
-                    <div class="modal-settings__section-divider pb-4" style="border-bottom: 1px solid var(--color-border);">
-                        <h4 class="modal-settings__section-title text-base font-semibold mb-3">Alterar Email</h4>
+                    <div class="pb-4" style="border-bottom: 1px solid rgba(55, 53, 47, 0.09);">
+                        <h4 class="text-base font-semibold mb-3" style="color: rgb(55, 53, 47);">Alterar Email</h4>
                         <div class="space-y-3">
                             <div>
-                                <label class="modal-settings__label block text-sm font-medium mb-1.5" for="settings-email-atual">Email Atual</label>
-                                <input id="settings-email-atual" type="email" class="modal-settings__input modal-settings__input--readonly w-full px-3 py-2 rounded text-sm border transition-colors" readonly/>
+                                <label class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);" for="settings-email-atual">Email Atual</label>
+                                <input id="settings-email-atual" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: rgba(242, 241, 238, 0.6);" readonly/>
                             </div>
                             <div>
-                                <label class="modal-settings__label block text-sm font-medium mb-1.5" for="settings-novo-email">Novo Email <span style="color: rgb(235, 87, 87);">*</span></label>
-                                <input id="settings-novo-email" type="email" class="modal-settings__input w-full px-3 py-2 rounded text-sm border transition-colors" placeholder="novo@email.com"/>
+                                <label class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);" for="settings-novo-email">Novo Email <span style="color: rgb(235, 87, 87);">*</span></label>
+                                <input id="settings-novo-email" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="novo@email.com"/>
                                 <p id="settings-novo-email-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);" for="settings-confirmar-email">Confirmar Novo Email <span style="color: rgb(235, 87, 87);">*</span></label>
-                                <input id="settings-confirmar-email" type="email" class="modal-settings__input w-full px-3 py-2 rounded text-sm border transition-colors" placeholder="novo@email.com"/>
+                                <input id="settings-confirmar-email" type="email" class="w-full px-3 py-2 rounded text-sm border transition-colors" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" placeholder="novo@email.com"/>
                                 <p id="settings-confirmar-email-error" class="hidden text-xs mt-1" style="color: rgb(235, 87, 87);"></p>
                             </div>
                             <div id="settings-section-senha-email">
@@ -2737,11 +2777,11 @@
     </div>
 
     <!-- Modal: Compartilhar -->
-    <div id="modal-compartilhar" class="modal-compartilhar fixed inset-0 z-50 flex items-center justify-center hidden p-4">
-        <div class="modal-compartilhar__container bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-            <div class="modal-compartilhar__header px-6 py-4 border-b flex items-center justify-between flex-shrink-0">
-                <h3 class="modal-compartilhar__title text-xl font-semibold" id="modal-compartilhar-titulo">Compartilhar</h3>
-                <button id="btn-fechar-modal-compartilhar" class="modal-compartilhar__close-btn p-1 rounded transition-colors">
+    <div id="modal-compartilhar" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+            <div class="px-6 py-4 border-b flex items-center justify-between flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
+                <h3 class="text-xl font-semibold" style="color: rgb(55, 53, 47);" id="modal-compartilhar-titulo">Compartilhar</h3>
+                <button id="btn-fechar-modal-compartilhar" class="p-1 rounded transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -2750,17 +2790,23 @@
             <div class="px-6 py-4 overflow-y-auto flex-1">
                 <!-- Adicionar usuário por email -->
                 <div class="mb-6">
-                    <label class="modal-compartilhar__label block text-sm font-medium mb-2">Adicionar usuário por email</label>
+                    <label class="block text-sm font-medium mb-2" style="color: rgb(55, 53, 47);">Adicionar usuário por email</label>
                     <div class="flex gap-2">
                         <input 
                             id="compartilhar-email-input" 
                             type="email" 
-                            class="modal-compartilhar__input flex-1 px-3 py-2 rounded text-sm border transition-colors"
+                            class="flex-1 px-3 py-2 rounded text-sm border transition-colors" 
+                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                            onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                             placeholder="email@exemplo.com"
                         />
                         <select 
                             id="compartilhar-role-select" 
-                            class="modal-compartilhar__select px-3 py-2 rounded text-sm border transition-colors"
+                            class="px-3 py-2 rounded text-sm border transition-colors" 
+                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                            onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                         >
                             <option value="viewer">Visualizador</option>
                             <option value="editor">Editor</option>
@@ -2779,14 +2825,14 @@
                 </div>
 
                 <!-- Informação do proprietário -->
-                <div id="compartilhar-proprietario-info" class="modal-compartilhar__info-box mb-4 p-3 rounded-lg">
+                <div id="compartilhar-proprietario-info" class="mb-4 p-3 rounded-lg" style="background: rgba(242, 241, 238, 0.6); border: 1px solid rgba(55, 53, 47, 0.09);">
                     <p class="text-xs font-semibold mb-1" style="color: rgb(55, 53, 47);">Proprietário</p>
                     <p id="compartilhar-proprietario-nome" class="text-sm" style="color: rgb(55, 53, 47);">Carregando...</p>
                 </div>
 
                 <!-- Lista de usuários compartilhados -->
                 <div>
-                    <h4 class="modal-compartilhar__section-title text-sm font-semibold mb-3">Usuários com acesso</h4>
+                    <h4 class="text-sm font-semibold mb-3" style="color: rgb(55, 53, 47);">Usuários com acesso</h4>
                     <div id="compartilhar-lista-usuarios" class="space-y-2">
                         <!-- Lista será preenchida dinamicamente -->
                     </div>
@@ -2796,14 +2842,17 @@
                 </div>
 
                 <!-- Transferir propriedade -->
-                <div id="compartilhar-transferir-section" class="modal-compartilhar__section-divider mt-6 pt-6" style="border-top: 1px solid var(--color-border);">
-                    <h4 class="modal-compartilhar__section-title text-sm font-semibold mb-3">Transferir propriedade</h4>
+                <div id="compartilhar-transferir-section" class="mt-6 pt-6" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                    <h4 class="text-sm font-semibold mb-3" style="color: rgb(55, 53, 47);">Transferir propriedade</h4>
                     <p class="text-xs mb-3" style="color: rgba(55, 53, 47, 0.4);">Transfira a propriedade deste recurso para outro usuário. Você se tornará um editor.</p>
                     <div class="flex gap-2">
                         <input 
                             id="compartilhar-transferir-email" 
                             type="email" 
-                            class="modal-compartilhar__input flex-1 px-3 py-2 rounded text-sm border transition-colors"
+                            class="flex-1 px-3 py-2 rounded text-sm border transition-colors" 
+                            style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
+                            onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
+                            onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
                             placeholder="email@exemplo.com"
                         />
                         <button 
@@ -2819,7 +2868,7 @@
                     <div id="compartilhar-transferir-error" class="hidden text-sm mt-2" style="color: rgb(235, 87, 87);"></div>
                 </div>
             </div>
-            <div class="modal-compartilhar__footer px-6 py-4 border-t flex justify-end flex-shrink-0">
+            <div class="px-6 py-4 border-t flex justify-end flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
                 <button id="btn-fechar-modal-compartilhar-footer" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
                     Fechar
                 </button>

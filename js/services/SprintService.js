@@ -485,49 +485,6 @@ export class SprintService {
     }
     
     /**
-     * Reordena cenários de uma tarefa e atualiza IDs baseado na nova ordem
-     * @param {string} sprintId - ID da sprint
-     * @param {string} tarefaId - ID da tarefa
-     * @param {Array<Object>} cenariosOrdenados - Array de cenários já ordenados e com IDs atualizados
-     * @returns {Promise<void>}
-     */
-    async reordenarCenarios(sprintId, tarefaId, cenariosOrdenados) {
-        // Tenta buscar do appState primeiro, senão busca do banco
-        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
-        if (!sprint) {
-            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
-        }
-        
-        if (!sprint) {
-            throw new Error('Sprint não encontrada');
-        }
-        
-        const tarefa = (sprint.tarefas || []).find(t => t.id === tarefaId);
-        if (!tarefa) {
-            throw new Error('Tarefa não encontrada');
-        }
-        
-        // Valida que o número de cenários não mudou
-        if (cenariosOrdenados.length !== (tarefa.cenarios || []).length) {
-            throw new Error('Número de cenários não corresponde ao esperado');
-        }
-        
-        // Valida que todos os IDs são únicos
-        const ids = cenariosOrdenados.map(c => c.id);
-        const idsUnicos = new Set(ids);
-        if (ids.length !== idsUnicos.size) {
-            throw new Error('IDs duplicados encontrados após reordenação');
-        }
-        
-        // Faz deep copy de todas as tarefas antes de atualizar
-        const tarefas = this._deepCopyTarefas(sprint.tarefas || []).map(t => 
-            t.id === tarefaId ? { ...t, cenarios: [...cenariosOrdenados] } : t
-        );
-        
-        await this.atualizarTarefas(sprintId, tarefas);
-    }
-    
-    /**
      * Rastreia mudanças entre dois cenários e retorna entrada de histórico
      * @private
      * @param {Object} cenarioAntigo - Cenário antes da atualização
