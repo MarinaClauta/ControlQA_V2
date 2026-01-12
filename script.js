@@ -1875,7 +1875,8 @@ const _renderizarSprintsDashboardOriginal = async () => {
     sprintsOrdenadas.forEach(sprint => {
         const card = document.createElement('div');
         card.className = 'sprint-card bg-white rounded-lg border p-6 cursor-pointer fade-in';
-        card.style.borderColor = 'var(--color-border)';
+        card.style.borderColor = 'var(--color-action-primary)';
+        card.style.backgroundColor = 'var(--color-border)';
         card.setAttribute('data-sprint-id', sprint.id);
         
         // Hover effects - removidos pois já estão no CSS modular
@@ -1941,7 +1942,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
                         </div>
-                        <h3 class="text-base font-semibold truncate" style="color: rgb(55, 53, 47);">${escapeHtml(sprint.nome)}</h3>
+                        <h3 class="text-base font-semibold truncate" style="color: var(--color-bg);">${escapeHtml(sprint.nome)}</h3>
                     </div>
                     ${sprint.descricao ? `
                     <p class="text-sm mt-2 line-clamp-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(sprint.descricao)}</p>
@@ -1968,9 +1969,9 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     <button 
                         class="btn-editar-sprint-dashboard p-1.5 rounded transition-colors"
                         data-sprint-id="${sprint.id}"
-                        style="color: rgba(55, 53, 47, 0.65);"
+                        style="color: var(--color-bg-secondary);"
                         onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'"
-                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-bg-secondary)'"
                         title="Editar Sprint"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1982,9 +1983,9 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     <button 
                         class="btn-compartilhar-sprint-dashboard p-1.5 rounded transition-colors"
                         data-sprint-id="${sprint.id}"
-                        style="color: rgba(55, 53, 47, 0.65);"
+                        style="color: var(--color-bg-secondary);"
                         onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'"
-                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-bg-secondary)'"
                         title="Compartilhar Sprint"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2015,25 +2016,25 @@ const _renderizarSprintsDashboardOriginal = async () => {
                         <svg width="13.9" height="13.9" style="color: var(--color-action-primary); flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                         </svg>
-                        <span class="text-xs font-medium truncate" style="color: rgba(55, 53, 47, 0.65);">Tarefas</span>
+                        <span class="text-xs font-medium truncate" style="color: var(--color-bg);">Tarefas</span>
                     </div>
-                    <div class="text-xl font-semibold truncate" style="color: rgb(55, 53, 47);">${tarefasCount}</div>
+                    <div class="text-xl font-semibold truncate" style="color: var(--color-bg);">${tarefasCount}</div>
                 </div>
                 <div class="px-3 py-2 rounded flex-1 min-w-0" style="background: rgba(34, 197, 94, 0.1); opacity: 1; border: 1px solid rgba(34, 197, 94, 1); border-opacity: 0.3; display: flex; flex-direction: column; justify-content: center;">
                     <div class="flex items-center gap-2 mb-1">
                         <svg width="13.9" height="13.9" style="color: var(--color-status-aprovado); flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
-                        <span class="text-xs font-medium truncate" style="color: rgba(55, 53, 47, 0.65);">Cenários</span>
+                        <span class="text-xs font-medium truncate" style="color: var(--color-bg-elevated);">Cenários</span>
                     </div>
-                    <div class="text-xl font-semibold truncate" style="color: rgb(55, 53, 47);">${cenariosCount}</div>
+                    <div class="text-xl font-semibold truncate" style="color: var(--color-bg);">${cenariosCount}</div>
                 </div>
             </div>
             
             <!-- Taxa de Aprovação -->
             <div class="pt-4 border-t" style="border-color: var(--color-border);">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-medium" style="color: var(--color-text-secondary);">Taxa de Aprovação</span>
+                    <span class="text-xs font-medium" style="color: var(--color-action-primary);">Taxa de Aprovação</span>
                     <span class="text-sm font-semibold" style="color: ${corTaxa};">${taxaAprovacaoFinal}%</span>
                 </div>
                 <div class="w-full h-2 rounded-full overflow-hidden" style="background: rgba(55, 53, 47, 0.1);">
@@ -2044,7 +2045,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
             <!-- Informações Adicionais -->
             <div class="mt-4 pt-4 border-t" style="border-color: var(--color-border);">
                 ${sprint.criadaEm ? `
-                <div class="flex items-center gap-1.5 mb-3 text-sm" style="color: var(--color-text-secondary);">
+                <div class="flex items-center gap-1.5 mb-3 text-sm" style="color: var(--color-bg);">
                     <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                     </svg>
@@ -2063,7 +2064,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
             
             ${!estaNaLixeira ? `
             <!-- Indicador de clique -->
-            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: rgba(55, 53, 47, 0.09); color: rgba(55, 53, 47, 0.4);">
+            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: rgba(55, 53, 47, 0.09); color: var(--color-bg-secondary);">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path>
                 </svg>
@@ -8568,7 +8569,9 @@ function renderizarBibliotecaDocumentos() {
         console.warn('Elemento biblioteca-lista não encontrado!');
         return;
     }
-    const termo = (document.getElementById('biblioteca-busca')?.value || '').toLowerCase();
+    const buscaHeader = document.getElementById('biblioteca-busca');
+    const buscaBreadcrumb = document.getElementById('biblioteca-busca-breadcrumb');
+    const termo = ((buscaHeader?.value || buscaBreadcrumb?.value) || '').toLowerCase();
     
     // Filtra documentos pela pasta atual
     let docs = tiptapDocumentsList.filter(d => {
@@ -8697,6 +8700,7 @@ function renderizarBibliotecaDocumentos() {
         
         const card = document.createElement('div');
         card.className = 'bg-white rounded-xl border cursor-pointer transition-all hover:shadow-lg group h-full flex flex-col';
+        card.style.backgroundColor = 'var(--color-bg-secondary)';
         card.style.borderColor = 'var(--color-border)';
         card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
         card.setAttribute('onmouseover', "this.style.boxShadow='rgba(102, 126, 234, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(102, 126, 234, 0.3)'");
@@ -8822,6 +8826,7 @@ function renderizarBibliotecaDocumentos() {
         
         const card = document.createElement('div');
         card.className = 'bg-white rounded-xl border cursor-move transition-all hover:shadow-lg group h-full flex flex-col';
+        card.style.backgroundColor = 'rgba(17, 24, 39, 1)';
         card.style.borderColor = 'var(--color-border)';
         card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
         card.setAttribute('onmouseover', "this.style.boxShadow='rgba(46, 170, 220, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(46, 170, 220, 0.3)'");
@@ -8837,13 +8842,13 @@ function renderizarBibliotecaDocumentos() {
                         </svg>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-base font-semibold mb-2 line-clamp-2" style="color: rgb(55, 53, 47); word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
+                        <h3 class="text-base font-semibold mb-2 line-clamp-2" style="color: var(--color-bg); word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
                         ${atualizadoStr ? `
                             <div class="flex items-center gap-2 text-xs" style="color: rgba(55, 53, 47, 0.5);">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                <svg class="w-3.5 h-3.5" style="color: rgba(0, 0, 0, 1);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="color: rgba(79, 70, 229, 1);" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
-                                <span>${atualizadoStr} às ${atualizadoTime}</span>
+                                <span style="color: var(--color-bg-secondary);">${atualizadoStr} às ${atualizadoTime}</span>
                             </div>
                         ` : ''}
                     </div>
@@ -8852,23 +8857,23 @@ function renderizarBibliotecaDocumentos() {
                     <button class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-90 flex-1 min-w-[80px]" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%); color: white;" data-action="editar" data-id="${d.id}">
                         Editar
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.12); color: var(--color-bg-secondary); border-width: 1px; border-color: var(--color-action-primary);" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" style="color: rgba(46, 170, 220, 1);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: var(--color-bg-secondary); border-width: 1px; border-color: var(--color-action-primary);" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" style="color: rgba(46, 170, 220, 1);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: var(--color-bg-secondary); border-width: 1px; border-color: var(--color-action-primary);" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" style="color: rgba(46, 170, 220, 1);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: rgb(55, 53, 47);" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: var(--color-bg-secondary); color: var(--color-bg-secondary); border-width: 1px; border-color: var(--color-action-primary);" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                        <svg class="w-4 h-4" style="color: #2EAADC;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                         </svg>
                     </button>
@@ -13119,7 +13124,26 @@ document.addEventListener('DOMContentLoaded', () => {
     // Biblioteca: busca
     const busca = document.getElementById('biblioteca-busca');
     if (busca) {
-        busca.addEventListener('input', () => renderizarBibliotecaDocumentos());
+        busca.addEventListener('input', () => {
+            // Sincroniza com o campo do breadcrumb se existir
+            const buscaBreadcrumb = document.getElementById('biblioteca-busca-breadcrumb');
+            if (buscaBreadcrumb) {
+                buscaBreadcrumb.value = busca.value;
+            }
+            renderizarBibliotecaDocumentos();
+        });
+    }
+    // Biblioteca: busca no breadcrumb
+    const buscaBreadcrumb = document.getElementById('biblioteca-busca-breadcrumb');
+    if (buscaBreadcrumb) {
+        buscaBreadcrumb.addEventListener('input', () => {
+            // Sincroniza com o campo do header se existir
+            const buscaHeader = document.getElementById('biblioteca-busca');
+            if (buscaHeader) {
+                buscaHeader.value = buscaBreadcrumb.value;
+            }
+            renderizarBibliotecaDocumentos();
+        });
     }
     // Biblioteca: delegação de eventos para ações nos cards
     const lista = document.getElementById('biblioteca-lista');
