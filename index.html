@@ -4065,8 +4065,10 @@
                         pdf.text(defaultConfig.footerText, pageWidth / 2, pageHeight - 5, { align: 'center' });
                     }
 
-                    const fileSuffix = taskName ? taskName.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '_').slice(0, 40) : 'testes';
-                    pdf.save(`evidencias_${fileSuffix}.pdf`);
+                    const safeTaskName = taskName
+                        ? taskName.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, ' ').slice(0, 80)
+                        : 'Tarefa';
+                    pdf.save(`Test Evidence - ${safeTaskName}.pdf`);
                     showSuccess();
                 } catch (error) {
                     console.error(error);
