@@ -1,0 +1,48 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper function para validar se usuário está autenticado
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function para validar tipo de arquivo
+    function isValidFileType() {
+      return request.resource.contentType.matches('image/.*') ||
+             request.resource.contentType.matches('video/.*');
+    }
+    
+    // Helper function para validar tamanho (10MB)
+    function isValidFileSize() {
+      return request.resource.size < 10 * 1024 * 1024;
+    }
+    
+    // Regras para evidências
+    match /evidencias/{userId}/{sprintId}/{tarefaId}/{cenarioId}/{fileName} {
+      // Permite upload apenas para usuários autenticados
+      // O usuário deve fazer upload apenas para sua própria pasta
+      allow write: if isAuthenticated() &&
+                     request.auth.uid == userId &&
+                     isValidFileType() &&
+                     isValidFileSize();
+      
+      // Permite leitura para usuários autenticados
+      // Nota: A validação de acesso ao recurso (sprint/tarefa/cenário) 
+      // deve ser feita no código da aplicação consultando o Firestore
+      // O Storage não tem acesso direto ao Firestore para validar compartilhamento
+      allow read: if isAuthenticated();
+      
+      // Permite delete apenas para o dono do arquivo
+      allow delete: if isAuthenticated() &&
+                      request.auth.uid == userId;
+    }
+    
+    // Regra padrão: nega acesso a qualquer outro caminho
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

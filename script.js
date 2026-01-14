@@ -76,6 +76,8 @@ import {
 // Importa auth e funções do Firestore do módulo de configuração do Firebase (já inicializado)
 // db não é mais necessário pois usamos firestoreService (que agora usa Realtime Database)
 import { auth, db, getDoc, doc } from './js/config/firebase.js';
+// Importa serviço de upload de imagens
+import { imageUploadService } from './js/services/ImageUploadService.js';
 
 // Importa funções do Firestore necessárias para queries filtradas
 import { 
@@ -9499,19 +9501,47 @@ const renderizarListaEvidencias = () => {
     listaEl.innerHTML = evidenciasTemporarias.map((evidencia, index) => {
         if (evidencia.tipo === 'arquivo') {
             const isVideo = evidencia.tipoArquivo === 'video';
+            const isUploading = evidencia.uploading === true;
+            const imageSrc = evidencia.thumbnail || evidencia.dados;
+            const isBase64 = imageUploadService.isBase64(evidencia.dados);
+            const isStorageURL = imageUploadService.isStorageURL(evidencia.dados);
+            
+            // Se está fazendo upload, mostra indicador de progresso
+            if (isUploading) {
+                const progress = evidencia.progress || 0;
+                return `
+                    <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
+                        <div class="flex items-center gap-3 flex-1 min-w-0">
+                            <div class="w-16 h-16 bg-gray-200 rounded flex items-center justify-center">
+                                <svg class="w-8 h-8 text-gray-400 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                </svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(evidencia.nome)}</p>
+                                <p class="text-xs text-gray-500">Enviando... ${Math.round(progress)}%</p>
+                                <div class="w-full bg-gray-200 rounded-full h-1.5 mt-1">
+                                    <div class="bg-blue-600 h-1.5 rounded-full transition-all" style="width: ${progress}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
             return `
                 <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         ${isVideo ? 
                             `<video src="${evidencia.dados}" class="w-16 h-16 object-cover rounded" controls></video>` :
-                            `<img src="${evidencia.dados}" alt="${evidencia.nome}" class="w-16 h-16 object-cover rounded">`
+                            `<img src="${imageSrc}" alt="${evidencia.nome}" class="w-16 h-16 object-cover rounded" ${isStorageURL ? 'loading="lazy"' : ''}>`
                         }
                         <div class="flex-1 min-w-0">
                             <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(evidencia.nome)}</p>
-                            <p class="text-xs text-gray-500">Arquivo ${isVideo ? 'vídeo' : 'imagem'}</p>
+                            <p class="text-xs text-gray-500">Arquivo ${isVideo ? 'vídeo' : 'imagem'}${isStorageURL ? ' (Storage)' : isBase64 ? ' (Local)' : ''}</p>
                         </div>
                     </div>
-                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${index}">
+                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${index}" data-storage-path="${evidencia.storagePath || ''}">
                         Remover
                     </button>
                 </div>
@@ -9539,8 +9569,21 @@ const renderizarListaEvidencias = () => {
 
     // Adiciona event listeners para botões de remover
     listaEl.querySelectorAll('.btn-remover-evidencia').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async (e) => {
             const index = parseInt(e.target.dataset.index);
+            const evidencia = evidenciasTemporarias[index];
+            const storagePath = e.target.dataset.storagePath;
+            
+            // Se tem storagePath, deleta do Storage
+            if (storagePath && evidencia && imageUploadService.isStorageURL(evidencia.dados)) {
+                try {
+                    await imageUploadService.deleteImage(storagePath);
+                } catch (error) {
+                    console.error('Erro ao deletar imagem do Storage:', error);
+                    // Continua mesmo se falhar ao deletar do Storage
+                }
+            }
+            
             evidenciasTemporarias.splice(index, 1);
             renderizarListaEvidencias();
             atualizarEvidenciasHidden();
@@ -9939,9 +9982,25 @@ function dataURLtoBlob(dataURL) {
 function normalizarEvidencias(evidencia) {
     if (!evidencia) return [];
     
-    // Se já é array, retorna como está
+    // Se já é array, retorna como está (normaliza cada item)
     if (Array.isArray(evidencia)) {
-        return evidencia;
+        return evidencia.map(ev => {
+            // Se já está no formato correto, retorna como está
+            if (ev.tipo && ev.dados) {
+                return ev;
+            }
+            // Se é string (formato antigo), converte
+            if (typeof ev === 'string' && ev.trim() !== '') {
+                const tipoArquivo = ev.startsWith('data:video/') ? 'video' : 'imagem';
+                return {
+                    tipo: 'arquivo',
+                    dados: ev,
+                    nome: tipoArquivo === 'video' ? 'evidencia.mp4' : 'evidencia.png',
+                    tipoArquivo: tipoArquivo
+                };
+            }
+            return ev;
+        });
     }
     
     // Se é string (formato antigo), converte para array
@@ -10363,23 +10422,47 @@ const exportarTarefa = async (sprintId, tarefaId) => {
 
         // 2. Adiciona evidências ao ZIP
         const evidenciasFolder = folder.folder('evidencias');
-        tarefa.cenarios.forEach((c, idx) => {
+        for (const [cIdx, c] of tarefa.cenarios.entries()) {
             const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
-            evidencias.forEach((evidencia, evIdx) => {
+            for (const [evIdx, evidencia] of evidencias.entries()) {
                 if (evidencia.tipo === 'arquivo') {
-                    const isVideo = evidencia.tipoArquivo === 'video';
-                    const ext = isVideo ? 'mp4' : (evidencia.nome.includes('jpeg') || evidencia.nome.includes('jpg') ? 'jpg' : 'png');
-                    const blob = dataURLtoBlob(evidencia.dados);
-                    const fileName = evidencia.nome || `evidencia-${c.id}-${idx + 1}-${evIdx + 1}.${ext}`;
-                    evidenciasFolder.file(fileName, blob);
+                    try {
+                        const isVideo = evidencia.tipoArquivo === 'video';
+                        const ext = isVideo ? 'mp4' : (evidencia.nome.includes('jpeg') || evidencia.nome.includes('jpg') ? 'jpg' : 'png');
+                        let blob;
+                        
+                        // Se é URL do Storage, baixa a imagem
+                        if (imageUploadService.isStorageURL(evidencia.dados)) {
+                            const response = await fetch(evidencia.dados);
+                            blob = await response.blob();
+                        } else if (imageUploadService.isBase64(evidencia.dados)) {
+                            // Se é base64, converte para blob
+                            blob = dataURLtoBlob(evidencia.dados);
+                        } else {
+                            // Fallback: tenta baixar se for URL válida
+                            try {
+                                const response = await fetch(evidencia.dados);
+                                blob = await response.blob();
+                            } catch {
+                                console.warn(`Não foi possível baixar evidência: ${evidencia.nome}`);
+                                continue;
+                            }
+                        }
+                        
+                        const fileName = evidencia.nome || `evidencia-${c.id}-${cIdx + 1}-${evIdx + 1}.${ext}`;
+                        evidenciasFolder.file(fileName, blob);
+                    } catch (error) {
+                        console.error(`Erro ao processar evidência ${evidencia.nome}:`, error);
+                        // Continua com outras evidências mesmo se uma falhar
+                    }
                 } else if (evidencia.tipo === 'link') {
                     // Cria arquivo de texto com o link
                     const titulo = evidencia.titulo || evidencia.nome || 'Link';
                     const linkContent = `Evidence Link\n\nTitle: ${titulo}\nURL: ${evidencia.dados}\nScenario: ${c.id}`;
-                    evidenciasFolder.file(`link-evidencia-${c.id}-${idx + 1}-${evIdx + 1}.txt`, linkContent);
+                    evidenciasFolder.file(`link-evidencia-${c.id}-${cIdx + 1}-${evIdx + 1}.txt`, linkContent);
                 }
-            });
-        });
+            }
+        }
 
         // 3. Adiciona JSON com dados completos
         const dadosExport = {
@@ -11963,34 +12046,123 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     // 15. Evento: Upload de Múltiplas Evidências (View)
-    document.getElementById('cenario-evidencia-file-view').addEventListener('change', (e) => {
+    document.getElementById('cenario-evidencia-file-view').addEventListener('change', async (e) => {
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
 
-        files.forEach(file => {
-            // Valida tamanho (10MB)
-            if (file.size > 10 * 1024 * 1024) {
-                mostrarModalAviso(`O arquivo "${file.name}" excede o tamanho máximo de 10MB.`, 'Arquivo muito grande');
-                return;
+        // Verifica se há sprint, tarefa e cenário selecionados
+        if (!sprintSelecionadaId || !tarefaSelecionadaId) {
+            mostrarModalAviso('Selecione uma Sprint e uma Tarefa antes de adicionar evidências.', 'Atenção');
+            e.target.value = '';
+            return;
+        }
+
+        const cenarioId = document.getElementById('cenario-id-view')?.value || 'novo';
+        const currentUser = auth.currentUser;
+        
+        if (!currentUser) {
+            mostrarModalAviso('Você precisa estar autenticado para fazer upload de evidências.', 'Autenticação necessária');
+            e.target.value = '';
+            return;
+        }
+
+        // Para cada arquivo, faz upload ou usa base64 (fallback)
+        for (const file of files) {
+            // Valida arquivo
+            const validation = imageUploadService.validateFile(file);
+            if (!validation.valid) {
+                mostrarModalAviso(validation.error, 'Arquivo inválido');
+                continue;
             }
 
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                const base64Data = event.target.result;
-                const tipoArquivo = file.type.startsWith('video/') ? 'video' : 'imagem';
-                
-                evidenciasTemporarias.push({
-                    tipo: 'arquivo',
-                    dados: base64Data,
-                    nome: file.name,
-                    tipoArquivo: tipoArquivo
-                });
-                
-                renderizarListaEvidencias();
-                atualizarEvidenciasHidden();
-            };
-            reader.readAsDataURL(file);
-        });
+            const tipoArquivo = file.type.startsWith('video/') ? 'video' : 'imagem';
+            
+            // Se arquivo é pequeno (< 100KB) ou é vídeo, usa base64 (compatibilidade)
+            // Caso contrário, faz upload para Storage
+            if (file.size < 100 * 1024 || tipoArquivo === 'video') {
+                // Usa base64 para arquivos pequenos ou vídeos (compatibilidade)
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const base64Data = event.target.result;
+                    evidenciasTemporarias.push({
+                        tipo: 'arquivo',
+                        dados: base64Data,
+                        nome: file.name,
+                        tipoArquivo: tipoArquivo
+                    });
+                    renderizarListaEvidencias();
+                    atualizarEvidenciasHidden();
+                };
+                reader.readAsDataURL(file);
+            } else {
+                // Faz upload para Storage
+                try {
+                    // Gera caminho no Storage
+                    const storagePath = imageUploadService.generateStoragePath(
+                        currentUser.uid,
+                        sprintSelecionadaId,
+                        tarefaSelecionadaId,
+                        cenarioId,
+                        file.name
+                    );
+
+                    // Mostra indicador de upload
+                    const tempId = `upload-${Date.now()}-${Math.random()}`;
+                    evidenciasTemporarias.push({
+                        tipo: 'arquivo',
+                        dados: null, // Será preenchido após upload
+                        nome: file.name,
+                        tipoArquivo: tipoArquivo,
+                        uploading: true,
+                        tempId: tempId,
+                        progress: 0
+                    });
+                    renderizarListaEvidencias();
+
+                    // Faz upload
+                    const result = await imageUploadService.uploadImage(
+                        file,
+                        storagePath,
+                        {
+                            optimize: true,
+                            generateThumbnail: true
+                        },
+                        (progress) => {
+                            // Atualiza progresso
+                            const evidencia = evidenciasTemporarias.find(e => e.tempId === tempId);
+                            if (evidencia) {
+                                evidencia.progress = progress;
+                                renderizarListaEvidencias();
+                            }
+                        }
+                    );
+
+                    // Atualiza evidência com URL
+                    const evidenciaIndex = evidenciasTemporarias.findIndex(e => e.tempId === tempId);
+                    if (evidenciaIndex !== -1) {
+                        evidenciasTemporarias[evidenciaIndex] = {
+                            tipo: 'arquivo',
+                            dados: result.url,
+                            nome: file.name,
+                            tipoArquivo: tipoArquivo,
+                            storagePath: result.storagePath,
+                            thumbnail: result.thumbnail || null
+                        };
+                    }
+
+                    renderizarListaEvidencias();
+                    atualizarEvidenciasHidden();
+                } catch (error) {
+                    console.error('Erro ao fazer upload:', error);
+                    mostrarModalErro(`Erro ao fazer upload de "${file.name}": ${error.message}`, 'Erro no Upload');
+                    
+                    // Remove evidência temporária em caso de erro
+                    const tempId = `upload-${Date.now()}-${Math.random()}`;
+                    evidenciasTemporarias = evidenciasTemporarias.filter(e => e.tempId !== tempId);
+                    renderizarListaEvidencias();
+                }
+            }
+        }
 
         // Limpa o input para permitir selecionar o mesmo arquivo novamente
         e.target.value = '';
