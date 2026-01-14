@@ -3886,18 +3886,24 @@
 
             function handleFiles(files) {
                 hideMessages();
-                const imageFiles = Array.from(files).filter((file) => (
-                    file.type === 'image/png' || file.type === 'image/jpeg' || file.type === 'image/jpg'
-                ));
+                const imageFiles = Array.from(files)
+                    .filter((file) => (
+                        file.type === 'image/png' || file.type === 'image/jpeg' || file.type === 'image/jpg'
+                    ))
+                    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
                 if (imageFiles.length === 0) {
                     console.warn('Nenhuma imagem PNG/JPG válida foi selecionada.');
                     return;
                 }
 
-                imageFiles.forEach((file) => {
-                    const reader = new FileReader();
-                    reader.onload = async (e) => {
-                        const rawData = e.target.result;
+                (async () => {
+                    for (const file of imageFiles) {
+                        const rawData = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = (e) => resolve(e.target.result);
+                            reader.onerror = () => reject(new Error('Erro ao ler arquivo.'));
+                            reader.readAsDataURL(file);
+                        });
                         try {
                             const normalized = await normalizeImageData(rawData);
                             state.images.push({
@@ -3908,12 +3914,10 @@
                             });
                         } catch (error) {
                             console.warn('Falha ao normalizar imagem:', file.name, error);
-                        } finally {
-                            updateUI();
                         }
-                    };
-                    reader.readAsDataURL(file);
-                });
+                    }
+                    updateUI();
+                })();
             }
 
             function normalizeImageData(dataUrl) {
