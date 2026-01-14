@@ -2512,6 +2512,17 @@
                             class="pdf-evidencias-input"
                         >
                     </div>
+                    <div class="mb-6">
+                        <label for="pdf-evidencias-user-name" class="block text-sm font-semibold text-gray-600 mb-2">
+                            Nome do usuário
+                        </label>
+                        <input
+                            type="text"
+                            id="pdf-evidencias-user-name"
+                            placeholder="Ex.: Maria Silva"
+                            class="pdf-evidencias-input"
+                        >
+                    </div>
 
                     <div class="pdf-evidencias-upload-area" id="pdf-evidencias-upload-area">
                         <div class="pdf-evidencias-upload-icon">📁</div>
@@ -3751,6 +3762,7 @@
         (function() {
             const defaultConfig = {
                 documentTitle: 'Gerador de Evidências PDF',
+                projectName: '',
                 footerText: 'Documento gerado automaticamente'
             };
 
@@ -3765,6 +3777,7 @@
                     title: document.getElementById('pdf-evidencias-title'),
                     subtitle: document.getElementById('pdf-evidencias-subtitle'),
                     taskNameInput: document.getElementById('pdf-evidencias-task-name'),
+                    userNameInput: document.getElementById('pdf-evidencias-user-name'),
                     taskNameDisplay: document.getElementById('pdf-evidencias-task-display'),
                     uploadArea: document.getElementById('pdf-evidencias-upload-area'),
                     fileInput: document.getElementById('pdf-evidencias-file-input'),
@@ -3903,7 +3916,7 @@
 
             async function generatePdf() {
                 if (!state.elements) return;
-                const { generateBtn, taskNameInput } = state.elements;
+                const { generateBtn, taskNameInput, userNameInput } = state.elements;
                 if (!generateBtn) return;
                 if (state.images.length === 0) {
                     showError('Selecione imagens PNG ou JPG para gerar o PDF.');
@@ -3927,23 +3940,35 @@
                     const pageWidth = 210;
                     const pageHeight = 297;
                     const margin = 20;
-                    const headerHeight = 25;
+                    const headerHeightFallback = 25;
                     const usableWidth = pageWidth - (2 * margin);
                     const baseUsableHeight = pageHeight - (2 * margin) - 20;
                     const taskName = taskNameInput?.value?.trim();
+                    const userName = userNameInput?.value?.trim();
+
+                    let headerHeight = headerHeightFallback;
+                    let currentY = margin;
 
                     pdf.setFontSize(18);
-                    pdf.text(defaultConfig.documentTitle, pageWidth / 2, margin, { align: 'center' });
+                    pdf.text(defaultConfig.documentTitle, pageWidth / 2, currentY, { align: 'center' });
+                    currentY += 8;
 
-                    pdf.setFontSize(12);
-                    pdf.text(defaultConfig.projectName, pageWidth / 2, margin + 8, { align: 'center' });
+                    if (defaultConfig.projectName) {
+                        pdf.setFontSize(12);
+                        pdf.text(defaultConfig.projectName, pageWidth / 2, currentY, { align: 'center' });
+                        currentY += 7;
+                    }
 
                     pdf.setFontSize(10);
                     const date = new Date().toLocaleDateString('pt-BR');
-                    pdf.text(`Data: ${date}`, pageWidth / 2, margin + 15, { align: 'center' });
-                    if (taskName) {
-                        pdf.text(`Tarefa: ${taskName}`, pageWidth / 2, margin + 21, { align: 'center' });
+                    pdf.text(`Data: ${date}`, pageWidth / 2, currentY, { align: 'center' });
+                    currentY += 6;
+                    if (userName) {
+                        pdf.text(`Usuário: ${userName}`, pageWidth / 2, currentY, { align: 'center' });
+                        currentY += 6;
                     }
+                    headerHeight = currentY - margin;
+
 
                     for (let i = 0; i < state.images.length; i++) {
                         if (i > 0) {
