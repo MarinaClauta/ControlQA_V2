@@ -3761,7 +3761,7 @@
     <script>
         (function() {
             const defaultConfig = {
-                documentTitle: 'Gerador de Evidências PDF',
+                documentTitle: 'Test Evidence',
                 projectName: '',
                 footerText: 'Automatically generated document'
             };
@@ -4003,7 +4003,7 @@
                     pdf.text(`Date: ${date}`, pageWidth / 2, currentY, { align: 'center' });
                     currentY += 6;
                     if (userName) {
-                        pdf.text(`Usuário: ${userName}`, pageWidth / 2, currentY, { align: 'center' });
+                        pdf.text(`User: ${userName}`, pageWidth / 2, currentY, { align: 'center' });
                         currentY += 6;
                     }
                     headerHeight = currentY - margin;
@@ -4021,7 +4021,7 @@
                         });
 
                         pdf.setFontSize(11);
-                        const imageTitle = `Imagem: ${state.images[i].name}`;
+                        const imageTitle = `Image: ${state.images[i].name}`;
                         const titleLines = pdf.splitTextToSize(imageTitle, usableWidth);
                         const titleY = margin + headerHeight + 4;
                         pdf.text(titleLines, margin, titleY);
@@ -4055,7 +4055,7 @@
                             console.warn('Falha ao adicionar imagem no PDF:', state.images[i].name, error);
                             pdf.setFontSize(10);
                             pdf.setTextColor(180, 0, 0);
-                            pdf.text('Não foi possível renderizar esta imagem.', margin, yOffset + 10);
+                            pdf.text('Unable to render this image.', margin, yOffset + 10);
                         }
 
                         pdf.setFontSize(9);
