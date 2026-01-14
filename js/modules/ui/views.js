@@ -4,7 +4,7 @@
 
 /**
  * Mostra uma view específica e oculta as demais
- * @param {string} view - Nome da view a ser exibida ('app', 'dashboard', 'login', 'signup', 'forgot', 'reset', 'editor', 'biblioteca')
+ * @param {string} view - Nome da view a ser exibida ('app', 'dashboard', 'login', 'signup', 'forgot', 'reset', 'editor', 'biblioteca', 'gerador-evidencias')
  */
 export const mostrarView = (view) => {
     // Acessa variáveis globais necessárias (serão injetadas via dependências futuramente)
@@ -27,6 +27,7 @@ export const mostrarView = (view) => {
     const bibliotecaView = document.getElementById('view-biblioteca-documentos');
     const geradorUsuariosView = document.getElementById('view-gerador-usuarios');
     const viewCenarios = document.getElementById('view-cenarios');
+    const geradorEvidenciasView = document.getElementById('view-gerador-evidencias');
     const header = document.querySelector('header');
     const sidebar = document.getElementById('sidebar-navigation');
     
@@ -43,6 +44,7 @@ export const mostrarView = (view) => {
         if (bibliotecaView) bibliotecaView.classList.add('hidden');
         if (geradorUsuariosView) geradorUsuariosView.classList.add('hidden');
         if (viewCenarios) viewCenarios.classList.add('hidden');
+        if (geradorEvidenciasView) geradorEvidenciasView.classList.add('hidden');
         if (header) header.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
         
@@ -102,6 +104,10 @@ export const mostrarView = (view) => {
         geradorUsuariosView.classList.add('hidden');
         geradorUsuariosView.style.setProperty('display', 'none', 'important');
     }
+    if (geradorEvidenciasView) {
+        geradorEvidenciasView.classList.add('hidden');
+        geradorEvidenciasView.style.setProperty('display', 'none', 'important');
+    }
     if (viewCenarios) {
         viewCenarios.classList.add('hidden');
         viewCenarios.style.setProperty('display', 'none', 'important');
@@ -145,6 +151,11 @@ export const mostrarView = (view) => {
             geradorUsuariosView.classList.remove('hidden');
             geradorUsuariosView.style.setProperty('display', 'block', 'important');
         }
+    } else if (view === 'gerador-evidencias') {
+        if (geradorEvidenciasView) {
+            geradorEvidenciasView.classList.remove('hidden');
+            geradorEvidenciasView.style.setProperty('display', 'block', 'important');
+        }
     }
     
     // Atualizar estado ativo do menu
@@ -157,6 +168,7 @@ export const mostrarView = (view) => {
             (view === 'app' && dataView === 'app') ||
             (view === 'dashboard' && dataView === 'dashboard') ||
             (view === 'gerador-usuarios' && dataView === 'gerador-usuarios') ||
+            (view === 'gerador-evidencias' && dataView === 'gerador-evidencias') ||
             (view === 'settings' && dataView === 'settings')) {
             item.classList.add('active');
             // Aplicar estilo ativo inline para garantir

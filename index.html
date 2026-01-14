@@ -594,6 +594,270 @@
                 grid-column: 2 !important;
             }
         }
+
+        /* View: Gerador de Evidências PDF */
+        .pdf-evidencias-page {
+            min-height: calc(100vh - 4rem);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #1a202c;
+            padding: 2rem 1.5rem;
+        }
+
+        .pdf-evidencias-container {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .pdf-evidencias-card {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            padding: 2.5rem;
+        }
+
+        .pdf-evidencias-title {
+            font-size: 2.25rem;
+            font-weight: 800;
+            margin: 0 0 0.5rem 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .pdf-evidencias-subtitle {
+            color: #718096;
+            font-size: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .pdf-evidencias-upload-area {
+            border: 3px dashed #cbd5e0;
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f7fafc;
+            margin-bottom: 2rem;
+        }
+
+        .pdf-evidencias-upload-area:hover {
+            border-color: #667eea;
+            background: #edf2f7;
+            transform: translateY(-2px);
+        }
+
+        .pdf-evidencias-upload-area.dragover {
+            border-color: #667eea;
+            background: #e6fffa;
+        }
+
+        .pdf-evidencias-upload-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .pdf-evidencias-upload-text {
+            font-size: 1.1rem;
+            color: #4a5568;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .pdf-evidencias-upload-hint {
+            font-size: 0.9rem;
+            color: #a0aec0;
+        }
+
+        .pdf-evidencias-info {
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .pdf-evidencias-input {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: #f7fafc;
+            color: #1a202c;
+            font-size: 0.95rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .pdf-evidencias-input::placeholder {
+            color: #a0aec0;
+        }
+
+        .pdf-evidencias-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+            background: #ffffff;
+        }
+
+        .pdf-evidencias-info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .pdf-evidencias-info-row:last-child {
+            border-bottom: none;
+        }
+
+        .pdf-evidencias-info-label {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .pdf-evidencias-info-value {
+            color: #667eea;
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+
+        .pdf-evidencias-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .pdf-evidencias-preview-item {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            background: #f7fafc;
+            padding: 0.5rem;
+        }
+
+        .pdf-evidencias-preview-item img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        .pdf-evidencias-preview-name {
+            font-size: 0.75rem;
+            color: #4a5568;
+            margin-top: 0.5rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pdf-evidencias-remove-btn {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            background: #f56565;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            opacity: 0;
+        }
+
+        .pdf-evidencias-preview-item:hover .pdf-evidencias-remove-btn {
+            opacity: 1;
+        }
+
+        .pdf-evidencias-remove-btn:hover {
+            background: #c53030;
+            transform: scale(1.1);
+        }
+
+        .pdf-evidencias-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .pdf-evidencias-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .pdf-evidencias-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pdf-evidencias-btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+            margin-top: 1rem;
+        }
+
+        .pdf-evidencias-btn-secondary:hover:not(:disabled) {
+            background: #cbd5e0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .pdf-evidencias-spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: pdf-evidencias-spin 0.8s linear infinite;
+        }
+
+        @keyframes pdf-evidencias-spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .pdf-evidencias-success {
+            background: #c6f6d5;
+            color: #22543d;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+        }
+
+        .pdf-evidencias-error {
+            background: #fed7d7;
+            color: #742a2a;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body class="bg-gray-50 font-sans">
@@ -607,6 +871,7 @@
                     'view-app', 'view-dashboard', 'view-cenarios', 
                     'view-editar-cenario', 'view-editor-documentos', 
                     'view-biblioteca-documentos', 'view-gerador-usuarios',
+                    'view-gerador-evidencias',
                     'view-signup', 'view-forgot-password', 'view-reset-password'
                 ];
                 viewsToHide.forEach(id => {
@@ -788,6 +1053,12 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
                         </svg>
                         <span class="truncate">Gerador de Usuários</span>
+                    </button>
+                    <button id="btn-open-gerador-evidencias" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="gerador-evidencias">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h6l5 5v11a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <span class="truncate">Gerador de Evidências</span>
                     </button>
                 </div>
             </div>
@@ -2221,6 +2492,60 @@
         </div>
     </section>
 
+    <!-- View: Gerador de Evidências PDF -->
+    <section id="view-gerador-evidencias" class="pt-16 lg:pt-0 lg:pl-64 pb-24 lg:pb-8 hidden">
+        <div id="pdf-evidencias-root" class="pdf-evidencias-page">
+            <div class="pdf-evidencias-container">
+                <div class="pdf-evidencias-card">
+                    <h1 id="pdf-evidencias-title" class="pdf-evidencias-title">
+                        Test Evidence <span id="pdf-evidencias-task-display"></span>
+                    </h1>
+
+                    <div class="mb-6">
+                        <label for="pdf-evidencias-task-name" class="block text-sm font-semibold text-gray-600 mb-2">
+                            Nome da tarefa
+                        </label>
+                        <input
+                            type="text"
+                            id="pdf-evidencias-task-name"
+                            placeholder="Ex.: Login com usuário válido"
+                            class="pdf-evidencias-input"
+                        >
+                    </div>
+
+                    <div class="pdf-evidencias-upload-area" id="pdf-evidencias-upload-area">
+                        <div class="pdf-evidencias-upload-icon">📁</div>
+                        <div class="pdf-evidencias-upload-text">Clique para selecionar imagens</div>
+                        <div class="pdf-evidencias-upload-hint">ou arraste e solte múltiplas imagens aqui</div>
+                        <input type="file" id="pdf-evidencias-file-input" class="hidden" accept="image/png,image/jpeg" multiple>
+                    </div>
+
+                    <div id="pdf-evidencias-info" class="pdf-evidencias-info hidden">
+                        <div class="pdf-evidencias-info-row">
+                            <span class="pdf-evidencias-info-label">Imagens carregadas</span>
+                            <span class="pdf-evidencias-info-value" id="pdf-evidencias-image-count">0</span>
+                        </div>
+                        <div class="pdf-evidencias-info-row">
+                            <span class="pdf-evidencias-info-label">Tamanho total</span>
+                            <span class="pdf-evidencias-info-value" id="pdf-evidencias-total-size">0 MB</span>
+                        </div>
+                    </div>
+
+                    <div id="pdf-evidencias-preview-grid" class="pdf-evidencias-preview-grid"></div>
+
+                    <button id="pdf-evidencias-generate-btn" class="pdf-evidencias-btn" disabled>
+                        <span>📄</span>
+                        <span>Gerar PDF</span>
+                    </button>
+                    <button id="pdf-evidencias-clear-btn" class="pdf-evidencias-btn pdf-evidencias-btn-secondary hidden">
+                        <span>🗑️</span>
+                        <span>Limpar tudo</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Modal: Nova Pasta -->
     <div id="modal-nova-pasta" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
         <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
@@ -3415,6 +3740,332 @@
                     originalMostrarView(view);
                     if (view === 'gerador-usuarios') {
                         setTimeout(initGeradorUsuarios, 100);
+                    }
+                };
+            }
+        })();
+    </script>
+
+    <!-- Script: Gerador de Evidências PDF -->
+    <script>
+        (function() {
+            const defaultConfig = {
+                documentTitle: 'Gerador de Evidências PDF',
+                footerText: 'Documento gerado automaticamente'
+            };
+
+            const state = {
+                images: [],
+                elements: null
+            };
+
+            function getElements() {
+                return {
+                    root: document.getElementById('pdf-evidencias-root'),
+                    title: document.getElementById('pdf-evidencias-title'),
+                    subtitle: document.getElementById('pdf-evidencias-subtitle'),
+                    taskNameInput: document.getElementById('pdf-evidencias-task-name'),
+                    taskNameDisplay: document.getElementById('pdf-evidencias-task-display'),
+                    uploadArea: document.getElementById('pdf-evidencias-upload-area'),
+                    fileInput: document.getElementById('pdf-evidencias-file-input'),
+                    previewGrid: document.getElementById('pdf-evidencias-preview-grid'),
+                    generateBtn: document.getElementById('pdf-evidencias-generate-btn'),
+                    clearBtn: document.getElementById('pdf-evidencias-clear-btn'),
+                    info: document.getElementById('pdf-evidencias-info'),
+                    imageCount: document.getElementById('pdf-evidencias-image-count'),
+                    totalSize: document.getElementById('pdf-evidencias-total-size'),
+                    successMessage: document.getElementById('pdf-evidencias-success'),
+                    errorMessage: document.getElementById('pdf-evidencias-error'),
+                    errorText: document.getElementById('pdf-evidencias-error-text')
+                };
+            }
+
+            function syncHeaderText() {
+                if (!state.elements) return;
+                const { title, subtitle } = state.elements;
+                if (title && title.textContent?.trim()) {
+                    defaultConfig.documentTitle = title.textContent.trim();
+                }
+                if (subtitle && subtitle.textContent?.trim()) {
+                    defaultConfig.projectName = subtitle.textContent.trim();
+                }
+            }
+
+            function updateTaskTitle() {
+                if (!state.elements) return;
+                const { taskNameInput, taskNameDisplay } = state.elements;
+                if (!taskNameInput || !taskNameDisplay) return;
+                const taskName = taskNameInput.value.trim();
+                taskNameDisplay.textContent = taskName ? ` - ${taskName}` : '';
+            }
+
+            function hideMessages() {
+                if (!state.elements) return;
+                state.elements.successMessage?.classList.add('hidden');
+                state.elements.errorMessage?.classList.add('hidden');
+                if (state.elements.errorText) {
+                    state.elements.errorText.textContent = 'Ocorreu um erro ao gerar o PDF.';
+                }
+            }
+
+            function showSuccess() {
+                if (!state.elements) return;
+                state.elements.errorMessage?.classList.add('hidden');
+                state.elements.successMessage?.classList.remove('hidden');
+                setTimeout(() => state.elements.successMessage?.classList.add('hidden'), 5000);
+            }
+
+            function showError(message) {
+                if (!state.elements) return;
+                state.elements.successMessage?.classList.add('hidden');
+                if (state.elements.errorText) {
+                    state.elements.errorText.textContent = message || 'Ocorreu um erro ao gerar o PDF.';
+                }
+                state.elements.errorMessage?.classList.remove('hidden');
+                setTimeout(() => state.elements.errorMessage?.classList.add('hidden'), 5000);
+            }
+
+            function updateUI() {
+                if (!state.elements) return;
+                const { previewGrid, imageCount, totalSize, info, generateBtn, clearBtn } = state.elements;
+                if (!previewGrid || !imageCount || !totalSize || !info || !generateBtn || !clearBtn) {
+                    return;
+                }
+
+                previewGrid.innerHTML = '';
+                state.images.forEach((image, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'pdf-evidencias-preview-item';
+                    item.innerHTML = `
+                        <img src="${image.data}" alt="${image.name}">
+                        <div class="pdf-evidencias-preview-name">${image.name}</div>
+                        <button class="pdf-evidencias-remove-btn" data-index="${index}">×</button>
+                    `;
+                    previewGrid.appendChild(item);
+                });
+
+                previewGrid.querySelectorAll('.pdf-evidencias-remove-btn').forEach((btn) => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const index = parseInt(btn.getAttribute('data-index'), 10);
+                        if (!Number.isNaN(index)) {
+                            state.images.splice(index, 1);
+                            updateUI();
+                        }
+                    });
+                });
+
+                const totalBytes = state.images.reduce((sum, img) => sum + img.size, 0);
+                const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
+                imageCount.textContent = state.images.length.toString();
+                totalSize.textContent = `${totalMB} MB`;
+
+                if (state.images.length > 0) {
+                    info.classList.remove('hidden');
+                    generateBtn.disabled = false;
+                    clearBtn.classList.remove('hidden');
+                } else {
+                    info.classList.add('hidden');
+                    generateBtn.disabled = true;
+                    clearBtn.classList.add('hidden');
+                }
+            }
+
+            function handleFiles(files) {
+                hideMessages();
+                const imageFiles = Array.from(files).filter((file) => (
+                    file.type === 'image/png' || file.type === 'image/jpeg' || file.type === 'image/jpg'
+                ));
+                if (imageFiles.length === 0) {
+                    console.warn('Nenhuma imagem PNG/JPG válida foi selecionada.');
+                    return;
+                }
+
+                imageFiles.forEach((file) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        state.images.push({
+                            name: file.name,
+                            data: e.target.result,
+                            size: file.size,
+                            type: file.type
+                        });
+                        updateUI();
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            function getImageFormat(type) {
+                if (type === 'image/png') return 'PNG';
+                return 'JPEG';
+            }
+
+            async function generatePdf() {
+                if (!state.elements) return;
+                const { generateBtn, taskNameInput } = state.elements;
+                if (!generateBtn) return;
+                if (state.images.length === 0) {
+                    showError('Selecione imagens PNG ou JPG para gerar o PDF.');
+                    return;
+                }
+
+                if (!window.jspdf || !window.jspdf.jsPDF) {
+                    showError('jsPDF não está disponível no momento.');
+                    return;
+                }
+
+                generateBtn.disabled = true;
+                const originalContent = generateBtn.innerHTML;
+                generateBtn.innerHTML = '<div class="pdf-evidencias-spinner"></div><span>Gerando PDF...</span>';
+                hideMessages();
+                syncHeaderText();
+
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF('p', 'mm', 'a4');
+                    const pageWidth = 210;
+                    const pageHeight = 297;
+                    const margin = 20;
+                    const headerHeight = 25;
+                    const usableWidth = pageWidth - (2 * margin);
+                    const baseUsableHeight = pageHeight - (2 * margin) - 20;
+                    const taskName = taskNameInput?.value?.trim();
+
+                    pdf.setFontSize(18);
+                    pdf.text(defaultConfig.documentTitle, pageWidth / 2, margin, { align: 'center' });
+
+                    pdf.setFontSize(12);
+                    pdf.text(defaultConfig.projectName, pageWidth / 2, margin + 8, { align: 'center' });
+
+                    pdf.setFontSize(10);
+                    const date = new Date().toLocaleDateString('pt-BR');
+                    pdf.text(`Data: ${date}`, pageWidth / 2, margin + 15, { align: 'center' });
+                    if (taskName) {
+                        pdf.text(`Tarefa: ${taskName}`, pageWidth / 2, margin + 21, { align: 'center' });
+                    }
+
+                    for (let i = 0; i < state.images.length; i++) {
+                        if (i > 0) {
+                            pdf.addPage();
+                        }
+
+                        const img = new Image();
+                        img.src = state.images[i].data;
+                        await new Promise((resolve) => {
+                            img.onload = resolve;
+                        });
+
+                        pdf.setFontSize(11);
+                        const imageTitle = `Imagem: ${state.images[i].name}`;
+                        const titleLines = pdf.splitTextToSize(imageTitle, usableWidth);
+                        const titleY = margin + headerHeight + 4;
+                        pdf.text(titleLines, margin, titleY);
+
+                        const titleLineHeight = 5;
+                        const captionHeight = titleLines.length * titleLineHeight + 2;
+
+                        const imgWidth = img.width;
+                        const imgHeight = img.height;
+                        const imgRatio = imgWidth / imgHeight;
+                        const usableHeight = baseUsableHeight - captionHeight;
+                        const usableRatio = usableWidth / usableHeight;
+
+                        let finalWidth;
+                        let finalHeight;
+                        if (imgRatio > usableRatio) {
+                            finalWidth = usableWidth;
+                            finalHeight = usableWidth / imgRatio;
+                        } else {
+                            finalHeight = usableHeight;
+                            finalWidth = usableHeight * imgRatio;
+                        }
+
+                        const xOffset = margin + (usableWidth - finalWidth) / 2;
+                        const yOffset = margin + headerHeight + captionHeight + (usableHeight - finalHeight) / 2;
+                        const format = getImageFormat(state.images[i].type);
+
+                        pdf.addImage(state.images[i].data, format, xOffset, yOffset, finalWidth, finalHeight);
+
+                        pdf.setFontSize(9);
+                        pdf.text(`${i + 1}/${state.images.length} - ${state.images[i].name}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+
+                        pdf.setFontSize(8);
+                        pdf.text(defaultConfig.footerText, pageWidth / 2, pageHeight - 5, { align: 'center' });
+                    }
+
+                    const fileSuffix = taskName ? taskName.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '_').slice(0, 40) : 'testes';
+                    pdf.save(`evidencias_${fileSuffix}.pdf`);
+                    showSuccess();
+                } catch (error) {
+                    console.error(error);
+                    showError('Erro ao gerar PDF. Por favor, tente novamente.');
+                } finally {
+                    generateBtn.disabled = false;
+                    generateBtn.innerHTML = originalContent;
+                }
+            }
+
+            function initPdfEvidencias() {
+                const elements = getElements();
+                if (!elements.root) return;
+
+                state.elements = elements;
+                if (elements.root.dataset.initialized === 'true') {
+                    updateUI();
+                    return;
+                }
+
+                elements.root.dataset.initialized = 'true';
+
+                elements.uploadArea?.addEventListener('click', () => elements.fileInput?.click());
+                elements.uploadArea?.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    elements.uploadArea?.classList.add('dragover');
+                });
+                elements.uploadArea?.addEventListener('dragleave', () => {
+                    elements.uploadArea?.classList.remove('dragover');
+                });
+                elements.uploadArea?.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    elements.uploadArea?.classList.remove('dragover');
+                    if (e.dataTransfer?.files) {
+                        handleFiles(e.dataTransfer.files);
+                    }
+                });
+                elements.fileInput?.addEventListener('change', (e) => {
+                    if (e.target?.files) {
+                        handleFiles(e.target.files);
+                    }
+                });
+                elements.generateBtn?.addEventListener('click', generatePdf);
+                elements.clearBtn?.addEventListener('click', () => {
+                    state.images = [];
+                    if (elements.fileInput) {
+                        elements.fileInput.value = '';
+                    }
+                    updateUI();
+                    hideMessages();
+                });
+                elements.taskNameInput?.addEventListener('input', updateTaskTitle);
+
+                syncHeaderText();
+                updateTaskTitle();
+                updateUI();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initPdfEvidencias);
+            } else {
+                initPdfEvidencias();
+            }
+
+            const originalMostrarView = window.mostrarView;
+            if (typeof originalMostrarView === 'function') {
+                window.mostrarView = function(view) {
+                    originalMostrarView(view);
+                    if (view === 'gerador-evidencias') {
+                        setTimeout(initPdfEvidencias, 100);
                     }
                 };
             }

@@ -11993,6 +11993,25 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const btnOpenGeradorEvidencias = document.getElementById('btn-open-gerador-evidencias');
+    if (btnOpenGeradorEvidencias) {
+        btnOpenGeradorEvidencias.addEventListener('click', () => {
+            try {
+                mostrarView('gerador-evidencias');
+            } catch (error) {
+                console.error('Erro ao abrir view gerador-evidencias via mostrarView:', error);
+            }
+
+            const geradorEvidenciasView = document.getElementById('view-gerador-evidencias');
+            if (geradorEvidenciasView) {
+                geradorEvidenciasView.classList.remove('hidden');
+                geradorEvidenciasView.style.setProperty('display', 'block', 'important');
+            }
+
+            fecharMenuMobile();
+        });
+    }
+
     
     // 16.1. Navegação Mobile
     // Menu mobile do topo foi removido - usando barra de navegação no rodapé
