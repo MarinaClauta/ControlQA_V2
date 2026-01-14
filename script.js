@@ -9437,6 +9437,158 @@ function validarURL(url) {
 }
 
 // ===============================
+// Funções auxiliares para PDF de evidências
+// ===============================
+const obterTipoImagemDataUrl = (dataUrl) => {
+    if (!dataUrl || typeof dataUrl !== 'string') return null;
+    if (dataUrl.startsWith('data:image/jpeg') || dataUrl.startsWith('data:image/jpg')) {
+        return 'JPEG';
+    }
+    if (dataUrl.startsWith('data:image/png')) {
+        return 'PNG';
+    }
+    return null;
+};
+
+const validarImagemDataUrl = (dataUrl) => {
+    if (!dataUrl || typeof dataUrl !== 'string') return false;
+    const parts = dataUrl.split(',');
+    if (parts.length < 2) return false;
+    if (!parts[0].includes('base64')) return false;
+    const base64 = parts[1];
+    return base64 && base64.length > 32;
+};
+
+const limitarTextoLinha = (doc, texto, maxWidth) => {
+    if (!texto) return '';
+    const linhas = doc.splitTextToSize(texto, maxWidth);
+    if (linhas.length <= 1) return linhas[0] || '';
+    const primeira = linhas[0] || '';
+    if (primeira.length <= 3) return primeira;
+    return `${primeira.slice(0, primeira.length - 3)}...`;
+};
+
+const adicionarPaginaEvidenciaImagem = (doc, { cenario, evidencia, indice, total }) => {
+    const imageType = obterTipoImagemDataUrl(evidencia?.dados);
+    if (!imageType) return false;
+    if (!validarImagemDataUrl(evidencia?.dados)) {
+        return false;
+    }
+
+    const pageWidth = doc.internal.pageSize.width;
+    const pageHeight = doc.internal.pageSize.height;
+    const margin = 14;
+    const contentWidth = pageWidth - (margin * 2);
+    const headerHeight = 78;
+    const accentHeight = 6;
+    const footerHeight = 18;
+    const primary = [79, 70, 229];
+    const textDark = [31, 41, 55];
+    const textMuted = [107, 114, 128];
+    const border = [229, 231, 235];
+    const cardBg = [248, 250, 252];
+
+    doc.addPage();
+
+    // Cabeçalho da evidência
+    doc.setFillColor(primary[0], primary[1], primary[2]);
+    doc.rect(0, 0, pageWidth, accentHeight, 'F');
+    doc.setFillColor(249, 250, 251);
+    doc.rect(0, accentHeight, pageWidth, headerHeight - accentHeight, 'F');
+    doc.setDrawColor(border[0], border[1], border[2]);
+    doc.setLineWidth(0.5);
+    doc.line(0, headerHeight, pageWidth, headerHeight);
+
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(textDark[0], textDark[1], textDark[2]);
+    doc.text('Evidência', margin, 24);
+
+    doc.setFontSize(9);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+    const linhaCenario = `Cenário: ${cenario?.id || '-'} • ${indice + 1}/${total}`;
+    doc.text(linhaCenario, margin, 38);
+
+    const tituloCenario = limitarTextoLinha(doc, cenario?.titulo || 'Sem título', contentWidth);
+    doc.text(tituloCenario, margin, 52);
+
+    const nomeArquivo = limitarTextoLinha(
+        doc,
+        `Arquivo: ${evidencia?.nome || evidencia?.titulo || 'imagem'}`,
+        contentWidth
+    );
+    doc.text(nomeArquivo, margin, 66);
+
+    // Badge do índice da evidência
+    const badgeText = `${indice + 1}/${total}`;
+    doc.setFontSize(9);
+    doc.setFont(undefined, 'bold');
+    const badgePaddingX = 8;
+    const badgePaddingY = 3;
+    const badgeTextWidth = doc.getTextWidth(badgeText);
+    const badgeWidth = badgeTextWidth + badgePaddingX * 2;
+    const badgeHeight = 14;
+    const badgeX = pageWidth - margin - badgeWidth;
+    const badgeY = 22;
+    doc.setFillColor(224, 231, 255);
+    doc.roundedRect(badgeX, badgeY, badgeWidth, badgeHeight, 3, 3, 'F');
+    doc.setTextColor(primary[0], primary[1], primary[2]);
+    doc.text(badgeText, badgeX + badgePaddingX, badgeY + 10);
+    doc.setTextColor(textDark[0], textDark[1], textDark[2]);
+
+    // Área da imagem
+    const imageCardY = headerHeight + 12;
+    const imageCardWidth = contentWidth;
+    const imageCardHeight = pageHeight - imageCardY - margin - footerHeight;
+    const innerPadding = 10;
+    const imageAreaX = margin + innerPadding;
+    const imageAreaY = imageCardY + innerPadding;
+    const imageAreaWidth = imageCardWidth - (innerPadding * 2);
+    const imageAreaHeight = imageCardHeight - (innerPadding * 2);
+    doc.setFillColor(cardBg[0], cardBg[1], cardBg[2]);
+    doc.roundedRect(margin, imageCardY, imageCardWidth, imageCardHeight, 6, 6, 'F');
+    doc.setDrawColor(226, 232, 240);
+    doc.roundedRect(margin, imageCardY, imageCardWidth, imageCardHeight, 6, 6);
+
+    let imgProps;
+    try {
+        imgProps = doc.getImageProperties(evidencia.dados);
+    } catch (error) {
+        doc.setFontSize(10);
+        doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+        doc.text('Imagem de evidência inválida ou não suportada.', imageAreaX, imageAreaY + 16);
+        return false;
+    }
+
+    const imgWidth = imgProps.width || 1;
+    const imgHeight = imgProps.height || 1;
+    const scale = Math.min(imageAreaWidth / imgWidth, imageAreaHeight / imgHeight);
+    const renderWidth = imgWidth * scale;
+    const renderHeight = imgHeight * scale;
+    const imgX = margin + (imageAreaWidth - renderWidth) / 2;
+    const imgY = imageAreaY + (imageAreaHeight - renderHeight) / 2;
+
+    try {
+        doc.addImage(evidencia.dados, imageType, imgX, imgY, renderWidth, renderHeight, undefined, 'FAST');
+    } catch (error) {
+        doc.setFontSize(10);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+        doc.text('Não foi possível renderizar esta imagem.', imageAreaX, imageAreaY + 16);
+        return false;
+    }
+
+    // Rodapé da página
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+    doc.text('Controle QA · Evidências', margin, pageHeight - 8);
+    doc.text(`Página ${doc.internal.getNumberOfPages()}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+    return true;
+};
+
+// ===============================
 // Exportação de Cenários por Tarefa (ZIP com PDF + Evidências)
 // ===============================
 const exportarTarefa = async (sprintId, tarefaId) => {
@@ -9814,6 +9966,23 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                             currentY += 4.5;
                         }
                         doc.setTextColor(0, 0, 0);
+                    });
+                }
+
+                // Evidências em imagem: cada imagem em uma página
+                const imagensEvidencia = evidencias.filter(e => {
+                    if (e.tipo !== 'arquivo') return false;
+                    if (e.tipoArquivo === 'video') return false;
+                    return typeof e.dados === 'string' && e.dados.startsWith('data:image/');
+                });
+                if (imagensEvidencia.length > 0) {
+                    imagensEvidencia.forEach((imagem, imgIdx) => {
+                        adicionarPaginaEvidenciaImagem(doc, {
+                            cenario: c,
+                            evidencia: imagem,
+                            indice: imgIdx,
+                            total: imagensEvidencia.length
+                        });
                     });
                 }
 
@@ -10274,6 +10443,23 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                         currentY += 4.5;
                     }
                     doc.setTextColor(0, 0, 0);
+                });
+            }
+
+            // Evidências em imagem: cada imagem em uma página
+            const imagensEvidencia = evidencias.filter(e => {
+                if (e.tipo !== 'arquivo') return false;
+                if (e.tipoArquivo === 'video') return false;
+                return typeof e.dados === 'string' && e.dados.startsWith('data:image/');
+            });
+            if (imagensEvidencia.length > 0) {
+                imagensEvidencia.forEach((imagem, imgIdx) => {
+                    adicionarPaginaEvidenciaImagem(doc, {
+                        cenario: c,
+                        evidencia: imagem,
+                        indice: imgIdx,
+                        total: imagensEvidencia.length
+                    });
                 });
             }
 
@@ -14290,6 +14476,23 @@ const exportarCenarioPDF = () => {
                     currentY += 4.5;
                 }
                 doc.setTextColor(0, 0, 0);
+            });
+        }
+
+        // Evidências em imagem: cada imagem em uma página
+        const imagensEvidencia = evidencias.filter(e => {
+            if (e.tipo !== 'arquivo') return false;
+            if (e.tipoArquivo === 'video') return false;
+            return typeof e.dados === 'string' && e.dados.startsWith('data:image/');
+        });
+        if (imagensEvidencia.length > 0) {
+            imagensEvidencia.forEach((imagem, imgIdx) => {
+                adicionarPaginaEvidenciaImagem(doc, {
+                    cenario,
+                    evidencia: imagem,
+                    indice: imgIdx,
+                    total: imagensEvidencia.length
+                });
             });
         }
 
