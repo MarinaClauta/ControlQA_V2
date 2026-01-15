@@ -1,0 +1,22 @@
+Estabeleça estas REGRAS DE DESIGN como o padrão global para este projeto. 
+Toda nova tela deve seguir estritamente estes tokens de design:
+
+1. PALETA DE CORES:
+   - Background Principal: #020617 (Slate 950)
+   - Cards/Seções: #0f172a (Slate 900) com borda #1e293b (Slate 800)
+   - Accent (Destaque): Gradiente de #6366f1 (Indigo 500) para #a855f7 (Purple 500)
+   - Texto: Títulos #f8fafc (Slate 50), Corpo #94a3b8 (Slate 400)
+
+2. COMPONENTES E FORMAS:
+   - Botões: rounded-lg, font-medium, transição suave (duration-200).
+   - Cards: rounded-2xl, border [1px], shadow-sm.
+   - Inputs: bg-slate-900/50, border-slate-800, foco com ring-indigo-500.
+
+3. ESTILO VISUAL:
+   - Use 'Glassmorphism' em elementos flutuantes (backdrop-blur-md + bg-white/5).
+   - Use 'Bento Grid' para organizar informações densas.
+   - Ícones: Use sempre 'Lucide React' com size={20} e strokeWidth={1.5}.
+
+4. RECOMENDAÇÃO DE CÓDIGO:
+   - Utilize Tailwind CSS para tudo.
+   - Sempre que eu pedir uma "Nova Tela", comece estruturando o Layout com a Navbar e o Sidebar que já definimos, mantendo a consistência de espaçamento (p-4 no mobile, p-8 no desktop).
