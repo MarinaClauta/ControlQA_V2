@@ -1909,6 +1909,7 @@
                 <div class="bg-slate-800 rounded-xl p-6 mb-6 border border-slate-700">
                     <div class="flex flex-col sm:flex-row gap-4">
                         <input type="text" id="task-input" placeholder="Nome da tarefa..." class="flex-1 bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
+                        <input type="date" id="task-date-input" class="bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
                         <button id="add-task-btn" class="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-6 py-3 rounded-lg transition-colors flex items-center justify-center gap-2">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
@@ -2087,6 +2088,25 @@
                 }, 0);
             }
 
+            function normalizeTaskDate(task) {
+                if (task.task_date) return task.task_date;
+                if (task.created_at) return task.created_at.split('T')[0];
+                return new Date().toISOString().split('T')[0];
+            }
+
+            function getMonthKey(dateStr) {
+                const date = new Date(dateStr);
+                if (Number.isNaN(date.getTime())) return 'invalid';
+                return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            }
+
+            function formatMonthLabel(monthKey) {
+                if (monthKey === 'invalid') return 'Mês indefinido';
+                const [year, month] = monthKey.split('-').map(Number);
+                const date = new Date(year, month - 1, 1);
+                return date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+            }
+
             // Render functions
             function renderTasks() {
                 const container = document.getElementById('tasks-container');
@@ -2117,17 +2137,40 @@
                     }
                 });
 
+                const groupedByMonth = tasksData.reduce((acc, task) => {
+                    const taskDate = normalizeTaskDate(task);
+                    const key = getMonthKey(taskDate);
+                    if (!acc[key]) acc[key] = [];
+                    acc[key].push({ ...task, task_date: taskDate });
+                    return acc;
+                }, {});
+
+                container.innerHTML = Object.keys(groupedByMonth)
+                    .sort((a, b) => b.localeCompare(a))
+                    .map(key => {
+                        const label = formatMonthLabel(key);
+                        return `
+                            <div class="space-y-3" data-month-group="${key}">
+                                <div class="text-sm uppercase tracking-wide text-slate-400 font-semibold">${label}</div>
+                                <div class="space-y-4" id="month-group-${key}"></div>
+                            </div>
+                        `;
+                    }).join('');
+
                 // Update or create cards
-                tasksData.forEach(task => {
+                Object.entries(groupedByMonth).forEach(([key, tasks]) => {
+                    const monthContainer = document.getElementById(`month-group-${key}`);
+                    if (!monthContainer) return;
+                    tasks.forEach(task => {
                     const entries = parseTimeEntries(task.time_entries);
                     const taskTotal = calculateTaskTotal(entries);
-                    let card = container.querySelector(`[data-task-id="${task.id}"]`);
+                    let card = monthContainer.querySelector(`[data-task-id="${task.id}"]`);
 
                     if (!card) {
                         card = document.createElement('div');
                         card.className = 'task-card bg-slate-800 rounded-xl border border-slate-700 overflow-hidden';
                         card.dataset.taskId = task.id;
-                        container.appendChild(card);
+                        monthContainer.appendChild(card);
                     }
 
                     card.innerHTML = `
@@ -2135,7 +2178,11 @@
                             <div class="flex justify-between items-start">
                                 <div class="flex-1">
                                     <h3 class="text-lg font-semibold text-white mb-1">${escapeHtml(task.task_name)}</h3>
-                                    <p class="text-emerald-400 font-mono text-sm">Total: ${formatDuration(taskTotal)}</p>
+                                    <div class="flex flex-wrap items-center gap-3 text-sm">
+                                        <span class="text-emerald-400 font-mono">Total: ${formatDuration(taskTotal)}</span>
+                                        <span class="text-slate-500">•</span>
+                                        <span class="text-slate-400">${new Date(task.task_date).toLocaleDateString('pt-BR')}</span>
+                                    </div>
                                 </div>
                                 <button 
                                     onclick="showDeleteModal('${task.id}')"
@@ -2196,6 +2243,7 @@
                             </button>
                         </div>
                     `;
+                    });
                 });
 
                 applyThemeStyles();
@@ -2210,7 +2258,9 @@
             // Task operations
             async function addTask() {
                 const input = document.getElementById('task-input');
+                const dateInput = document.getElementById('task-date-input');
                 const taskName = input.value.trim();
+                const taskDate = dateInput && dateInput.value ? dateInput.value : new Date().toISOString().split('T')[0];
 
                 if (!taskName || isLoading) return;
 
@@ -2228,6 +2278,7 @@
                     const newTask = {
                         id: Date.now().toString(),
                         task_name: taskName,
+                        task_date: taskDate,
                         time_entries: JSON.stringify([{ start: '', end: '' }]),
                         created_at: new Date().toISOString()
                     };
@@ -2236,6 +2287,7 @@
                     renderTasks();
                     updateLimitWarning();
                     input.value = '';
+                    if (dateInput) dateInput.value = '';
                     btn.disabled = false;
                     btn.innerHTML = `
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2250,12 +2302,14 @@
                 const result = await window.dataSdk.create({
                     id: Date.now().toString(),
                     task_name: taskName,
+                    task_date: taskDate,
                     time_entries: JSON.stringify([{ start: '', end: '' }]),
                     created_at: new Date().toISOString()
                 });
 
                 if (result.isOk) {
                     input.value = '';
+                    if (dateInput) dateInput.value = '';
                 } else {
                     showToast('Erro ao adicionar tarefa', 'error');
                 }
@@ -2584,6 +2638,10 @@
             document.getElementById('delete-modal').addEventListener('click', (e) => {
                 if (e.target.id === 'delete-modal') hideDeleteModal();
             });
+            const taskDateInput = document.getElementById('task-date-input');
+            if (taskDateInput) {
+                taskDateInput.value = new Date().toISOString().split('T')[0];
+            }
 
             // Initialize SDKs
             (async function init() {
