@@ -1951,7 +1951,7 @@
 
         <!-- Delete Confirmation Modal -->
         <div id="delete-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div class="bg-slate-800 rounded-xl p-6 max-w-sm w-full border border-slate-700">
+            <div class="bg-slate-800 rounded-xl p-6 w-full border border-slate-700" style="max-width: 420px;">
                 <h3 class="text-lg font-semibold text-white mb-2">Confirmar exclusão</h3>
                 <p class="text-slate-400 mb-6">Deseja realmente excluir esta tarefa?</p>
                 <div class="flex gap-3">
@@ -2178,7 +2178,7 @@
                             <div class="flex justify-between items-start">
                                 <div class="flex-1">
                                     <h3 class="text-lg font-semibold text-white mb-1">${escapeHtml(task.task_name)}</h3>
-                                    <div class="flex flex-wrap items-center gap-3 text-sm">
+                                    <div class="flex flex-wrap items-center gap-3 text-xs">
                                         <span class="text-emerald-400 font-mono">Total: ${formatDuration(taskTotal)}</span>
                                         <span class="text-slate-500">•</span>
                                         <span class="text-slate-400">${new Date(task.task_date).toLocaleDateString('pt-BR')}</span>
