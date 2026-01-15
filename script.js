@@ -12151,6 +12151,13 @@ document.addEventListener('DOMContentLoaded', () => {
         mostrarView('app');
         fecharMenuMobile();
     });
+    const btnOpenControleHoras = document.getElementById('btn-open-controle-horas');
+    if (btnOpenControleHoras) {
+        btnOpenControleHoras.addEventListener('click', () => {
+            mostrarView('controle-horas');
+            fecharMenuMobile();
+        });
+    }
     const btnOpenBiblioteca = document.getElementById('btn-open-biblioteca');
     if (btnOpenBiblioteca) {
         btnOpenBiblioteca.addEventListener('click', () => {

@@ -4,7 +4,7 @@
 
 /**
  * Mostra uma view específica e oculta as demais
- * @param {string} view - Nome da view a ser exibida ('app', 'dashboard', 'login', 'signup', 'forgot', 'reset', 'editor', 'biblioteca', 'gerador-evidencias')
+ * @param {string} view - Nome da view a ser exibida ('app', 'dashboard', 'controle-horas', 'login', 'signup', 'forgot', 'reset', 'editor', 'biblioteca', 'gerador-evidencias')
  */
 export const mostrarView = (view) => {
     // Acessa variáveis globais necessárias (serão injetadas via dependências futuramente)
@@ -28,6 +28,7 @@ export const mostrarView = (view) => {
     const geradorUsuariosView = document.getElementById('view-gerador-usuarios');
     const viewCenarios = document.getElementById('view-cenarios');
     const geradorEvidenciasView = document.getElementById('view-gerador-evidencias');
+    const controleHorasView = document.getElementById('view-controle-horas');
     const header = document.querySelector('header');
     const sidebar = document.getElementById('sidebar-navigation');
     
@@ -45,6 +46,7 @@ export const mostrarView = (view) => {
         if (geradorUsuariosView) geradorUsuariosView.classList.add('hidden');
         if (viewCenarios) viewCenarios.classList.add('hidden');
         if (geradorEvidenciasView) geradorEvidenciasView.classList.add('hidden');
+        if (controleHorasView) controleHorasView.classList.add('hidden');
         if (header) header.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
         
@@ -108,6 +110,10 @@ export const mostrarView = (view) => {
         geradorEvidenciasView.classList.add('hidden');
         geradorEvidenciasView.style.setProperty('display', 'none', 'important');
     }
+    if (controleHorasView) {
+        controleHorasView.classList.add('hidden');
+        controleHorasView.style.setProperty('display', 'none', 'important');
+    }
     if (viewCenarios) {
         viewCenarios.classList.add('hidden');
         viewCenarios.style.setProperty('display', 'none', 'important');
@@ -156,6 +162,11 @@ export const mostrarView = (view) => {
             geradorEvidenciasView.classList.remove('hidden');
             geradorEvidenciasView.style.setProperty('display', 'block', 'important');
         }
+    } else if (view === 'controle-horas') {
+        if (controleHorasView) {
+            controleHorasView.classList.remove('hidden');
+            controleHorasView.style.setProperty('display', 'block', 'important');
+        }
     }
     
     // Atualizar estado ativo do menu
@@ -169,6 +180,7 @@ export const mostrarView = (view) => {
             (view === 'dashboard' && dataView === 'dashboard') ||
             (view === 'gerador-usuarios' && dataView === 'gerador-usuarios') ||
             (view === 'gerador-evidencias' && dataView === 'gerador-evidencias') ||
+            (view === 'controle-horas' && dataView === 'controle-horas') ||
             (view === 'settings' && dataView === 'settings')) {
             item.classList.add('active');
             // Aplicar estilo ativo inline para garantir
