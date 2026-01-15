@@ -600,8 +600,9 @@
         /* View: Gerador de Evidências PDF */
         .pdf-evidencias-page {
             min-height: calc(100vh - 4rem);
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: #1a202c;
+            background-image: none;
+            background-color: rgba(15, 23, 42, 1);
+            color: rgba(15, 23, 42, 1);
             padding: 2rem 1.5rem;
         }
 
@@ -1052,28 +1053,28 @@
     <!-- Sidebar de Navegação Estilo Notion - Melhorado -->
     <aside id="sidebar-navigation" class="fixed top-0 left-0 z-40 w-64 h-screen transition-transform -translate-x-full sm:translate-x-0 hidden flex flex-col bg-white" aria-label="Sidebar" style="border-right: 1px solid rgba(55, 53, 47, 0.09);">
         <!-- Header Compacto -->
-        <div class="px-3 py-2.5 border-b flex items-center gap-2 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
+        <div class="px-3 py-2.5 border-b flex items-center gap-2 flex-shrink-0" style="border-bottom-color: rgba(255, 255, 255, 0.09); background-color: rgba(15, 23, 42, 1); color: rgba(255, 255, 255, 1);">
             <div class="w-6 h-6 rounded flex items-center justify-center flex-shrink-0" style="background: rgb(46, 170, 220);">
                 <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
             </div>
             <div class="flex-1 min-w-0">
-                <h1 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">Controle QA</h1>
+                <h1 class="text-sm font-semibold truncate" style="color: var(--color-bg);">Controle QA</h1>
             </div>
         </div>
 
         <!-- Menu Principal com Scroll -->
-        <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll">
+        <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll bg-slate-900" style="background-color: rgba(15, 23, 42, 1);">
             <!-- Seção: Workspace -->
             <div class="mb-4">
-                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.4);">Workspace</div>
+                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: rgb(255, 255, 255);">Workspace</div>
                 <div class="space-y-0.5 mt-1">
-                    <button id="btn-open-app" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="app">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button id="btn-open-app" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(255, 255, 255);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="app">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: #FFFFFF;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                         </svg>
-                        <span class="truncate">App</span>
+                        <span class="truncate" style="color: #FFFFFF;">App</span>
                     </button>
                     <button id="btn-open-dashboard" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="dashboard">
                         <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1111,7 +1112,7 @@
 
             <!-- Seção: Configurações -->
             <div class="mb-4">
-                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: rgba(55, 53, 47, 0.4);">Configurações</div>
+                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: var(--color-bg);">Configurações</div>
                 <div class="space-y-0.5 mt-1">
                     <button id="btn-open-settings" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="settings">
                         <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1125,7 +1126,7 @@
         </div>
 
         <!-- Footer com Usuário -->
-        <div class="border-t px-2 py-2 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
+        <div class="border-t px-2 py-2 flex-shrink-0" style="border-color: rgba(255, 255, 255, 0.09); background-color: rgba(15, 23, 42, 1);">
             <div class="flex items-center gap-2 px-2 py-1.5 rounded transition-colors cursor-pointer" style="color: rgb(55, 53, 47);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
                 <div id="user-avatar-sidebar" class="w-6 h-6 rounded flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(118, 75, 162) 100%);">
                     <!-- Avatar será preenchido via JavaScript -->
@@ -1146,15 +1147,15 @@
     <!-- Overlay para Mobile -->
     <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden hidden"></div>
 
-    <main id="view-app" class="min-h-screen pt-16 lg:pt-0 lg:pl-64 fade-in hidden" style="background: rgba(242, 241, 238, 0.6);">
+    <main id="view-app" class="min-h-screen pt-16 lg:pt-0 lg:pl-64 fade-in hidden" style="background-color: rgba(15, 23, 42, 1); color: var(--color-bg);">
         <!-- Dashboard de Sprints (Nova Estrutura) -->
-        <div id="dashboard-sprints-container" class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8">
+        <div id="dashboard-sprints-container" class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8" style="color: rgba(255, 255, 255, 1);">
             <!-- Header Estilo Notion -->
-            <header class="bg-white border-b px-6 py-6 mb-6 fade-in" style="border-color: rgba(55, 53, 47, 0.09);">
+            <header class="bg-slate-700 border-b px-6 py-6 mb-6 fade-in" style="background: unset; background-color: rgba(51, 65, 85, 1); border-bottom-color: rgba(71, 85, 105, 1);">
                 <div class="flex items-center justify-between mb-4">
                     <div>
-                        <h1 class="text-2xl font-semibold mb-1" style="color: rgb(55, 53, 47);">App</h1>
-                        <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Gerencie suas sprints e tarefas</p>
+                        <h1 class="text-2xl font-semibold mb-1" style="color: var(--color-bg);">App</h1>
+                        <p class="text-sm" style="color: var(--color-bg-secondary);">Gerencie suas sprints e tarefas</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <input 
@@ -1166,7 +1167,7 @@
                         <button 
                             id="btn-importar-json-app"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
-                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
+                            style="background: rgba(55, 53, 47, 0.06); color: var(--color-bg);"
                             onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
                             onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
                             title="Importar dados-completo.json"
@@ -1196,7 +1197,7 @@
                     <button id="btn-toggle-ativas-dashboard" class="flex-1 px-3 py-1.5 text-xs font-medium rounded transition-all" style="background: white; box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; color: rgb(55, 53, 47);">
                         Ativas
                     </button>
-                    <button id="btn-toggle-lixeira-dashboard" class="flex-1 px-3 py-1.5 text-xs font-medium rounded transition-all relative" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'">
+                    <button id="btn-toggle-lixeira-dashboard" class="flex-1 px-3 py-1.5 text-xs font-medium rounded transition-all relative" style="color: var(--color-bg);" onmouseover="this.style.color='var(--color-bg)'" onmouseout="this.style.color='var(--color-bg)'">
                         Lixeira
                         <span id="badge-lixeira-contador-dashboard" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-semibold rounded-full h-5 w-5 flex items-center justify-center shadow-sm" style="min-width: 1.25rem;">0</span>
                     </button>
@@ -1286,7 +1287,7 @@
             </div>
             
             <!-- Lista de Sprints -->
-            <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll">
+            <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll bg-slate-900" style="background-color: rgba(15, 23, 42, 1);">
                 <ul id="lista-sprints" class="space-y-0.5"></ul>
                 
                 <!-- Lista de Sprints Excluídas (Lixeira) -->
@@ -1326,7 +1327,7 @@
                             </svg>
                             Voltar para App
                         </button>
-                        <h1 id="titulo-sprint-selecionada" class="text-2xl font-semibold mb-1" style="color: rgb(55, 53, 47);">Selecione uma Sprint para começar</h1>
+                        <h1 id="titulo-sprint-selecionada" class="text-2xl font-semibold mb-1" style="color: var(--color-bg);">Selecione uma Sprint para começar</h1>
                         <div id="sprint-metrics" class="flex items-center gap-4 text-sm hidden" style="color: rgba(55, 53, 47, 0.65);">
                             <span class="flex items-center gap-1">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1650,7 +1651,7 @@
 
     <!-- View: Dashboard -->
     <section id="view-dashboard" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
-        <div class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8">
+        <div class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8" style="color: rgba(15, 23, 42, 1); background-color: rgba(15, 23, 42, 1);">
             <!-- Header Estilo Notion -->
             <header class="bg-white border-b px-6 py-4 mb-6" style="border-color: rgba(55, 53, 47, 0.09);">
                 <h1 class="text-2xl font-semibold" style="color: rgb(55, 53, 47);">Dashboard</h1>
@@ -3207,7 +3208,7 @@
     </section>
     
     <!-- View: Biblioteca de Documentos (TipTap) -->
-    <section id="view-biblioteca-documentos" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
+    <section id="view-biblioteca-documentos" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background-color: rgba(15, 23, 42, 1);">
         <div class="max-w-7xl mx-auto">
             <!-- Header Moderno -->
             <header class="bg-white rounded-lg shadow-sm px-6 py-6 mb-6" style="box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 3px;">
@@ -3294,7 +3295,7 @@
     </section>
 
     <!-- View: Gerador de Usuários -->
-    <section id="view-gerador-usuarios" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
+    <section id="view-gerador-usuarios" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background-color: rgba(15, 23, 42, 1);">
         <div class="max-w-4xl mx-auto">
             <!-- Header -->
             <div class="bg-white p-6 md:p-10 rounded-xl shadow-2xl mb-6">

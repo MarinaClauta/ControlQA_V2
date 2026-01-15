@@ -1759,7 +1759,7 @@ const renderizarGraficoResumo = (resumo) => {
         legendaDiv.innerHTML += `
             <div class="flex items-center gap-2">
                 <div class="w-3 h-3 rounded" style="background: ${color};"></div>
-                <span style="color: rgba(55, 53, 47, 0.65);">${map.label}: <strong style="color: rgb(55, 53, 47);">${count}</strong></span>
+                <span style="color: var(--color-bg);">${map.label}: <strong style="color: rgb(55, 53, 47);">${count}</strong></span>
             </div>
         `;
     });
@@ -1898,8 +1898,12 @@ const _renderizarSprintsDashboardOriginal = async () => {
     // Renderiza cada sprint
     sprintsOrdenadas.forEach(sprint => {
         const card = document.createElement('div');
-        card.className = 'sprint-card bg-white rounded-lg border p-6 cursor-pointer fade-in';
-        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.className = 'sprint-card rounded-lg border p-6 cursor-pointer fade-in bg-slate-700';
+        card.style.backgroundColor = 'rgba(51, 65, 85, 1)';
+        card.style.borderColor = 'rgba(71, 85, 105, 1)';
+        card.style.borderWidth = '1px';
+        card.style.borderStyle = 'solid';
+        card.style.borderImage = 'none';
         card.setAttribute('data-sprint-id', sprint.id);
         
         // Hover effects (exatamente como no exemplo)
@@ -1967,7 +1971,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
                         </div>
-                        <h3 class="text-base font-semibold truncate" style="color: rgb(55, 53, 47);">${escapeHtml(sprint.nome)}</h3>
+                        <h3 class="text-base font-semibold truncate" style="color: var(--color-bg);">${escapeHtml(sprint.nome)}</h3>
                     </div>
                     ${sprint.descricao ? `
                     <p class="text-sm mt-2 line-clamp-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(sprint.descricao)}</p>
@@ -1994,9 +1998,9 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     <button 
                         class="btn-editar-sprint-dashboard p-1.5 rounded transition-colors"
                         data-sprint-id="${sprint.id}"
-                        style="color: rgba(55, 53, 47, 0.65);"
-                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'"
-                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'"
+                        style="color: var(--color-bg);"
+                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='var(--color-bg)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-bg)'"
                         title="Editar Sprint"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2008,9 +2012,9 @@ const _renderizarSprintsDashboardOriginal = async () => {
                     <button 
                         class="btn-compartilhar-sprint-dashboard p-1.5 rounded transition-colors"
                         data-sprint-id="${sprint.id}"
-                        style="color: rgba(55, 53, 47, 0.65);"
-                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'"
-                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'"
+                        style="color: var(--color-bg);"
+                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='var(--color-bg)'"
+                        onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--color-bg)'"
                         title="Compartilhar Sprint"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2036,33 +2040,33 @@ const _renderizarSprintsDashboardOriginal = async () => {
             
             <!-- Métricas -->
             <div class="flex gap-3 mb-4">
-                <div class="px-3 py-2 rounded flex-1" style="background: rgba(46, 170, 220, 0.08); border: 1px solid rgba(46, 170, 220, 0.2); width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
+                <div class="px-3 py-2 rounded flex-1 min-w-0 min-h-[66px] flex flex-col justify-center" style="background: rgba(46, 170, 220, 0.08); border: 1px solid rgba(46, 170, 220, 0.2);">
                     <div class="flex items-center gap-2 mb-1">
                         <svg width="13.9" height="13.9" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                         </svg>
-                        <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Tarefas</span>
+                        <span class="text-xs font-medium" style="color: var(--color-bg);">Tarefas</span>
                     </div>
-                    <div class="text-xl font-semibold" style="color: rgb(55, 53, 47);">${tarefasCount}</div>
+                    <div class="text-xl font-semibold" style="color: var(--color-bg);">${tarefasCount}</div>
                 </div>
-                <div class="px-3 py-2 rounded flex-1" style="background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.2); width: 127.8px; height: 65.8px; min-width: 127.8px; min-height: 65.8px; max-width: 127.8px; max-height: 65.8px; display: flex; flex-direction: column; justify-content: center;">
+                <div class="px-3 py-2 rounded flex-1 min-w-0 min-h-[66px] flex flex-col justify-center" style="background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.2);">
                     <div class="flex items-center gap-2 mb-1">
                         <svg width="13.9" height="13.9" style="color: rgb(34, 197, 94);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
-                        <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Cenários</span>
+                        <span class="text-xs font-medium" style="color: var(--color-bg);">Cenários</span>
                     </div>
-                    <div class="text-xl font-semibold" style="color: rgb(55, 53, 47);">${cenariosCount}</div>
+                    <div class="text-xl font-semibold" style="color: var(--color-bg);">${cenariosCount}</div>
                 </div>
             </div>
             
             <!-- Taxa de Aprovação -->
             <div class="pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-medium" style="color: rgba(55, 53, 47, 0.65);">Taxa de Aprovação</span>
+                    <span class="text-xs font-medium" style="color: var(--color-bg);">Taxa de Aprovação</span>
                     <span class="text-sm font-semibold" style="color: ${corTaxa};">${taxaAprovacaoFinal}%</span>
                 </div>
-                <div class="w-full h-2 rounded-full overflow-hidden" style="background: rgba(55, 53, 47, 0.06);">
+                <div class="w-full h-2 rounded-full overflow-hidden" style="background: rgba(71, 85, 105, 1);">
                     <div class="h-full rounded-full transition-all" style="background: ${corTaxa}; width: ${taxaAprovacaoFinal}%;"></div>
                 </div>
             </div>
@@ -2070,7 +2074,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
             <!-- Informações Adicionais -->
             <div class="mt-4 pt-4 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
                 ${sprint.criadaEm ? `
-                <div class="flex items-center gap-1.5 mb-3 text-sm" style="color: rgba(55, 53, 47, 0.65);">
+                <div class="flex items-center gap-1.5 mb-3 text-sm" style="color: var(--color-bg);">
                     <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                     </svg>
@@ -2089,8 +2093,8 @@ const _renderizarSprintsDashboardOriginal = async () => {
             
             ${!estaNaLixeira ? `
             <!-- Indicador de clique -->
-            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: rgba(55, 53, 47, 0.09); color: rgba(55, 53, 47, 0.4);">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="mt-4 pt-4 border-t flex items-center justify-center gap-2 text-xs" style="border-color: rgba(55, 53, 47, 0.09); color: var(--color-bg);">
+                <svg class="w-3 h-3" style="color: var(--color-bg);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path>
                 </svg>
                 Clique para abrir tarefas
