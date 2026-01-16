@@ -8296,10 +8296,11 @@ function renderizarBibliotecaDocumentos() {
         
         const card = document.createElement('div');
         card.className = 'bg-white rounded-xl border cursor-move transition-all hover:shadow-lg group h-full flex flex-col';
-        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
+        card.style.backgroundColor = '#1e293b';
+        card.style.borderColor = '#334155';
         card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
-        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(46, 170, 220, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(46, 170, 220, 0.3)'");
-        card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='rgba(55, 53, 47, 0.09)'");
+        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(46, 170, 220, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(46, 170, 220, 0.4)'");
+        card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='#334155'");
         card.setAttribute('draggable', 'true');
         card.setAttribute('data-document-id', d.id);
         card.innerHTML = `
@@ -8311,9 +8312,9 @@ function renderizarBibliotecaDocumentos() {
                         </svg>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-base font-semibold mb-2 line-clamp-2" style="color: rgb(55, 53, 47); word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
+                        <h3 class="text-base font-semibold mb-2 line-clamp-2" style="color: #f8fafc; word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
                         ${atualizadoStr ? `
-                            <div class="flex items-center gap-2 text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                            <div class="flex items-center gap-2 text-xs" style="color: #94a3b8;">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
@@ -8322,26 +8323,26 @@ function renderizarBibliotecaDocumentos() {
                         ` : ''}
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-2 pt-3 mt-auto" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
+                <div class="flex flex-wrap gap-2 pt-3 mt-auto" style="border-top: 1px solid #334155;">
                     <button class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-90 flex-1 min-w-[80px]" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%); color: white;" data-action="editar" data-id="${d.id}">
                         Editar
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(255, 255, 255, 0.08); color: #f8fafc;" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(255, 255, 255, 0.12)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.08)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(255, 255, 255, 0.08); color: #f8fafc;" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF" onmouseover="this.style.background='rgba(255, 255, 255, 0.12)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.08)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(255, 255, 255, 0.08); color: #f8fafc;" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX" onmouseover="this.style.background='rgba(255, 255, 255, 0.12)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.08)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
+                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(255, 255, 255, 0.08); color: #f8fafc;" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki" onmouseover="this.style.background='rgba(255, 255, 255, 0.12)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.08)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                         </svg>
