@@ -2040,9 +2040,9 @@ const _renderizarSprintsDashboardOriginal = async () => {
             
             <!-- Métricas -->
             <div class="flex gap-3 mb-4">
-                <div class="px-3 py-2 rounded flex-1 min-w-0 min-h-[66px] flex flex-col justify-center" style="background: rgba(46, 170, 220, 0.08); border: 1px solid rgba(46, 170, 220, 0.2);">
+                <div class="px-3 py-2 rounded flex-1 min-w-0 min-h-[66px] flex flex-col justify-center" style="background: rgba(34, 197, 94, 0.8); border: 1px solid rgba(71, 85, 105, 0.2);">
                     <div class="flex items-center gap-2 mb-1">
-                        <svg width="13.9" height="13.9" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg width="13.9" height="13.9" style="color: rgba(191, 219, 254, 1);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                         </svg>
                         <span class="text-xs font-medium" style="color: var(--color-bg);">Tarefas</span>
@@ -2051,7 +2051,7 @@ const _renderizarSprintsDashboardOriginal = async () => {
                 </div>
                 <div class="px-3 py-2 rounded flex-1 min-w-0 min-h-[66px] flex flex-col justify-center" style="background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.2);">
                     <div class="flex items-center gap-2 mb-1">
-                        <svg width="13.9" height="13.9" style="color: rgb(34, 197, 94);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg width="13.9" height="13.9" style="color: rgba(123, 198, 151, 1);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
                         <span class="text-xs font-medium" style="color: var(--color-bg);">Cenários</span>
