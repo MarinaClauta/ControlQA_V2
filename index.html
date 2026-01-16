@@ -340,7 +340,7 @@
         }
         
         .nav-menu-item.active span {
-            color: rgb(46, 170, 220) !important;
+            color: #f8fafc !important;
         }
         
         .nav-menu-item.active:hover {
@@ -362,6 +362,23 @@
             #sidebar-navigation {
                 box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
             }
+        }
+
+        /* Contraste para texto e ícones no sidebar escuro */
+        #sidebar-navigation .nav-menu-item {
+            color: #f8fafc;
+        }
+
+        #sidebar-navigation .nav-menu-item span {
+            color: #f8fafc !important;
+        }
+
+        #sidebar-navigation .nav-menu-item svg {
+            color: #94a3b8 !important;
+        }
+
+        #sidebar-navigation .nav-menu-item.active svg {
+            color: rgb(46, 170, 220) !important;
         }
         
         /* Estilos para classes customizadas do novo sidebar */
@@ -446,6 +463,154 @@
             padding: 1.5rem;
         }
 
+        /* Ajustes de contraste para Editar Cenário */
+        #view-editar-cenario .notion-card {
+            background: unset;
+            background-color: #1e293b;
+            border-color: #1e293b;
+            color: #94a3b8;
+        }
+
+        #view-editar-cenario .notion-card:hover {
+            background-color: #1e293b !important;
+        }
+
+        #view-editar-cenario .notion-label {
+            color: #f8fafc;
+        }
+
+        #view-editar-cenario .notion-input,
+        #view-editar-cenario .notion-textarea {
+            color: #f8fafc;
+            background: rgba(2, 6, 23, 0.6);
+            border-color: #1e293b;
+        }
+
+        #view-editar-cenario .notion-input::placeholder,
+        #view-editar-cenario .notion-textarea::placeholder {
+            color: #94a3b8;
+        }
+
+        #view-editar-cenario .char-counter {
+            color: #94a3b8;
+        }
+
+        #view-editar-cenario .notion-card h2,
+        #view-editar-cenario .notion-card h3 {
+            color: #f8fafc !important;
+        }
+
+        #view-editar-cenario .notion-card [style*="color: rgb(55, 53, 47)"] {
+            color: #f8fafc !important;
+        }
+
+        #view-editar-cenario .notion-card [style*="color: rgba(55, 53, 47, 0.65)"],
+        #view-editar-cenario .notion-card [style*="color: rgba(55, 53, 47, 0.4)"] {
+            color: #94a3b8 !important;
+        }
+
+        #view-editar-cenario header {
+            background-color: #1e293b !important;
+            border-color: #334155 !important;
+        }
+
+        #view-editar-cenario header [style*="color: rgb(55, 53, 47)"],
+        #view-editar-cenario header [style*="color: rgba(55, 53, 47, 0.65)"] {
+            color: #f8fafc !important;
+        }
+
+        #view-editar-cenario header [style*="color: rgba(55, 53, 47, 0.4)"] {
+            color: #94a3b8 !important;
+        }
+
+        #view-editar-cenario header #btn-voltar-cenarios {
+            color: #94a3b8 !important;
+        }
+
+        #view-editar-cenario .sticky-footer {
+            background: #1e293b;
+            border-top: 1px solid #334155;
+            color: #94a3b8;
+        }
+
+        #view-editar-cenario .sticky-footer [style*="color: rgb(55, 53, 47)"],
+        #view-editar-cenario .sticky-footer [style*="color: rgba(55, 53, 47, 0.65)"] {
+            color: #f8fafc !important;
+        }
+
+        #view-editar-cenario .sticky-footer kbd {
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: #f8fafc;
+        }
+
+        #view-editar-cenario #btn-cancelar-cenario-view {
+            color: #f8fafc !important;
+            background: rgba(255, 255, 255, 0.08) !important;
+        }
+
+        /* Ajustes de contraste para Dashboard */
+        #view-dashboard {
+            background: #0f172a !important;
+        }
+
+        #view-dashboard .bg-white {
+            background: #1e293b !important;
+        }
+
+        #view-dashboard .border {
+            border-color: #334155 !important;
+        }
+
+        #view-dashboard header {
+            background-color: #1e293b !important;
+            border-color: #334155 !important;
+        }
+
+        #view-dashboard [style*="color: rgb(55, 53, 47)"] {
+            color: #f8fafc !important;
+        }
+
+        #view-dashboard [style*="color: rgba(55, 53, 47, 0.65)"],
+        #view-dashboard [style*="color: rgba(55, 53, 47, 0.4)"] {
+            color: #94a3b8 !important;
+        }
+
+        #view-dashboard [style*="background: rgba(55, 53, 47, 0.06)"] {
+            background: rgba(255, 255, 255, 0.08) !important;
+        }
+
+        #view-dashboard select,
+        #view-dashboard input {
+            background: #020617 !important;
+            color: #f8fafc !important;
+            border-color: #334155 !important;
+        }
+
+        /* Ajustes de contraste para Biblioteca */
+        #view-biblioteca-documentos header {
+            background: #1e293b !important;
+            color: #f8fafc;
+        }
+
+        #view-biblioteca-documentos [style*="color: rgb(55, 53, 47)"] {
+            color: #f8fafc !important;
+        }
+
+        #view-biblioteca-documentos [style*="color: rgba(55, 53, 47, 0.65)"],
+        #view-biblioteca-documentos [style*="color: rgba(55, 53, 47, 0.4)"] {
+            color: #94a3b8 !important;
+        }
+
+        #view-biblioteca-documentos #biblioteca-breadcrumb {
+            background: #1e293b !important;
+            color: #94a3b8 !important;
+            border: 1px solid #334155;
+        }
+
+        #view-biblioteca-documentos #biblioteca-lista {
+            color: #f8fafc;
+        }
+
         .notion-input {
             width: 100%;
             padding: 0.5rem 0.75rem;
@@ -508,10 +673,37 @@
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
         }
 
-        .status-badge.status-pendente { background: rgba(234, 179, 8, 0.2); color: rgb(161, 98, 7); }
-        .status-badge.status-em-progresso { background: rgba(59, 130, 246, 0.2); color: rgb(37, 99, 235); }
-        .status-badge.status-aprovado { background: rgba(34, 197, 94, 0.2); color: rgb(22, 163, 74); }
-        .status-badge.status-falhou { background: rgba(239, 68, 68, 0.2); color: rgb(220, 38, 38); }
+        #view-editar-cenario .status-badge.status-pendente { background: rgba(250, 204, 21, 0.2); color: #facc15; }
+        #view-editar-cenario .status-badge.status-em-progresso { background: rgba(96, 165, 250, 0.2); color: #60a5fa; }
+        #view-editar-cenario .status-badge.status-aprovado { background: rgba(52, 211, 153, 0.2); color: #34d399; }
+        #view-editar-cenario .status-badge.status-falhou { background: rgba(248, 113, 113, 0.2); color: #f87171; }
+
+        #view-editar-cenario #cenario-status-view {
+            background: #020617;
+            color: #f8fafc;
+            border-color: #1e293b;
+        }
+
+        #view-editar-cenario #cenario-status-view option {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        #view-editar-cenario #cenario-status-view option[value="Pendente"] {
+            color: #facc15;
+        }
+
+        #view-editar-cenario #cenario-status-view option[value="Em progresso"] {
+            color: #60a5fa;
+        }
+
+        #view-editar-cenario #cenario-status-view option[value="Aprovado"] {
+            color: #34d399;
+        }
+
+        #view-editar-cenario #cenario-status-view option[value="Falhou"] {
+            color: #f87171;
+        }
 
         .evidence-thumbnail {
             width: 100%;
@@ -977,7 +1169,7 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"></path>
                                             </svg>
                                         </div>
-                                        <input id="login-email" type="email" autocomplete="off" class="w-full -ml-10 pl-10 pr-3 py-2 rounded-lg border-2 border-gray-200 outline-none focus:border-indigo-500" placeholder="seu@email.com" required>
+                                        <input id="login-email" type="email" autocomplete="off" class="w-full -ml-10 pl-10 pr-3 py-2 rounded-lg border-2 border-gray-200 outline-none focus:border-indigo-500 text-white" placeholder="seu@email.com" required>
                                     </div>
                                 </div>
                             </div>
@@ -993,7 +1185,7 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                                             </svg>
                                         </div>
-                                        <input id="login-password" type="password" autocomplete="current-password" class="w-full -ml-10 pl-10 pr-20 py-2 rounded-lg border-2 border-gray-200 outline-none focus:border-indigo-500" placeholder="••••••••" required>
+                                        <input id="login-password" type="password" autocomplete="current-password" class="w-full -ml-10 pl-10 pr-20 py-2 rounded-lg border-2 border-gray-200 outline-none focus:border-indigo-500 text-white" placeholder="••••••••" required>
                                         <button id="btn-toggle-password" type="button" class="absolute right-2 top-1/2 transform -translate-y-1/2 px-2 py-1 text-gray-500 hover:text-gray-700 text-sm font-semibold">Mostrar</button>
                                     </div>
                                 </div>
@@ -1017,7 +1209,7 @@
                                             <div class="w-full border-t border-gray-300"></div>
                                         </div>
                                         <div class="relative flex justify-center text-sm text-slate-400">
-                                            <span class="px-2 bg-gray-100 text-gray-500">ou</span>
+                                            <span class="px-2 bg-slate-800 text-gray-500" style="background-color: rgba(30, 41, 59, 1);">ou</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1053,7 +1245,7 @@
     <!-- Sidebar de Navegação Estilo Notion - Melhorado -->
     <aside id="sidebar-navigation" class="fixed top-0 left-0 z-40 w-64 h-screen transition-transform -translate-x-full sm:translate-x-0 hidden flex flex-col bg-white" aria-label="Sidebar" style="border-right: 1px solid rgba(55, 53, 47, 0.09);">
         <!-- Header Compacto -->
-        <div class="px-3 py-2.5 border-b flex items-center gap-2 flex-shrink-0" style="border-bottom-color: rgba(255, 255, 255, 0.09); background-color: rgba(15, 23, 42, 1); color: rgba(255, 255, 255, 1);">
+        <div class="px-3 py-2.5 border-b flex items-center gap-2 flex-shrink-0" style="border-bottom-color: rgba(255, 255, 255, 0.09); background-color: #1E293B; color: rgba(255, 255, 255, 1);">
             <div class="w-6 h-6 rounded flex items-center justify-center flex-shrink-0" style="background: rgb(46, 170, 220);">
                 <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M13 10V3L4 14h7v7l9-11h-7z"></path>
@@ -1065,77 +1257,77 @@
         </div>
 
         <!-- Menu Principal com Scroll -->
-        <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll bg-slate-900" style="background-color: rgba(15, 23, 42, 1);">
+        <div class="flex-1 overflow-y-auto px-2 py-2 kanban-scroll bg-slate-900" style="background-color: rgba(15, 23, 42, 1); color: #f8fafc;">
             <!-- Seção: Workspace -->
             <div class="mb-4">
-                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: rgb(255, 255, 255);">Workspace</div>
+                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: #f8fafc;">Workspace</div>
                 <div class="space-y-0.5 mt-1">
-                    <button id="btn-open-app" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(255, 255, 255);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="app">
+                    <button id="btn-open-app" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: #f8fafc;" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="app">
                         <svg class="w-4 h-4 flex-shrink-0" style="color: #FFFFFF;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                         </svg>
-                        <span class="truncate" style="color: #FFFFFF;">App</span>
+                        <span class="truncate" style="color: #f8fafc;">App</span>
                     </button>
-                    <button id="btn-open-dashboard" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="dashboard">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button id="btn-open-dashboard" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: #f8fafc;" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="dashboard">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: #94a3b8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6.025A7.5 7.5 0 1 0 17.975 14H10V6.025Z"/>
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.5 3c-.169 0-.334.014-.5.025V11h7.975c.011-.166.025-.331.025-.5A7.5 7.5 0 0 0 13.5 3Z"/>
                         </svg>
-                        <span class="truncate">Dashboard</span>
+                        <span class="truncate" style="color: #f8fafc;">Dashboard</span>
                     </button>
-                    <button id="btn-open-controle-horas" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="controle-horas">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button id="btn-open-controle-horas" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: #f8fafc;" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="controle-horas">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: #94a3b8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
-                        <span class="truncate">Controle de Horas</span>
+                        <span class="truncate" style="color: #f8fafc;">Controle de Horas</span>
                     </button>
-                    <button id="btn-open-biblioteca" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="biblioteca">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button id="btn-open-biblioteca" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: #f8fafc;" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="biblioteca">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: #94a3b8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                         </svg>
-                        <span class="truncate">Documentos</span>
+                        <span class="truncate" style="color: #f8fafc;">Documentos</span>
                     </button>
-                    <button id="btn-open-gerador-usuarios" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="gerador-usuarios">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button id="btn-open-gerador-usuarios" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: #f8fafc;" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="gerador-usuarios">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: #94a3b8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
                         </svg>
-                        <span class="truncate">Gerador de Usuários</span>
+                        <span class="truncate" style="color: #f8fafc;">Gerador de Usuários</span>
                     </button>
-                    <button id="btn-open-gerador-evidencias" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="gerador-evidencias">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button id="btn-open-gerador-evidencias" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: #f8fafc;" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="gerador-evidencias">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: #94a3b8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h6l5 5v11a2 2 0 01-2 2z"></path>
                         </svg>
-                        <span class="truncate">Gerador de Evidências</span>
+                        <span class="truncate" style="color: #f8fafc;">Gerador de Evidências</span>
                     </button>
                 </div>
             </div>
 
             <!-- Seção: Configurações -->
             <div class="mb-4">
-                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: var(--color-bg);">Configurações</div>
+                <div class="px-2 py-1.5 text-xs font-medium uppercase tracking-wide" style="color: #f8fafc;">Configurações</div>
                 <div class="space-y-0.5 mt-1">
-                    <button id="btn-open-settings" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: rgb(55, 53, 47);" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="settings">
-                        <svg class="w-4 h-4 flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button id="btn-open-settings" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: #f8fafc;" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="settings">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: #94a3b8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                         </svg>
-                        <span class="truncate">Configurações</span>
+                        <span class="truncate" style="color: #f8fafc;">Configurações</span>
                     </button>
                 </div>
             </div>
         </div>
 
         <!-- Footer com Usuário -->
-        <div class="border-t px-2 py-2 flex-shrink-0" style="border-color: rgba(255, 255, 255, 0.09); background-color: rgba(15, 23, 42, 1);">
-            <div class="flex items-center gap-2 px-2 py-1.5 rounded transition-colors cursor-pointer" style="color: rgb(55, 53, 47);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
+        <div class="border-t px-2 py-2 flex-shrink-0" style="border-color: rgba(255, 255, 255, 0.09); background-color: rgba(30, 41, 59, 1);">
+            <div class="flex items-center gap-2 px-2 py-1.5 rounded transition-colors cursor-pointer" style="color: #f8fafc;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
                 <div id="user-avatar-sidebar" class="w-6 h-6 rounded flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(118, 75, 162) 100%);">
                     <!-- Avatar será preenchido via JavaScript -->
                 </div>
                 <div class="flex-1 min-w-0">
-                    <div id="user-name-sidebar" class="text-xs font-medium truncate" style="color: rgb(55, 53, 47);">Usuário</div>
-                    <div id="user-email-sidebar" class="text-xs truncate" style="color: rgba(55, 53, 47, 0.4);">email@exemplo.com</div>
+                    <div id="user-name-sidebar" class="text-xs font-medium truncate" style="color: #f8fafc;">Usuário</div>
+                    <div id="user-email-sidebar" class="text-xs truncate" style="color: #94a3b8;">email@exemplo.com</div>
                 </div>
-                <button id="btn-logout" type="button" class="p-1 rounded transition-colors flex-shrink-0" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(235, 87, 87, 0.1)'; this.style.color='rgb(235, 87, 87)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'" title="Sair">
+                <button id="btn-logout" type="button" class="p-1 rounded transition-colors flex-shrink-0" style="color: #94a3b8;" onmouseover="this.style.backgroundColor='rgba(235, 87, 87, 0.1)'; this.style.color='rgb(235, 87, 87)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='#94a3b8'" title="Sair">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                     </svg>
@@ -1194,10 +1386,10 @@
                 
                 <!-- Toggle Ativas/Lixeira -->
                 <div class="flex gap-1 p-0.5 rounded" style="background: rgba(55, 53, 47, 0.06); max-width: 300px;">
-                    <button id="btn-toggle-ativas-dashboard" class="flex-1 px-3 py-1.5 text-xs font-medium rounded transition-all" style="background: white; box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; color: rgb(55, 53, 47);">
+                    <button id="btn-toggle-ativas-dashboard" class="flex-1 px-3 py-1.5 text-xs font-medium rounded transition-all" style="background: white; box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; color: var(--color-bg);">
                         Ativas
                     </button>
-                    <button id="btn-toggle-lixeira-dashboard" class="flex-1 px-3 py-1.5 text-xs font-medium rounded transition-all relative" style="color: var(--color-bg);" onmouseover="this.style.color='var(--color-bg)'" onmouseout="this.style.color='var(--color-bg)'">
+                    <button id="btn-toggle-lixeira-dashboard" class="flex-1 px-3 py-1.5 text-xs font-medium rounded transition-all relative" style="color: #94a3b8;" onmouseover="this.style.color='#94a3b8'" onmouseout="this.style.color='#94a3b8'">
                         Lixeira
                         <span id="badge-lixeira-contador-dashboard" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-semibold rounded-full h-5 w-5 flex items-center justify-center shadow-sm" style="min-width: 1.25rem;">0</span>
                     </button>
@@ -1312,15 +1504,15 @@
         <!-- Painel de Tarefas (mostrado quando sprint é selecionada) -->
         <div id="painel-tarefas" class="hidden flex flex-col overflow-hidden fixed inset-0 pt-16 lg:pt-0 lg:pl-64 z-20" style="background: rgba(242, 241, 238, 1);">
             <!-- Header Principal - Estilo Notion -->
-            <header class="bg-white border-b px-6 py-4 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
+            <header class="bg-white border-b px-6 py-4 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09); background-color: #1E293B;">
                 <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div class="flex-1 min-w-0">
                         <button 
                             id="btn-voltar-dashboard"
                             class="flex items-center gap-2 text-sm mb-3 transition-colors"
-                            style="color: rgba(55, 53, 47, 0.65);"
-                            onmouseover="this.style.color='rgb(55, 53, 47)'"
-                            onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'"
+                            style="color: #94a3b8;"
+                            onmouseover="this.style.color='#f8fafc'"
+                            onmouseout="this.style.color='#94a3b8'"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
@@ -1328,7 +1520,7 @@
                             Voltar para App
                         </button>
                         <h1 id="titulo-sprint-selecionada" class="text-2xl font-semibold mb-1" style="color: var(--color-bg);">Selecione uma Sprint para começar</h1>
-                        <div id="sprint-metrics" class="flex items-center gap-4 text-sm hidden" style="color: rgba(55, 53, 47, 0.65);">
+                        <div id="sprint-metrics" class="flex items-center gap-4 text-sm hidden" style="color: #94a3b8;">
                             <span class="flex items-center gap-1">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
@@ -1346,8 +1538,8 @@
                     <div class="flex items-center gap-2 self-end lg:self-auto">
                         <button id="btn-compartilhar-sprint" 
                                 class="px-3 py-1.5 rounded text-sm flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
-                                style="background: transparent; color: rgb(55, 53, 47);" 
-                                onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" 
+                                style="background: transparent; color: #f8fafc;" 
+                                onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(255, 255, 255, 0.08)'" 
                                 onmouseout="this.style.backgroundColor='transparent'"
                                 disabled>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1382,7 +1574,7 @@
             </header>
             
             <!-- Área Kanban - Estilo Trello -->
-            <div id="painel-tarefas-content" class="flex-1 overflow-x-auto kanban-scroll" style="background: rgba(242, 241, 238, 1);">
+            <div id="painel-tarefas-content" class="flex-1 overflow-x-auto kanban-scroll" style="background: #0F172A;">
                 <div id="kanban-board" class="flex gap-3 p-3 h-full w-full">
                     <!-- Colunas serão criadas dinamicamente via JavaScript -->
                 </div>
@@ -1413,7 +1605,7 @@
     <section id="view-cenarios" class="min-h-screen pt-16 lg:pt-0 lg:pl-64 fade-in hidden" style="background: rgba(242, 241, 238, 1);">
         <div class="flex flex-col h-screen">
             <!-- Header Estilo Notion -->
-            <header class="bg-white border-b px-6 py-4 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
+            <header class="bg-white border-b px-6 py-4 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09); background-color: #1E293B;">
                 <div class="flex flex-col gap-4">
                     <!-- Primeira linha: Breadcrumb e Título -->
                     <div class="flex items-start justify-between">
@@ -1423,19 +1615,19 @@
                                 <button 
                                     id="btn-voltar-app"
                                     class="flex items-center gap-1 text-sm transition-colors"
-                                    style="color: rgba(55, 53, 47, 0.65);"
-                                    onmouseover="this.style.color='rgb(55, 53, 47)'"
-                                    onmouseout="this.style.color='rgba(55, 53, 47, 0.65)'"
+                                    style="color: #94a3b8;"
+                                    onmouseover="this.style.color='#f8fafc'"
+                                    onmouseout="this.style.color='#94a3b8'"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                                     </svg>
                                     Voltar
                                 </button>
-                                <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">•</span>
-                                <span id="breadcrumb-sprint-cenarios" class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Sprint</span>
-                                <span class="text-xs" style="color: rgba(55, 53, 47, 0.4);">/</span>
-                                <span id="breadcrumb-tarefa-cenarios" class="text-xs truncate max-w-[120px]" style="color: rgba(55, 53, 47, 0.65);">Tarefa</span>
+                                <span class="text-xs" style="color: #94a3b8;">•</span>
+                                <span id="breadcrumb-sprint-cenarios" class="text-xs truncate max-w-[120px]" style="color: #94a3b8;">Sprint</span>
+                                <span class="text-xs" style="color: #94a3b8;">/</span>
+                                <span id="breadcrumb-tarefa-cenarios" class="text-xs truncate max-w-[120px]" style="color: #94a3b8;">Tarefa</span>
                             </div>
                             
                         </div>
@@ -1444,13 +1636,13 @@
                     <!-- Primeira linha: Título da tarefa -->
                     <div class="w-full mb-3">
                         <div class="flex items-center gap-2 group">
-                            <h1 id="titulo-tarefa-selecionada" class="text-2xl font-semibold break-words flex-1" style="color: rgb(55, 53, 47);">Cenários de Teste</h1>
+                            <h1 id="titulo-tarefa-selecionada" class="text-2xl font-semibold break-words flex-1" style="color: #f8fafc;">Cenários de Teste</h1>
                             <button 
                                 id="btn-editar-titulo-tarefa"
                                 class="p-1.5 rounded transition-all flex-shrink-0"
-                                style="color: rgba(55, 53, 47, 0.65); opacity: 0;"
-                                onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'; this.style.opacity='1'"
-                                onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'; this.style.opacity='0'"
+                                style="color: #94a3b8; opacity: 0;"
+                                onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='#f8fafc'; this.style.opacity='1'"
+                                onmouseout="this.style.backgroundColor='transparent'; this.style.color='#94a3b8'; this.style.opacity='0'"
                                 title="Editar Título da Tarefa"
                             >
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1465,9 +1657,9 @@
                         <button 
                             id="btn-ativar-selecao"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
-                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
-                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            style="background: #0f172a; color: #f8fafc;"
+                            onmouseover="this.style.backgroundColor='#1e293b'"
+                            onmouseout="this.style.backgroundColor='#0f172a'"
                             onclick="alternarModoSelecao()"
                             title="Ativar/Desativar Seleção Múltipla"
                         >
@@ -1479,9 +1671,9 @@
                         <button 
                             id="btn-excluir-tarefa"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                            style="background: transparent; color: rgb(235, 87, 87);"
-                            onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(235, 87, 87, 0.1)'"
-                            onmouseout="this.style.backgroundColor='transparent'"
+                            style="background: #ef4444; color: #f8fafc;"
+                            onmouseover="if(!this.disabled) this.style.backgroundColor='#dc2626'"
+                            onmouseout="this.style.backgroundColor='#ef4444'"
                             disabled
                             title="Excluir Tarefa"
                         >
@@ -1499,9 +1691,9 @@
                         <button 
                             id="btn-importar-csv"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
-                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
-                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            style="background: #0f172a; color: #f8fafc;"
+                            onmouseover="this.style.backgroundColor='#1e293b'"
+                            onmouseout="this.style.backgroundColor='#0f172a'"
                             title="Importar Cenários de CSV"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1512,9 +1704,9 @@
                         <button 
                             id="btn-mudar-cenarios-sprint"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
-                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
-                            onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            style="background: #0f172a; color: #f8fafc;"
+                            onmouseover="this.style.backgroundColor='#1e293b'"
+                            onmouseout="this.style.backgroundColor='#0f172a'"
                             title="Mudar Cenários de Teste de Sprint"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1525,9 +1717,9 @@
                         <button 
                             id="btn-exportar-tarefa-pdf"
                             class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                            style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
-                            onmouseover="if(!this.disabled) this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                            onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                            style="background: #0f172a; color: #f8fafc;"
+                            onmouseover="if(!this.disabled) this.style.backgroundColor='#1e293b'"
+                            onmouseout="this.style.backgroundColor='#0f172a'"
                             title="Exportar Tarefa em PDF"
                             disabled
                         >
@@ -1618,7 +1810,7 @@
 
             <!-- Área Kanban - Estilo Trello -->
             <div id="cenarios-kanban-content" class="flex-1 overflow-x-auto kanban-scroll relative" style="background: rgba(242, 241, 238, 1);">
-                <div id="kanban-cenarios-board" class="flex gap-4 p-4 items-start w-full overflow-x-auto" style="min-height: 400px;">
+                <div id="kanban-cenarios-board" class="flex gap-4 p-4 items-start w-full overflow-x-auto" style="min-height: 400px; background: #0F172A;">
                     <!-- Colunas serão criadas dinamicamente via JavaScript -->
                 </div>
                 
@@ -2728,7 +2920,7 @@
 
 
     <!-- View: Editar Cenário -->
-    <section id="view-editar-cenario" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
+    <section id="view-editar-cenario" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen" style="background: #0F172A;">
         <!-- Header Estilo Notion -->
         <header class="bg-white border-b px-6 py-4 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
             <div class="flex items-center justify-between">
@@ -2762,7 +2954,7 @@
             </div>
         </header>
         
-        <div class="max-w-7xl mx-auto px-4 lg:px-6 py-4 lg:py-6">
+        <div class="max-w-7xl mx-auto px-4 lg:px-6 py-4 lg:py-6 bg-[#0F172A]">
             <div class="two-column-layout grid grid-cols-1 lg:grid-cols-10 gap-4 lg:gap-6">
                 <!-- Coluna Principal (70%) -->
                 <div class="lg:col-span-7 space-y-4 lg:space-y-6">

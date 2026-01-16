@@ -2040,23 +2040,23 @@ const _renderizarSprintsDashboardOriginal = async () => {
             
             <!-- Métricas -->
             <div class="flex gap-3 mb-4">
-                <div class="px-3 py-2 rounded flex-1 min-w-0 min-h-[66px] flex flex-col justify-center" style="background: rgba(34, 197, 94, 0.8); border: 1px solid rgba(71, 85, 105, 0.2);">
+                <div class="px-3 py-2 rounded flex-1 min-w-0 min-h-[66px] flex flex-col justify-center" style="background: unset; background-color: var(--color-action-primary); background-image: none; border: 1px solid rgba(71, 85, 105, 0.2);">
                     <div class="flex items-center gap-2 mb-1">
                         <svg width="13.9" height="13.9" style="color: rgba(191, 219, 254, 1);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                         </svg>
-                        <span class="text-xs font-medium" style="color: var(--color-bg);">Tarefas</span>
+                        <span class="text-xs font-medium" style="color: #f8fafc;">Tarefas</span>
                     </div>
-                    <div class="text-xl font-semibold" style="color: var(--color-bg);">${tarefasCount}</div>
+                    <div class="text-xl font-semibold" style="color: #f8fafc;">${tarefasCount}</div>
                 </div>
-                <div class="px-3 py-2 rounded flex-1 min-w-0 min-h-[66px] flex flex-col justify-center" style="background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.2);">
+                <div class="px-3 py-2 rounded flex-1 min-w-0 min-h-[66px] flex flex-col justify-center" style="background: unset; background-color: var(--color-action-success); background-image: none; border: 1px solid rgba(34, 197, 94, 0.2);">
                     <div class="flex items-center gap-2 mb-1">
                         <svg width="13.9" height="13.9" style="color: rgba(123, 198, 151, 1);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
-                        <span class="text-xs font-medium" style="color: var(--color-bg);">Cenários</span>
+                        <span class="text-xs font-medium" style="color: #f8fafc;">Cenários</span>
                     </div>
-                    <div class="text-xl font-semibold" style="color: var(--color-bg);">${cenariosCount}</div>
+                    <div class="text-xl font-semibold" style="color: #f8fafc;">${cenariosCount}</div>
                 </div>
             </div>
             
@@ -2496,26 +2496,26 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
     const disabledAttr = apenasVisualizador ? 'disabled' : '';
     
     return `
-        <div class="trello-card p-3 cursor-pointer" data-tarefa-id="${tarefa.id}" style="background: #ffffff; border-radius: 8px; box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; transition: box-shadow 100ms ease-in 0s; word-wrap: break-word; overflow-wrap: break-word;" onmouseover="this.style.boxShadow='rgba(15, 15, 15, 0.2) 0px 2px 4px'" onmouseout="this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 1px 2px'">
-            <h4 class="text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47); word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4;">${escapeHtml(tarefa.titulo || tarefa.nome || 'Tarefa sem nome')}</h4>
+        <div class="trello-card p-3 cursor-pointer" data-tarefa-id="${tarefa.id}" style="background-color: rgba(51, 65, 85, 1); border-radius: 8px; box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 2px; transition: box-shadow 100ms ease-in 0s; word-wrap: break-word; overflow-wrap: break-word;" onmouseover="this.style.boxShadow='rgba(15, 15, 15, 0.2) 0px 2px 4px'" onmouseout="this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 1px 2px'">
+            <h4 class="text-sm font-medium mb-1.5" style="color: #f8fafc; word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4;">${escapeHtml(tarefa.titulo || tarefa.nome || 'Tarefa sem nome')}</h4>
             ${tarefa.descricao ? `
-                <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65); word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4; max-height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${escapeHtml(tarefa.descricao)}</p>
+                <p class="text-xs mb-2" style="color: #94a3b8; word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4; max-height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${escapeHtml(tarefa.descricao)}</p>
             ` : ''}
             <div class="flex items-center gap-2 mb-2">
-                <span class="text-xs flex items-center gap-1 whitespace-nowrap" style="color: rgba(55, 53, 47, 0.4);">
+                <span class="text-xs flex items-center gap-1 whitespace-nowrap" style="color: #94a3b8;">
                     <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
                     ${totalCenarios} cenário${totalCenarios !== 1 ? 's' : ''}
                 </span>
             </div>
-            <div class="pt-2 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
+            <div class="pt-2 border-t" style="border-color: rgba(255, 255, 255, 0.09);">
                 <div class="flex items-center gap-2 mb-2">
                     ${!apenasVisualizador ? `
                     <select 
                         data-tarefa-status-id="${tarefa.id}"
                         class="px-2 py-1 rounded text-xs font-medium transition-colors border-none outline-none cursor-pointer flex-shrink-0"
-                        style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);"
+                        style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.8)' : statusTarefa === 'aprovado' ? 'var(--color-action-success)' : 'var(--color-action-danger)'}; color: #f8fafc;"
                         onchange="atualizarStatusTarefa('${sprint.id}', '${tarefa.id}', this.value)"
                     >
                         <option value="pendente" ${statusTarefa === 'pendente' ? 'selected' : ''}>Pendente</option>
@@ -2523,7 +2523,7 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                         <option value="falhou" ${statusTarefa === 'falhou' ? 'selected' : ''}>Falhou</option>
                     </select>
                     ` : `
-                    <span class="px-2 py-1 rounded text-xs font-medium flex-shrink-0" style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: rgb(55, 53, 47);">
+                    <span class="px-2 py-1 rounded text-xs font-medium flex-shrink-0" style="background: ${statusTarefa === 'pendente' ? 'rgba(234, 179, 8, 0.2)' : statusTarefa === 'aprovado' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: #f8fafc;">
                         ${statusTarefa === 'pendente' ? 'Pendente' : statusTarefa === 'aprovado' ? 'Aprovado' : 'Falhou'}
                     </span>
                     `}
@@ -2533,9 +2533,9 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
                     <button 
                         data-mover-tarefa-id="${tarefa.id}"
                         class="px-2 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0"
-                        style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);"
-                        onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'"
-                        onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'"
+                        style="background: rgba(255, 255, 255, 0.08); color: #f8fafc;"
+                        onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.12)'"
+                        onmouseout="this.style.backgroundColor='rgba(255, 255, 255, 0.08)'"
                         title="Mover Tarefa para outra Sprint"
                         onclick="event.stopPropagation(); abrirModalMudarTarefaSprint('${sprint.id}', '${tarefa.id}')"
                     >
@@ -2579,7 +2579,7 @@ const criarCardTarefaKanban = (tarefa, sprint, apenasVisualizador) => {
             </div>
             ${
                 dataFormatada
-                    ? `<div class="mt-2 flex"><span class="text-xs whitespace-nowrap" style="color: rgba(55, 53, 47, 0.4);">${dataFormatada}</span></div>`
+                    ? `<div class="mt-2 flex"><span class="text-xs whitespace-nowrap" style="color: #94a3b8;">${dataFormatada}</span></div>`
                     : ''
             }
         </div>
@@ -3089,7 +3089,8 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
     const descricao = cenario.descricao || cenario.passos || cenario.resultadoEsperado || 'Sem descrição';
     
     const item = document.createElement('div');
-    item.className = 'cenario-card bg-white rounded-lg border p-5 cursor-pointer fade-in';
+    item.className = 'cenario-card rounded-lg border p-5 cursor-pointer fade-in';
+    item.style.background = '#334155';
     item.style.borderColor = 'rgba(55, 53, 47, 0.09)';
     item.setAttribute('data-cenario-id', cenario.id);
     
@@ -3105,24 +3106,24 @@ const criarCardCenario = (cenario, apenasVisualizador) => {
         <div class="mb-3">
             <!-- Primeira linha: ID e Status -->
             <div class="flex items-center justify-between mb-1">
-                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.65); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
+                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: #e2e8f0; font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
                 <div class="status-badge ${statusClass} flex items-center gap-1 flex-shrink-0">
                     ${statusIcon}
                     <span>${status}</span>
                 </div>
             </div>
             <!-- Segunda linha: Título -->
-            <h3 class="text-base font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+            <h3 class="text-base font-semibold mb-1 truncate" style="color: #f8fafc;">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
             <!-- Funcionalidade -->
-            <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
+            <p class="text-xs mb-2" style="color: #94a3b8;">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
         </div>
         
-        <p class="text-sm mb-4 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
+        <p class="text-sm mb-4 line-clamp-2" style="color: #cbd5e1;">
             ${escapeHtml(descricao)}
         </p>
         
         <div class="flex items-center justify-between pt-3 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-            <div class="flex items-center gap-1 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+            <div class="flex items-center gap-1 text-xs" style="color: #94a3b8;">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
@@ -3405,7 +3406,7 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
     
     const item = document.createElement('div');
     item.className = 'cenario-card cursor-pointer fade-in';
-    item.style.background = '#ffffff';
+    item.style.background = '#334155';
     item.style.borderRadius = '8px';
     item.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
     item.style.transition = 'box-shadow 100ms ease-in 0s, transform 100ms ease-in 0s';
@@ -3441,7 +3442,7 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
             ` : ''}
             <!-- Primeira linha: ID e Status -->
             <div class="flex items-center justify-between mb-1">
-                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.65); font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
+                <span class="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: #e2e8f0; font-family: monospace;">${escapeHtml(cenario.id || '')}</span>
                 <div class="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium flex-shrink-0" 
                      style="background: ${statusInfo.cor.replace('rgb', 'rgba').replace(')', ', 0.2)')}; color: ${statusInfo.cor};">
                     ${statusIcon}
@@ -3449,17 +3450,17 @@ const criarCardCenarioKanban = (cenario, apenasVisualizador, sprintId, tarefaId)
                 </div>
             </div>
             <!-- Segunda linha: Título -->
-            <h3 class="text-sm font-semibold mb-1 truncate" style="color: rgb(55, 53, 47);">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
+            <h3 class="text-sm font-semibold mb-1 truncate" style="color: #f8fafc;">${escapeHtml(cenario.titulo || 'Sem título')}</h3>
             <!-- Funcionalidade -->
-            <p class="text-xs mb-2" style="color: rgba(55, 53, 47, 0.65);">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
+            <p class="text-xs mb-2" style="color: #94a3b8;">${escapeHtml(cenario.funcionalidade || 'Sem funcionalidade especificada')}</p>
         </div>
         
-        <p class="text-xs mb-3 line-clamp-2" style="color: rgba(55, 53, 47, 0.8);">
+        <p class="text-xs mb-3 line-clamp-2" style="color: #cbd5e1;">
             ${escapeHtml(descricao)}
         </p>
         
         <div class="flex items-center justify-between pt-3 border-t" style="border-color: rgba(55, 53, 47, 0.09);">
-            <div class="flex items-center gap-1 text-xs" style="color: rgba(55, 53, 47, 0.65);">
+            <div class="flex items-center gap-1 text-xs" style="color: #94a3b8;">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
@@ -10955,23 +10956,23 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btnLixeira) {
                 btnLixeira.style.background = 'white';
                 btnLixeira.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
-                btnLixeira.style.color = 'rgb(55, 53, 47)';
+                btnLixeira.style.color = 'var(--color-text)';
             }
             if (btnAtivas) {
                 btnAtivas.style.background = 'transparent';
                 btnAtivas.style.boxShadow = 'none';
-                btnAtivas.style.color = 'rgba(55, 53, 47, 0.65)';
+                btnAtivas.style.color = '#94a3b8';
             }
         } else {
             if (btnAtivas) {
                 btnAtivas.style.background = 'white';
                 btnAtivas.style.boxShadow = 'rgba(15, 15, 15, 0.1) 0px 1px 2px';
-                btnAtivas.style.color = 'rgb(55, 53, 47)';
+                btnAtivas.style.color = 'var(--color-text)';
             }
             if (btnLixeira) {
                 btnLixeira.style.background = 'transparent';
                 btnLixeira.style.boxShadow = 'none';
-                btnLixeira.style.color = 'rgba(55, 53, 47, 0.65)';
+                btnLixeira.style.color = '#94a3b8';
             }
         }
     };
