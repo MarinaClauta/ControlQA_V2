@@ -1526,7 +1526,7 @@
                             </svg>
                             Voltar para App
                         </button>
-                        <h1 id="titulo-sprint-selecionada" class="text-2xl font-semibold mb-1" style="color: var(--color-bg);">Selecione uma Sprint para começar</h1>
+                        <h1 id="titulo-sprint-selecionada" class="text-2xl font-semibold mb-1" style="color: #f8fafc;">Selecione uma Sprint para começar</h1>
                         <div id="sprint-metrics" class="flex items-center gap-4 text-sm hidden" style="color: #94a3b8;">
                             <span class="flex items-center gap-1">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1816,21 +1816,21 @@
             </div>
 
             <!-- Área Kanban - Estilo Trello -->
-            <div id="cenarios-kanban-content" class="flex-1 overflow-x-auto kanban-scroll relative" style="background: rgba(242, 241, 238, 1);">
+            <div id="cenarios-kanban-content" class="flex-1 overflow-x-auto kanban-scroll relative" style="background: #0F172A;">
                 <div id="kanban-cenarios-board" class="flex gap-4 p-4 items-start w-full overflow-x-auto" style="min-height: 400px; background: #0F172A;">
                     <!-- Colunas serão criadas dinamicamente via JavaScript -->
                 </div>
                 
                 <!-- Mensagem: Nenhum Cenário Cadastrado -->
                 <div id="mensagem-nenhum-cenario" class="hidden absolute inset-0 flex items-center justify-center">
-                    <div class="bg-white rounded-lg border p-12 text-center" style="border-color: rgba(55, 53, 47, 0.09);">
-                        <div class="w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center" style="background: rgba(46, 170, 220, 0.1);">
-                            <svg class="w-10 h-10" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="bg-white rounded-lg border p-12 text-center" style="background: #1E293B; border-color: #1e293b;">
+                        <div class="w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center" style="background: rgba(99, 102, 241, 0.15);">
+                            <svg class="w-10 h-10" style="color: #a855f7;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                             </svg>
                         </div>
-                        <h3 class="text-xl font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhum cenário de teste ainda</h3>
-                        <p class="text-sm mb-6 max-w-md mx-auto" style="color: rgba(55, 53, 47, 0.65);">
+                        <h3 class="text-xl font-semibold mb-2" style="color: #f8fafc;">Nenhum cenário de teste ainda</h3>
+                        <p class="text-sm mb-6 max-w-md mx-auto" style="color: #94a3b8;">
                             Comece criando seu primeiro cenário de teste para esta tarefa.
                         </p>
                         <button 
