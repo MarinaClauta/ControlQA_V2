@@ -2654,6 +2654,7 @@ const renderizarTarefas = () => {
             tituloEl.textContent = 'Selecione uma Sprint para começar';
             tituloEl.style.wordWrap = 'break-word';
             tituloEl.style.overflowWrap = 'break-word';
+            tituloEl.style.color = '#f8fafc';
         }
         
         btnAddTarefa.disabled = true;
@@ -2672,11 +2673,11 @@ const renderizarTarefas = () => {
         kanbanBoard.innerHTML = `
             <div class="flex-1 flex items-center justify-center">
                 <div class="text-center">
-                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(55, 53, 47, 0.4);">
+                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(148, 163, 184, 0.6);">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
-                    <p class="text-xl font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhuma Sprint selecionada</p>
-                    <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Selecione uma sprint no painel lateral para visualizar as tarefas</p>
+                    <p class="text-xl font-semibold mb-2" style="color: #f8fafc;">Nenhuma Sprint selecionada</p>
+                    <p class="text-sm" style="color: #94a3b8;">Selecione uma sprint no painel lateral para visualizar as tarefas</p>
                 </div>
             </div>
         `;
@@ -2701,10 +2702,10 @@ const renderizarTarefas = () => {
         // Torna clicável se tiver permissão
         if (podeEditar) {
             tituloEl.classList.add('cursor-pointer', 'hover:opacity-80', 'transition-opacity');
-            tituloEl.style.color = 'rgb(55, 53, 47)';
+            tituloEl.style.color = '#f8fafc';
         } else {
             tituloEl.classList.remove('cursor-pointer', 'hover:opacity-80', 'transition-opacity');
-            tituloEl.style.color = 'rgb(55, 53, 47)';
+            tituloEl.style.color = '#f8fafc';
         }
     }
     
