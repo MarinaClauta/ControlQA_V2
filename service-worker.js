@@ -2,8 +2,8 @@
 // SERVICE WORKER - Progressive Web App
 // =================================================================
 
-const CACHE_NAME = 'controlqa-v2-1.0.0';
-const RUNTIME_CACHE = 'controlqa-runtime-1.0.0';
+const CACHE_NAME = 'controlqa-v2-1.0.1';
+const RUNTIME_CACHE = 'controlqa-runtime-1.0.1';
 
 // Recursos para cache na instalação
 const PRECACHE_URLS = [
