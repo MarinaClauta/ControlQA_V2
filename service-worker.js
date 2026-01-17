@@ -66,6 +66,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const isNavigationRequest = event.request.mode === 'navigate' ||
+    (event.request.headers.get('accept') || '').includes('text/html');
+
+  // Para HTML/navegação, sempre tenta a rede primeiro para evitar HTML antigo
+  if (isNavigationRequest) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          const responseToCache = response.clone();
+          caches.open(RUNTIME_CACHE)
+            .then((cache) => {
+              cache.put('/index.html', responseToCache);
+            });
+          return response;
+        })
+        .catch(() => caches.match('/index.html'))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request)
       .then((cachedResponse) => {
@@ -92,12 +112,6 @@ self.addEventListener('fetch', (event) => {
               });
 
             return response;
-          })
-          .catch(() => {
-            // Fallback para página offline se disponível
-            if (event.request.destination === 'document') {
-              return caches.match('/index.html');
-            }
           });
       })
   );
