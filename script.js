@@ -8956,6 +8956,7 @@ const hasFormChanges = () => {
 
 // Variável global para armazenar evidências temporariamente durante edição
 let evidenciasTemporarias = [];
+let isSalvandoCenarioView = false;
 
 // Função para renderizar lista de evidências (acessível globalmente)
 const renderizarListaEvidencias = () => {
@@ -8971,15 +8972,15 @@ const renderizarListaEvidencias = () => {
         if (evidencia.tipo === 'arquivo') {
             const isVideo = evidencia.tipoArquivo === 'video';
             return `
-                <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
+                <div class="bg-slate-800 rounded-lg p-3 border border-slate-600 flex items-center justify-between w-full" data-evidencia-index="${index}">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         ${isVideo ? 
-                            `<video src="${evidencia.dados}" class="w-16 h-16 object-cover rounded" controls></video>` :
-                            `<img src="${evidencia.dados}" alt="${evidencia.nome}" class="w-16 h-16 object-cover rounded">`
+                            `<video src="${evidencia.dados}" class="evidence-media-thumb" controls></video>` :
+                            `<img src="${evidencia.dados}" alt="${evidencia.nome}" class="evidence-media-thumb">`
                         }
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(evidencia.nome)}</p>
-                            <p class="text-xs text-gray-500">Arquivo ${isVideo ? 'vídeo' : 'imagem'}</p>
+                            <p class="text-sm font-medium text-slate-50 evidence-item-text">${escapeHtml(evidencia.nome)}</p>
+                            <p class="text-xs text-slate-400">Arquivo ${isVideo ? 'vídeo' : 'imagem'}</p>
                         </div>
                     </div>
                     <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${index}">
@@ -8988,7 +8989,8 @@ const renderizarListaEvidencias = () => {
                 </div>
             `;
         } else {
-            const titulo = evidencia.titulo || evidencia.nome || 'Link de evidência';
+            const titulo = `${evidencia.titulo || evidencia.nome || ''}`.trim();
+            const tituloExibicao = titulo || evidencia.dados || 'Link de evidência';
             return `
                 <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
                     <div class="flex items-center gap-3 flex-1 min-w-0">
@@ -8996,8 +8998,8 @@ const renderizarListaEvidencias = () => {
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
                         </svg>
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium text-gray-700 truncate">${escapeHtml(titulo)}</p>
-                            <a href="${escapeHtml(evidencia.dados)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline truncate block">${escapeHtml(evidencia.dados)}</a>
+                            <p class="text-sm font-medium text-gray-700 evidence-item-text">${escapeHtml(tituloExibicao)}</p>
+                            <a href="${escapeHtml(evidencia.dados)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline evidence-item-text">${escapeHtml(evidencia.dados)}</a>
                         </div>
                     </div>
                     <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${index}">
@@ -9402,6 +9404,157 @@ function dataURLtoBlob(dataURL) {
 // Funções auxiliares para gerenciar evidências
 // ===============================
 
+const MAX_EVIDENCIA_IMAGE_DIMENSION = 1600;
+const MAX_EVIDENCIA_IMAGE_BYTES = 2.5 * 1024 * 1024;
+const MAX_EVIDENCIA_NOME_LENGTH = 120;
+
+const estimarBytesDataUrl = (dataUrl) => {
+    if (!dataUrl || typeof dataUrl !== 'string') return 0;
+    const parts = dataUrl.split(',');
+    if (parts.length < 2) return 0;
+    const base64 = parts[1];
+    return Math.floor((base64.length * 3) / 4);
+};
+
+const normalizarNomeArquivoEvidencia = (nome, mime) => {
+    if (!nome) {
+        return mime === 'image/jpeg' ? 'evidencia.jpg' : 'evidencia.png';
+    }
+    const ext = mime === 'image/jpeg' ? '.jpg' : '.png';
+    if (nome.toLowerCase().endsWith(ext)) return nome;
+    return nome.replace(/\.[^/.]+$/, '') + ext;
+};
+
+const pareceBase64 = (valor) => {
+    if (typeof valor !== 'string') return false;
+    if (valor.includes('data:')) return false;
+    if (valor.length < 100) return false;
+    return /^[A-Za-z0-9+/=\s]+$/.test(valor);
+};
+
+const construirDataUrl = (base64, mime) => `data:${mime};base64,${base64.replace(/\s/g, '')}`;
+
+const inferirTipoArquivoDataUrl = (dataUrl) => {
+    if (typeof dataUrl !== 'string') return 'imagem';
+    if (dataUrl.startsWith('data:video/')) return 'video';
+    return 'imagem';
+};
+
+const normalizarEvidenciaItem = (item) => {
+    if (!item) return null;
+    if (typeof item === 'string') {
+        const dataUrl = item.trim();
+        if (!dataUrl) return null;
+        return {
+            tipo: 'arquivo',
+            dados: dataUrl,
+            nome: inferirTipoArquivoDataUrl(dataUrl) === 'video' ? 'evidencia.mp4' : 'evidencia.png',
+            tipoArquivo: inferirTipoArquivoDataUrl(dataUrl)
+        };
+    }
+    if (typeof item !== 'object') return null;
+
+    if (item.tipo === 'link' || item.url || item.link) {
+        const url = item.dados || item.url || item.link;
+        if (!url) return null;
+        const titulo = `${item.titulo || item.nome || ''}`.trim();
+        return {
+            tipo: 'link',
+            dados: url,
+            ...(titulo ? { nome: titulo, titulo } : {})
+        };
+    }
+
+    const dataRaw = item.dados || item.dataUrl || item.base64 || item.data;
+    if (!dataRaw) return null;
+    let dataUrl = dataRaw;
+    if (typeof dataRaw === 'string' && !dataRaw.startsWith('data:') && pareceBase64(dataRaw)) {
+        const mime = item.mime || item.type || (item.tipoArquivo === 'video' ? 'video/mp4' : 'image/png');
+        dataUrl = construirDataUrl(dataRaw, mime);
+    }
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) return null;
+
+    const tipoArquivo = item.tipoArquivo || inferirTipoArquivoDataUrl(dataUrl);
+    const nomePadrao = tipoArquivo === 'video' ? 'evidencia.mp4' : 'evidencia.png';
+    return {
+        tipo: 'arquivo',
+        dados: dataUrl,
+        nome: item.nome || item.filename || item.name || nomePadrao,
+        tipoArquivo
+    };
+};
+
+const lerArquivoComoDataUrl = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (event) => resolve(event.target.result);
+    reader.onerror = () => reject(new Error('Falha ao ler o arquivo de evidência.'));
+    reader.readAsDataURL(file);
+});
+
+const carregarImagem = (dataUrl) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Falha ao carregar a imagem de evidência.'));
+    img.src = dataUrl;
+});
+
+const gerarDataUrlImagemOtimizada = async (file) => {
+    const dataUrl = await lerArquivoComoDataUrl(file);
+    const img = await carregarImagem(dataUrl);
+    const maxDim = Math.max(img.width, img.height);
+    const scale = maxDim > MAX_EVIDENCIA_IMAGE_DIMENSION ? MAX_EVIDENCIA_IMAGE_DIMENSION / maxDim : 1;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    let mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    let quality = 0.82;
+    let output = canvas.toDataURL(mime, quality);
+    let bytes = estimarBytesDataUrl(output);
+
+    if (mime === 'image/png' && bytes > MAX_EVIDENCIA_IMAGE_BYTES) {
+        mime = 'image/jpeg';
+        quality = 0.82;
+        output = canvas.toDataURL(mime, quality);
+        bytes = estimarBytesDataUrl(output);
+    }
+
+    if (mime === 'image/jpeg') {
+        while (bytes > MAX_EVIDENCIA_IMAGE_BYTES && quality > 0.6) {
+            quality -= 0.08;
+            output = canvas.toDataURL(mime, quality);
+            bytes = estimarBytesDataUrl(output);
+        }
+    }
+
+    return { dataUrl: output, mime };
+};
+
+const prepararEvidenciaArquivo = async (file) => {
+    if (!file) return null;
+    if (file.type.startsWith('video/')) {
+        const dataUrl = await lerArquivoComoDataUrl(file);
+        return {
+            tipo: 'arquivo',
+            dados: dataUrl,
+            nome: file.name,
+            tipoArquivo: 'video'
+        };
+    }
+    if (file.type.startsWith('image/')) {
+        const { dataUrl, mime } = await gerarDataUrlImagemOtimizada(file);
+        return {
+            tipo: 'arquivo',
+            dados: dataUrl,
+            nome: normalizarNomeArquivoEvidencia(file.name, mime),
+            tipoArquivo: 'imagem'
+        };
+    }
+    return null;
+};
+
 /**
  * Converte evidência antiga (string) para novo formato (array)
  * @param {string|Array} evidencia - Evidência antiga (string) ou nova (array)
@@ -9412,18 +9565,18 @@ function normalizarEvidencias(evidencia) {
     
     // Se já é array, retorna como está
     if (Array.isArray(evidencia)) {
-        return evidencia;
+        return evidencia.map(normalizarEvidenciaItem).filter(Boolean);
     }
     
     // Se é string (formato antigo), converte para array
     if (typeof evidencia === 'string' && evidencia.trim() !== '') {
-        const tipoArquivo = evidencia.startsWith('data:video/') ? 'video' : 'imagem';
-        return [{
-            tipo: 'arquivo',
-            dados: evidencia,
-            nome: tipoArquivo === 'video' ? 'evidencia.mp4' : 'evidencia.png',
-            tipoArquivo: tipoArquivo
-        }];
+        const normalizada = normalizarEvidenciaItem(evidencia.trim());
+        return normalizada ? [normalizada] : [];
+    }
+
+    if (typeof evidencia === 'object') {
+        const normalizada = normalizarEvidenciaItem(evidencia);
+        return normalizada ? [normalizada] : [];
     }
     
     return [];
@@ -9486,7 +9639,7 @@ const adicionarPaginaEvidenciaImagem = (doc, { cenario, evidencia, indice, total
     const pageHeight = doc.internal.pageSize.height;
     const margin = 14;
     const contentWidth = pageWidth - (margin * 2);
-    const headerHeight = 78;
+    const headerHeight = 56;
     const accentHeight = 6;
     const footerHeight = 18;
     const primary = [79, 70, 229];
@@ -9509,43 +9662,26 @@ const adicionarPaginaEvidenciaImagem = (doc, { cenario, evidencia, indice, total
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(textDark[0], textDark[1], textDark[2]);
-    doc.text('Evidência', margin, 24);
+    doc.text('Evidência', margin, 18);
 
     doc.setFontSize(9);
     doc.setFont(undefined, 'normal');
     doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
     const linhaCenario = `Cenário: ${cenario?.id || '-'} • ${indice + 1}/${total}`;
-    doc.text(linhaCenario, margin, 38);
+    doc.text(linhaCenario, margin, 30);
 
     const tituloCenario = limitarTextoLinha(doc, cenario?.titulo || 'Sem título', contentWidth);
-    doc.text(tituloCenario, margin, 52);
+    doc.text(tituloCenario, margin, 40);
 
     const nomeArquivo = limitarTextoLinha(
         doc,
         `Arquivo: ${evidencia?.nome || evidencia?.titulo || 'imagem'}`,
         contentWidth
     );
-    doc.text(nomeArquivo, margin, 66);
-
-    // Badge do índice da evidência
-    const badgeText = `${indice + 1}/${total}`;
-    doc.setFontSize(9);
-    doc.setFont(undefined, 'bold');
-    const badgePaddingX = 8;
-    const badgePaddingY = 3;
-    const badgeTextWidth = doc.getTextWidth(badgeText);
-    const badgeWidth = badgeTextWidth + badgePaddingX * 2;
-    const badgeHeight = 14;
-    const badgeX = pageWidth - margin - badgeWidth;
-    const badgeY = 22;
-    doc.setFillColor(224, 231, 255);
-    doc.roundedRect(badgeX, badgeY, badgeWidth, badgeHeight, 3, 3, 'F');
-    doc.setTextColor(primary[0], primary[1], primary[2]);
-    doc.text(badgeText, badgeX + badgePaddingX, badgeY + 10);
-    doc.setTextColor(textDark[0], textDark[1], textDark[2]);
+    doc.text(nomeArquivo, margin, 50);
 
     // Área da imagem
-    const imageCardY = headerHeight + 12;
+    const imageCardY = headerHeight + 8;
     const imageCardWidth = contentWidth;
     const imageCardHeight = pageHeight - imageCardY - margin - footerHeight;
     const innerPadding = 10;
@@ -9593,6 +9729,131 @@ const adicionarPaginaEvidenciaImagem = (doc, { cenario, evidencia, indice, total
     doc.text('Controle QA · Evidências', margin, pageHeight - 8);
     doc.text(`Página ${doc.internal.getNumberOfPages()}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
     return true;
+};
+
+const adicionarPaginasEvidenciaImagens = (doc, { cenario, imagens }) => {
+    if (!Array.isArray(imagens) || imagens.length === 0) return 0;
+
+    const pageWidth = doc.internal.pageSize.width;
+    const pageHeight = doc.internal.pageSize.height;
+    const margin = 14;
+    const contentWidth = pageWidth - (margin * 2);
+    const headerHeight = 52;
+    const accentHeight = 6;
+    const footerHeight = 18;
+    const primary = [79, 70, 229];
+    const textDark = [31, 41, 55];
+    const textMuted = [107, 114, 128];
+    const border = [229, 231, 235];
+    const cardBg = [248, 250, 252];
+    const cardsGap = 12;
+    const cardsPerPage = 2;
+    const total = imagens.length;
+    let paginasCriadas = 0;
+
+    for (let start = 0; start < total; start += cardsPerPage) {
+        const end = Math.min(start + cardsPerPage, total);
+        doc.addPage();
+        paginasCriadas++;
+
+        // Cabeçalho
+        doc.setFillColor(primary[0], primary[1], primary[2]);
+        doc.rect(0, 0, pageWidth, accentHeight, 'F');
+        doc.setFillColor(249, 250, 251);
+        doc.rect(0, accentHeight, pageWidth, headerHeight - accentHeight, 'F');
+        doc.setDrawColor(border[0], border[1], border[2]);
+        doc.setLineWidth(0.5);
+        doc.line(0, headerHeight, pageWidth, headerHeight);
+
+        doc.setFontSize(13);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(textDark[0], textDark[1], textDark[2]);
+        doc.text('Evidências', margin, 18);
+
+        doc.setFontSize(9);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+        doc.text(`Cenário: ${cenario?.id || '-'}`, margin, 32);
+        doc.text(limitarTextoLinha(doc, cenario?.titulo || 'Sem título', contentWidth), margin, 44);
+
+        const availableHeight = pageHeight - headerHeight - footerHeight - margin;
+        const cardHeight = (availableHeight - cardsGap) / cardsPerPage;
+
+        for (let i = start; i < end; i++) {
+            const evidencia = imagens[i];
+            const cardIndex = i - start;
+            const cardX = margin;
+            const cardY = headerHeight + margin + (cardIndex * (cardHeight + cardsGap));
+            const cardWidth = contentWidth;
+            const innerPadding = 10;
+            const textBlockHeight = 34;
+
+            doc.setFillColor(cardBg[0], cardBg[1], cardBg[2]);
+            doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 6, 6, 'F');
+            doc.setDrawColor(226, 232, 240);
+            doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 6, 6);
+
+            doc.setFontSize(9);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(textDark[0], textDark[1], textDark[2]);
+            doc.text(`Evidência ${i + 1}/${total}`, cardX + innerPadding, cardY + 14);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+            doc.text(
+                limitarTextoLinha(doc, evidencia?.nome || evidencia?.titulo || 'imagem', cardWidth - innerPadding * 2),
+                cardX + innerPadding,
+                cardY + 26
+            );
+
+            const imageAreaX = cardX + innerPadding;
+            const imageAreaY = cardY + textBlockHeight;
+            const imageAreaWidth = cardWidth - innerPadding * 2;
+            const imageAreaHeight = cardHeight - textBlockHeight - innerPadding;
+
+            const imageType = obterTipoImagemDataUrl(evidencia?.dados);
+            if (!imageType || !validarImagemDataUrl(evidencia?.dados)) {
+                doc.setFontSize(10);
+                doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+                doc.text('Imagem de evidência inválida ou não suportada.', imageAreaX, imageAreaY + 16);
+                continue;
+            }
+
+            let imgProps;
+            try {
+                imgProps = doc.getImageProperties(evidencia.dados);
+            } catch (error) {
+                doc.setFontSize(10);
+                doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+                doc.text('Imagem de evidência inválida ou não suportada.', imageAreaX, imageAreaY + 16);
+                continue;
+            }
+
+            const imgWidth = imgProps.width || 1;
+            const imgHeight = imgProps.height || 1;
+            const scale = Math.min(imageAreaWidth / imgWidth, imageAreaHeight / imgHeight);
+            const renderWidth = imgWidth * scale;
+            const renderHeight = imgHeight * scale;
+            const imgX = imageAreaX + (imageAreaWidth - renderWidth) / 2;
+            const imgY = imageAreaY + (imageAreaHeight - renderHeight) / 2;
+
+            try {
+                doc.addImage(evidencia.dados, imageType, imgX, imgY, renderWidth, renderHeight, undefined, 'FAST');
+            } catch (error) {
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+                doc.text('Não foi possível renderizar esta imagem.', imageAreaX, imageAreaY + 16);
+            }
+        }
+
+        doc.setFontSize(8);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+        doc.text('Controle QA · Evidências', margin, pageHeight - 8);
+        doc.text(`Página ${doc.internal.getNumberOfPages()}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+    }
+
+    return paginasCriadas;
 };
 
 // ===============================
@@ -9747,10 +10008,11 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 if (linksEvidenciaParaCalc.length > 0) {
                     estimatedHeight += 12; // Label + espaçamento
                     linksEvidenciaParaCalc.forEach(link => {
+                        const tituloLink = `${link.titulo || link.nome || ''}`.trim();
                         const linkWidth = contentWidth - 20;
                         const linkLines = doc.splitTextToSize(link.dados || '', linkWidth);
                         estimatedHeight += linkLines.length * 4.5 + 3;
-                        if (link.nome && link.nome !== link.dados) {
+                        if (tituloLink && tituloLink !== link.dados) {
                             estimatedHeight += 4.5; // Altura do nome
                         }
                     });
@@ -9932,8 +10194,9 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                             currentY = 20;
                         }
                         
+                        const tituloLink = `${link.titulo || link.nome || ''}`.trim();
                         // Nome do link (se houver e for diferente da URL)
-                        if (link.nome && link.nome !== link.dados) {
+                        if (tituloLink && tituloLink !== link.dados) {
                             // Verifica se precisa de nova página antes do nome
                             if (currentY > pageHeight - 35) {
                                 doc.addPage();
@@ -9941,7 +10204,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                             }
                             doc.setFontSize(8);
                             doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                            doc.text(`${linkIdx + 1}. ${link.nome}:`, margin + 10, currentY);
+                            doc.text(`${linkIdx + 1}. ${tituloLink}:`, margin + 10, currentY);
                             currentY += 4.5;
                         }
                         
@@ -9983,13 +10246,9 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     return typeof e.dados === 'string' && e.dados.startsWith('data:image/');
                 });
                 if (imagensEvidencia.length > 0) {
-                    imagensEvidencia.forEach((imagem, imgIdx) => {
-                        adicionarPaginaEvidenciaImagem(doc, {
-                            cenario: c,
-                            evidencia: imagem,
-                            indice: imgIdx,
-                            total: imagensEvidencia.length
-                        });
+                    adicionarPaginasEvidenciaImagens(doc, {
+                        cenario: c,
+                        imagens: imagensEvidencia
                     });
                 }
 
@@ -10408,19 +10667,20 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                         currentY = 20;
                     }
                     
-                    // Título do link (obrigatório)
-                    const titulo = link.titulo || link.nome || 'Evidence link';
-                    // Verifica se precisa de nova página antes do título
-                    if (currentY > pageHeight - 35) {
-                        doc.addPage();
-                        currentY = 20;
+                    const titulo = `${link.titulo || link.nome || ''}`.trim();
+                    if (titulo) {
+                        // Verifica se precisa de nova página antes do título
+                        if (currentY > pageHeight - 35) {
+                            doc.addPage();
+                            currentY = 20;
+                        }
+                        doc.setFontSize(8);
+                        doc.setFont(undefined, 'bold');
+                        doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                        doc.text(`${linkIdx + 1}. ${titulo}:`, margin + 10, currentY);
+                        currentY += 4.5;
+                        doc.setFont(undefined, 'normal');
                     }
-                    doc.setFontSize(8);
-                    doc.setFont(undefined, 'bold');
-                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                    doc.text(`${linkIdx + 1}. ${titulo}:`, margin + 10, currentY);
-                    currentY += 4.5;
-                    doc.setFont(undefined, 'normal');
                     
                     // Calcula quantas linhas o link vai ocupar
                     doc.setFontSize(8);
@@ -10460,13 +10720,9 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                 return typeof e.dados === 'string' && e.dados.startsWith('data:image/');
             });
             if (imagensEvidencia.length > 0) {
-                imagensEvidencia.forEach((imagem, imgIdx) => {
-                    adicionarPaginaEvidenciaImagem(doc, {
-                        cenario: c,
-                        evidencia: imagem,
-                        indice: imgIdx,
-                        total: imagensEvidencia.length
-                    });
+                adicionarPaginasEvidenciaImagens(doc, {
+                    cenario: c,
+                    imagens: imagensEvidencia
                 });
             }
 
@@ -11415,34 +11671,53 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 10. Evento: Carregar Evidência (Simulação de Base64)
-    document.getElementById('cenario-evidencia-file').addEventListener('change', (e) => {
+    document.getElementById('cenario-evidencia-file').addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
 
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            const base64Data = event.target.result;
-            document.getElementById('cenario-evidencia-data').value = base64Data;
+        if (file.name && file.name.length > MAX_EVIDENCIA_NOME_LENGTH) {
+            mostrarModalAviso(`O nome do arquivo excede ${MAX_EVIDENCIA_NOME_LENGTH} caracteres. Renomeie e tente novamente.`, 'Nome muito longo');
+            e.target.value = '';
+            return;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+            mostrarModalAviso(`O arquivo "${file.name}" excede o tamanho máximo de 10MB.`, 'Arquivo muito grande');
+            e.target.value = '';
+            return;
+        }
+
+        try {
+            const evidencia = await prepararEvidenciaArquivo(file);
+            if (!evidencia) {
+                mostrarModalAviso('Formato de evidência não suportado.', 'Arquivo inválido');
+                return;
+            }
+
+            document.getElementById('cenario-evidencia-data').value = JSON.stringify([evidencia]);
             const previewDiv = document.getElementById('preview-evidencia');
             const imgEl = document.getElementById('img-evidencia');
             const videoEl = document.getElementById('video-evidencia');
             
             // Verifica se os elementos existem (formulário antigo)
             if (previewDiv && imgEl && videoEl) {
-                // Verifica se é vídeo ou imagem
-                if (file.type.startsWith('video/')) {
+                if (evidencia.tipoArquivo === 'video') {
                     imgEl.classList.add('hidden');
-                    videoEl.src = base64Data;
+                    videoEl.src = evidencia.dados;
                     videoEl.classList.remove('hidden');
                 } else {
                     videoEl.classList.add('hidden');
-                    imgEl.src = base64Data;
+                    imgEl.src = evidencia.dados;
                     imgEl.classList.remove('hidden');
                 }
                 previewDiv.classList.remove('hidden');
             }
-        };
-        reader.readAsDataURL(file);
+        } catch (error) {
+            console.error('Erro ao processar evidência:', error);
+            mostrarModalErro('Não foi possível importar a evidência.', 'Erro ao carregar');
+        } finally {
+            e.target.value = '';
+        }
     });
 
     // 10. Evento: Salvar Cenário (Submissão do Formulário) - Chama a função assíncrona
@@ -11618,34 +11893,37 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     // 15. Evento: Upload de Múltiplas Evidências (View)
-    document.getElementById('cenario-evidencia-file-view').addEventListener('change', (e) => {
+    document.getElementById('cenario-evidencia-file-view').addEventListener('change', async (e) => {
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
 
-        files.forEach(file => {
+        for (const file of files) {
+            if (file.name && file.name.length > MAX_EVIDENCIA_NOME_LENGTH) {
+                mostrarModalAviso(`O nome do arquivo excede ${MAX_EVIDENCIA_NOME_LENGTH} caracteres. Renomeie e tente novamente.`, 'Nome muito longo');
+                continue;
+            }
+
             // Valida tamanho (10MB)
             if (file.size > 10 * 1024 * 1024) {
                 mostrarModalAviso(`O arquivo "${file.name}" excede o tamanho máximo de 10MB.`, 'Arquivo muito grande');
-                return;
+                continue;
             }
 
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                const base64Data = event.target.result;
-                const tipoArquivo = file.type.startsWith('video/') ? 'video' : 'imagem';
-                
-                evidenciasTemporarias.push({
-                    tipo: 'arquivo',
-                    dados: base64Data,
-                    nome: file.name,
-                    tipoArquivo: tipoArquivo
-                });
-                
-                renderizarListaEvidencias();
-                atualizarEvidenciasHidden();
-            };
-            reader.readAsDataURL(file);
-        });
+            try {
+                const evidencia = await prepararEvidenciaArquivo(file);
+                if (!evidencia) {
+                    mostrarModalAviso(`O arquivo "${file.name}" não é suportado.`, 'Arquivo inválido');
+                    continue;
+                }
+                evidenciasTemporarias.push(evidencia);
+            } catch (error) {
+                console.error('Erro ao processar evidência:', error);
+                mostrarModalErro(`Não foi possível importar "${file.name}".`, 'Erro ao carregar');
+            }
+        }
+
+        renderizarListaEvidencias();
+        atualizarEvidenciasHidden();
 
         // Limpa o input para permitir selecionar o mesmo arquivo novamente
         e.target.value = '';
@@ -11657,12 +11935,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const linkInput = document.getElementById('cenario-evidencia-link-view');
         const titulo = tituloInput.value.trim();
         const url = linkInput.value.trim();
-        
-        if (!titulo) {
-            mostrarModalAviso('Por favor, informe um título para o link de evidência.', 'Título obrigatório');
-            tituloInput.focus();
-            return;
-        }
 
         if (!url) {
             mostrarModalAviso('Por favor, informe uma URL válida.', 'URL inválida');
@@ -11676,12 +11948,15 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        evidenciasTemporarias.push({
+        const evidencia = {
             tipo: 'link',
-            dados: url,
-            nome: titulo,
-            titulo: titulo
-        });
+            dados: url
+        };
+        if (titulo) {
+            evidencia.nome = titulo;
+            evidencia.titulo = titulo;
+        }
+        evidenciasTemporarias.push(evidencia);
 
         tituloInput.value = '';
         linkInput.value = '';
@@ -11709,6 +11984,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // 17. Evento: Salvar Cenário (View) - Submissão do Formulário
     document.getElementById('form-cenario-view').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (isSalvandoCenarioView) {
+            return;
+        }
+
+        const btnSalvar = document.getElementById('btn-salvar-cenario-view');
+        if (btnSalvar) {
+            isSalvandoCenarioView = true;
+            btnSalvar.disabled = true;
+            if (!btnSalvar.dataset.originalHtml) {
+                btnSalvar.dataset.originalHtml = btnSalvar.innerHTML;
+            }
+            btnSalvar.innerHTML = '<span>Salvando...</span>';
+        }
 
         const idValue = document.getElementById('cenario-id-view').value.trim();
         const evidenciaData = document.getElementById('cenario-evidencia-data-view').value;
@@ -11779,6 +12067,14 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {
             console.error('Erro ao salvar:', e);
             mostrarModalErro('Erro ao salvar o cenário. Verifique a console para mais detalhes.');
+        } finally {
+            if (btnSalvar) {
+                btnSalvar.disabled = false;
+                if (btnSalvar.dataset.originalHtml) {
+                    btnSalvar.innerHTML = btnSalvar.dataset.originalHtml;
+                }
+            }
+            isSalvandoCenarioView = false;
         }
     });
 
@@ -14261,7 +14557,8 @@ const exportarCenarioPDF = () => {
                 const linkWidth = contentWidth - 20;
                 const linkLines = doc.splitTextToSize(linkUrl, linkWidth);
                 estimatedHeight += linkLines.length * 4.5 + 3;
-                if (link.nome && link.nome !== linkUrl) {
+                const tituloLink = `${link.titulo || link.nome || ''}`.trim();
+                if (tituloLink && tituloLink !== linkUrl) {
                     estimatedHeight += 4.5; // Altura do nome
                 }
             });
@@ -14449,19 +14746,20 @@ const exportarCenarioPDF = () => {
                     currentY = 20;
                 }
                 
-                // Título do link (obrigatório)
-                const titulo = link.titulo || link.nome || 'Evidence link';
-                // Verifica se precisa de nova página antes do título
-                if (currentY > pageHeight - 35) {
-                    doc.addPage();
-                    currentY = 20;
+                const titulo = `${link.titulo || link.nome || ''}`.trim();
+                if (titulo) {
+                    // Verifica se precisa de nova página antes do título
+                    if (currentY > pageHeight - 35) {
+                        doc.addPage();
+                        currentY = 20;
+                    }
+                    doc.setFontSize(8);
+                    doc.setFont(undefined, 'bold');
+                    doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                    doc.text(`${linkIdx + 1}. ${titulo}:`, margin + 10, currentY);
+                    currentY += 4.5;
+                    doc.setFont(undefined, 'normal');
                 }
-                doc.setFontSize(8);
-                doc.setFont(undefined, 'bold');
-                doc.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
-                doc.text(`${linkIdx + 1}. ${titulo}:`, margin + 10, currentY);
-                currentY += 4.5;
-                doc.setFont(undefined, 'normal');
                 
                 // Calcula quantas linhas o link vai ocupar
                 doc.setFontSize(8);
@@ -14500,13 +14798,9 @@ const exportarCenarioPDF = () => {
             return typeof e.dados === 'string' && e.dados.startsWith('data:image/');
         });
         if (imagensEvidencia.length > 0) {
-            imagensEvidencia.forEach((imagem, imgIdx) => {
-                adicionarPaginaEvidenciaImagem(doc, {
-                    cenario,
-                    evidencia: imagem,
-                    indice: imgIdx,
-                    total: imagensEvidencia.length
-                });
+            adicionarPaginasEvidenciaImagens(doc, {
+                cenario,
+                imagens: imagensEvidencia
             });
         }
 
@@ -15384,12 +15678,15 @@ const importarDadosCompletoJSON = async (file) => {
                                         }
                                         
                                         // Salva cenário (ID será gerado automaticamente)
+                                        const evidenciasNormalizadas = normalizarEvidencias(
+                                            dadosCenario.evidencias || dadosCenario.evidencia || []
+                                        );
                                         await sprintService.salvarCenario(
                                             sprintId,
                                             tarefaId,
                                             {
                                                 ...dadosCenario,
-                                                evidencias: dadosCenario.evidencias || []
+                                                evidencias: evidenciasNormalizadas
                                             },
                                             currentUserId
                                         );
