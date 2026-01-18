@@ -3118,31 +3118,10 @@
                             <div class="section-content">
                                 <!-- Upload Area -->
                                 <div class="mb-4">
-                                    <label class="notion-label">Upload de Arquivos</label>
-                                    <div class="flex items-center justify-center w-full border-2 border-dashed rounded-lg p-8 cursor-pointer transition-colors" 
-                                         style="border-color: rgba(55, 53, 47, 0.16); background: rgba(242, 241, 238, 0.3);"
-                                         onmouseover="this.style.backgroundColor='rgba(242, 241, 238, 0.5)'"
-                                         onmouseout="this.style.backgroundColor='rgba(242, 241, 238, 0.3)'">
-                                        <label for="cenario-evidencia-file-view" class="w-full cursor-pointer">
-                                            <div class="text-center">
-                                                <svg class="w-12 h-12 mx-auto mb-3" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-                                                </svg>
-                                                <p class="text-sm mb-1" style="color: rgba(55, 53, 47, 0.65);">
-                                                    <span class="font-medium">Clique para upload</span> ou arraste e solte
-                                                </p>
-                                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">
-                                                    PNG, JPG, JPEG ou MP4 (MAX. 10MB cada)
-                                                </p>
-                                            </div>
-                                            <input type="file" id="cenario-evidencia-file-view" accept=".png,.jpeg,.jpg,.mp4,image/png,image/jpeg,video/mp4" multiple class="hidden">
-                                        </label>
-                                    </div>
                                 </div>
 
                                 <!-- Adicionar Link -->
                                 <div class="mb-4">
-                                    <label class="notion-label">Adicionar Link de Evidência</label>
                                     <div class="flex flex-col gap-2">
                                         <input type="text" id="cenario-evidencia-titulo-view" placeholder="Ex.: Evidência do bug (opcional)" class="notion-input">
                                         <div class="flex gap-2">
@@ -3159,7 +3138,6 @@
 
                                 <!-- Lista de evidências -->
                                 <div>
-                                    <label class="notion-label">Evidências Anexadas</label>
                                     <div id="lista-evidencias-view" class="flex flex-col gap-3">
                                         <!-- Evidências serão adicionadas aqui dinamicamente -->
                                     </div>

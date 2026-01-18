@@ -11893,7 +11893,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     // 15. Evento: Upload de Múltiplas Evidências (View)
-    document.getElementById('cenario-evidencia-file-view').addEventListener('change', async (e) => {
+    const evidenciaFileInput = document.getElementById('cenario-evidencia-file-view');
+    if (evidenciaFileInput) evidenciaFileInput.addEventListener('change', async (e) => {
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
 
@@ -11989,14 +11990,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const btnSalvar = document.getElementById('btn-salvar-cenario-view');
-        if (btnSalvar) {
-            isSalvandoCenarioView = true;
-            btnSalvar.disabled = true;
-            if (!btnSalvar.dataset.originalHtml) {
-                btnSalvar.dataset.originalHtml = btnSalvar.innerHTML;
-            }
-            btnSalvar.innerHTML = '<span>Salvando...</span>';
-        }
 
         const idValue = document.getElementById('cenario-id-view').value.trim();
         const evidenciaData = document.getElementById('cenario-evidencia-data-view').value;
@@ -12053,6 +12046,15 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         
+        isSalvandoCenarioView = true;
+        if (btnSalvar) {
+            btnSalvar.disabled = true;
+            if (!btnSalvar.dataset.originalHtml) {
+                btnSalvar.dataset.originalHtml = btnSalvar.innerHTML;
+            }
+            btnSalvar.innerHTML = '<span>Salvando...</span>';
+        }
+
         console.log('Salvando cenário na sprint:', sprintSelecionadaId, 'tarefa:', tarefaSelecionadaId, 'tarefa título:', tarefa.titulo);
         
         try {
