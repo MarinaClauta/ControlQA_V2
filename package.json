@@ -31,7 +31,7 @@
   "devDependencies": {
     "@playwright/test": "^1.56.1",
     "@vitest/coverage-v8": "^1.6.0",
-    "@vitest/ui": "^1.6.0",
+    "@vitest/ui": "^4.0.17",
     "autoprefixer": "^10.4.21",
     "jsdom": "^24.0.0",
     "postcss": "^8.5.6",
