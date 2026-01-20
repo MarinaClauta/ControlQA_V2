@@ -86,6 +86,7 @@ import {
 import {
     renderizarDashboard as renderizarDashboardModule
 } from './js/modules/dashboard/index.js';
+import { initVideoFrameExtractor } from './js/modules/video-frame-extractor.js';
 
 // Importa auth e funções do Firestore do módulo de configuração do Firebase (já inicializado)
 // db não é mais necessário pois usamos firestoreService (que agora usa Realtime Database)
@@ -12463,6 +12464,22 @@ document.addEventListener('DOMContentLoaded', () => {
             fecharMenuMobile();
         });
     }
+    const btnOpenVideoFrameExtractor = document.getElementById('btn-open-video-frame-extractor');
+    if (btnOpenVideoFrameExtractor) {
+        btnOpenVideoFrameExtractor.addEventListener('click', () => {
+            try {
+                mostrarView('video-frame-extractor');
+            } catch (error) {
+                console.error('Erro ao abrir view video-frame-extractor via mostrarView:', error);
+            }
+            const view = document.getElementById('view-video-frame-extractor');
+            if (view) {
+                view.classList.remove('hidden');
+                view.style.setProperty('display', 'block', 'important');
+            }
+            fecharMenuMobile();
+        });
+    }
     const btnOpenBiblioteca = document.getElementById('btn-open-biblioteca');
     if (btnOpenBiblioteca) {
         btnOpenBiblioteca.addEventListener('click', () => {
@@ -12508,6 +12525,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             fecharMenuMobile();
         });
+    }
+
+    // 16.2. Inicialização da tela de Video Frame Extractor
+    try {
+        initVideoFrameExtractor();
+    } catch (error) {
+        console.error('Erro ao inicializar Video Frame Extractor:', error);
     }
 
     

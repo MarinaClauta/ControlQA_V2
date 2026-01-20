@@ -29,6 +29,7 @@ export const mostrarView = (view) => {
     const viewCenarios = document.getElementById('view-cenarios');
     const geradorEvidenciasView = document.getElementById('view-gerador-evidencias');
     const controleHorasView = document.getElementById('view-controle-horas');
+    const videoFrameExtractorView = document.getElementById('view-video-frame-extractor');
     const header = document.querySelector('header');
     const sidebar = document.getElementById('sidebar-navigation');
     
@@ -47,6 +48,7 @@ export const mostrarView = (view) => {
         if (viewCenarios) viewCenarios.classList.add('hidden');
         if (geradorEvidenciasView) geradorEvidenciasView.classList.add('hidden');
         if (controleHorasView) controleHorasView.classList.add('hidden');
+        if (videoFrameExtractorView) videoFrameExtractorView.classList.add('hidden');
         if (header) header.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
         
@@ -114,6 +116,10 @@ export const mostrarView = (view) => {
         controleHorasView.classList.add('hidden');
         controleHorasView.style.setProperty('display', 'none', 'important');
     }
+    if (videoFrameExtractorView) {
+        videoFrameExtractorView.classList.add('hidden');
+        videoFrameExtractorView.style.setProperty('display', 'none', 'important');
+    }
     if (viewCenarios) {
         viewCenarios.classList.add('hidden');
         viewCenarios.style.setProperty('display', 'none', 'important');
@@ -167,6 +173,11 @@ export const mostrarView = (view) => {
             controleHorasView.classList.remove('hidden');
             controleHorasView.style.setProperty('display', 'block', 'important');
         }
+    } else if (view === 'video-frame-extractor') {
+        if (videoFrameExtractorView) {
+            videoFrameExtractorView.classList.remove('hidden');
+            videoFrameExtractorView.style.setProperty('display', 'block', 'important');
+        }
     }
     
     // Atualizar estado ativo do menu
@@ -181,6 +192,7 @@ export const mostrarView = (view) => {
             (view === 'gerador-usuarios' && dataView === 'gerador-usuarios') ||
             (view === 'gerador-evidencias' && dataView === 'gerador-evidencias') ||
             (view === 'controle-horas' && dataView === 'controle-horas') ||
+            (view === 'video-frame-extractor' && dataView === 'video-frame-extractor') ||
             (view === 'settings' && dataView === 'settings')) {
             item.classList.add('active');
             // Aplicar estilo ativo inline para garantir

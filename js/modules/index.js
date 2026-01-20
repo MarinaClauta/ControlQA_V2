@@ -27,3 +27,6 @@ export * from './scenarios/index.js';
 // Dashboard
 export * from './dashboard/index.js';
 
+// Video Frame Extractor
+export * from './video-frame-extractor.js';
+
