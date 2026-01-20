@@ -24,6 +24,7 @@ export function initVideoFrameExtractor() {
     const frameCounter = document.getElementById('vfe-frame-counter');
     const clearButton = document.getElementById('vfe-clear');
     const downloadSelectedButton = document.getElementById('vfe-download-selected');
+    const smartModeCheckbox = document.getElementById('vfe-smart-mode');
 
     if (!fileInput || !uploadArea || !videoPreview || !intervalInput || !resolutionSelect || !extractButton) {
         return;
@@ -295,6 +296,45 @@ export function initVideoFrameExtractor() {
             frames = [];
             renderFrames();
 
+            // Canvas auxiliar pequeno para comparar frames (modo inteligente)
+            const analysisWidth = 64;
+            const analysisHeight = Math.round((targetHeight / targetWidth) * analysisWidth) || 36;
+            const analysisCanvas = document.createElement('canvas');
+            analysisCanvas.width = analysisWidth;
+            analysisCanvas.height = analysisHeight;
+            const analysisCtx = analysisCanvas.getContext('2d');
+            let lastImageData = null;
+
+            const isSmartMode = !!(smartModeCheckbox && smartModeCheckbox.checked);
+            const differenceThreshold = 0.05; // 5% de diferença média por pixel
+
+            const isFrameDifferentEnough = () => {
+                if (!analysisCtx) return true;
+                const currentData = analysisCtx.getImageData(0, 0, analysisWidth, analysisHeight);
+                if (!lastImageData) {
+                    lastImageData = currentData;
+                    return true;
+                }
+                const a = currentData.data;
+                const b = lastImageData.data;
+                const len = a.length;
+                let diffSum = 0;
+                for (let i = 0; i < len; i += 4) {
+                    const dr = Math.abs(a[i] - b[i]);
+                    const dg = Math.abs(a[i + 1] - b[i + 1]);
+                    const db = Math.abs(a[i + 2] - b[i + 2]);
+                    diffSum += dr + dg + db;
+                }
+                const maxDiff = (len / 4) * 3 * 255;
+                const diffRatio = maxDiff ? diffSum / maxDiff : 0;
+                if (diffRatio >= differenceThreshold) {
+                    lastImageData = currentData;
+                    return true;
+                }
+                return false;
+            };
+
+            let acceptedCount = 0;
             for (let i = 0; i < times.length; i++) {
                 const t = times[i];
                 // eslint-disable-next-line no-await-in-loop
@@ -305,13 +345,21 @@ export function initVideoFrameExtractor() {
                             return;
                         }
                         ctx.drawImage(offscreenVideo, 0, 0, targetWidth, targetHeight);
-                        const dataUrl = canvas.toDataURL('image/png');
-                        frames.push({
-                            time: t,
-                            dataUrl,
-                            selected: true
-                        });
-                        renderFrames();
+                        if (analysisCtx) {
+                            analysisCtx.drawImage(offscreenVideo, 0, 0, analysisWidth, analysisHeight);
+                        }
+
+                        // Se modo inteligente estiver ativo, só aceita se o frame for diferente o suficiente
+                        if (!isSmartMode || isFrameDifferentEnough()) {
+                            const dataUrl = canvas.toDataURL('image/png');
+                            frames.push({
+                                time: t,
+                                dataUrl,
+                                selected: true
+                            });
+                            acceptedCount++;
+                            renderFrames();
+                        }
                         resolve();
                     };
                     offscreenVideo.currentTime = t;
@@ -321,7 +369,7 @@ export function initVideoFrameExtractor() {
                 setStatus(`Extraindo frames... ${i + 1} / ${times.length}`, 'info');
             }
 
-            setStatus(`Extração concluída: ${frames.length} frames disponíveis.`, 'success');
+            setStatus(`Extração concluída: ${acceptedCount} frames disponíveis (de ${times.length} avaliados).`, 'success');
             extractButton.disabled = false;
             clearButton && (clearButton.disabled = false);
             updateFrameCounter();
