@@ -2962,13 +2962,13 @@
             <!-- Header -->
             <header class="bg-slate-800 border-b px-6 py-4 mb-6 rounded-xl border-slate-700 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between text-indigo-500">
                 <div>
-                    <h1 class="text-2xl font-semibold mb-1">Video Frame Extractor</h1>
+                    <h1 class="text-2xl font-semibold mb-1 text-[#6366F1]">Video Frame Extractor</h1>
                     <p class="text-sm text-slate-400 max-w-xl">
                         Converta vídeos em múltiplos frames de imagem, selecione apenas os que importam e faça o download em alta qualidade.
                     </p>
                 </div>
                 <div class="flex items-center gap-3">
-                    <button id="vfe-clear" class="px-4 py-2 rounded-lg text-sm font-medium border border-slate-600 text-slate-200 hover:bg-slate-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                    <button id="vfe-clear" class="px-4 py-2 rounded-lg text-sm font-medium border border-slate-600 text-white hover:bg-slate-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
                         Limpar tudo
                     </button>
                     <button id="vfe-download-selected" class="px-4 py-2 rounded-lg text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-500 shadow-sm hover:from-indigo-400 hover:to-purple-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
@@ -2986,9 +2986,6 @@
                             <div>
                                 <h2 class="text-sm font-semibold text-slate-100">Configurações</h2>
                                 <p class="text-xs text-slate-500 mt-1">Carregue um vídeo e defina como os frames serão extraídos.</p>
-                            </div>
-                            <div class="h-9 w-9 rounded-full bg-gradient-to-tr from-indigo-500/30 to-purple-500/30 border border-slate-700 flex items-center justify-center text-indigo-300 text-xs">
-                                FPS
                             </div>
                         </div>
 
@@ -3019,7 +3016,7 @@
                                     Intervalo entre frames (segundos)
                                 </label>
                                 <div class="flex items-center gap-2">
-                                    <input id="vfe-interval" type="number" min="0.1" step="0.1" value="1" class="w-24 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-sm text-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                    <input id="vfe-interval" type="number" min="0.1" step="0.1" value="1" class="w-24 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-sm text-[#334155] focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                                     <span class="text-xs text-slate-500">Quanto menor, mais frames serão gerados.</span>
                                 </div>
                             </div>
