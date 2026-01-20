@@ -10805,7 +10805,10 @@ async function exportarTodosCenariosSprint(sprintId) {
         const rows = [];
         
         todosCenarios.forEach(cenario => {
-            const title = escapeCsvField(cenario.titulo || 'Sem Título');
+            // Título do cenário com ID
+            const cenarioIdValue = cenario.id || '';
+            const tituloCenario = cenario.titulo || 'Sem Título';
+            const title = escapeCsvField(cenarioIdValue ? `${cenarioIdValue}-${tituloCenario}` : tituloCenario);
             
             let description = `Tarefa: ${escapeCsvField(cenario.tarefaTitulo || '')}`;
             if (cenario.funcionalidade) {
@@ -14862,8 +14865,10 @@ const exportarCenarioCSV = () => {
         const headers = ['Work Item Type', 'Title', 'Test Step', 'Step Action', 'Step Expected', 'Area Path', 'Assigned To', 'State'];
         const rows = [];
         
-        // Título do cenário
-        const title = escapeCsvField(cenario.titulo || 'Sem Título');
+        // Título do cenário com ID
+        const cenarioIdValue = cenario.id || '';
+        const tituloCenario = cenario.titulo || 'Sem Título';
+        const title = escapeCsvField(cenarioIdValue ? `${cenarioIdValue}-${tituloCenario}` : tituloCenario);
         
         // Valores padrão para as novas colunas
         const areaPath = escapeCsvField(cenario.areaPath || 'BMG Money\\Bug Busters');

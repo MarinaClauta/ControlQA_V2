@@ -37,8 +37,10 @@ export async function exportarCenariosParaAzureDevOps(sprintId, tarefaId, getSpr
         const rows = [];
         
         tarefa.cenarios.forEach(cenario => {
-            // Título do cenário
-            const title = escapeCsvField(cenario.titulo || 'Sem Título');
+            // Título do cenário com ID
+            const cenarioId = cenario.id || '';
+            const tituloCenario = cenario.titulo || 'Sem Título';
+            const title = escapeCsvField(cenarioId ? `${cenarioId}-${tituloCenario}` : tituloCenario);
             
             // Valores padrão para as novas colunas
             const areaPath = escapeCsvField(cenario.areaPath || 'BMG Money\\Bug Busters');
@@ -272,7 +274,10 @@ export async function exportarTodosCenariosSprint(sprintId, getSprint) {
         const rows = [];
         
         todosCenarios.forEach(cenario => {
-            const title = escapeCsvField(cenario.titulo || 'Sem Título');
+            // Título do cenário com ID
+            const cenarioId = cenario.id || '';
+            const tituloCenario = cenario.titulo || 'Sem Título';
+            const title = escapeCsvField(cenarioId ? `${cenarioId}-${tituloCenario}` : tituloCenario);
             
             let description = `Tarefa: ${escapeCsvField(cenario.tarefaTitulo || '')}`;
             if (cenario.funcionalidade) {
