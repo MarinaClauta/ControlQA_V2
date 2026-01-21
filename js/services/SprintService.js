@@ -180,6 +180,32 @@ export class SprintService {
             throw new Error('Sprint não encontrada');
         }
         
+        // Valida que tarefas é um array
+        if (!Array.isArray(tarefas)) {
+            throw new Error('Tarefas deve ser um array');
+        }
+        
+        // Verifica se há IDs duplicados nas tarefas fornecidas
+        const ids = tarefas.map(t => t?.id).filter(Boolean);
+        const idsUnicos = new Set(ids);
+        if (ids.length !== idsUnicos.size) {
+            console.error('Erro: IDs duplicados detectados nas tarefas:', ids);
+            // Remove duplicatas mantendo apenas a primeira ocorrência
+            const tarefasUnicas = [];
+            const idsVistos = new Set();
+            for (const tarefa of tarefas) {
+                if (tarefa?.id && !idsVistos.has(tarefa.id)) {
+                    tarefasUnicas.push(tarefa);
+                    idsVistos.add(tarefa.id);
+                } else if (!tarefa?.id) {
+                    // Tarefas sem ID também são adicionadas (não deveria acontecer, mas previne erro)
+                    tarefasUnicas.push(tarefa);
+                }
+            }
+            tarefas = tarefasUnicas;
+            console.warn('Tarefas duplicadas removidas. Total de tarefas após remoção:', tarefas.length);
+        }
+        
         // Faz deep copy das tarefas para evitar referências compartilhadas
         const tarefasCopiadas = this._deepCopyTarefas(tarefas);
         
@@ -196,18 +222,33 @@ export class SprintService {
      * @returns {Promise<void>}
      */
     async adicionarTarefa(sprintId, titulo) {
-        // Tenta buscar do appState primeiro, senão busca do banco
-        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
-        if (!sprint) {
-            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
-        }
+        // Sempre busca a versão mais recente do banco para evitar conflitos
+        const sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
         
         if (!sprint) {
             throw new Error('Sprint não encontrada');
         }
         
+        // Coleta IDs existentes para garantir unicidade
+        const idsExistentes = (sprint.tarefas || []).map(t => t?.id).filter(Boolean);
+        
+        // Gera ID único para a nova tarefa
+        let novaTarefaId = gerarId('T');
+        let tentativas = 0;
+        const maxTentativas = 10;
+        
+        // Garante que o ID gerado seja único
+        while (idsExistentes.includes(novaTarefaId) && tentativas < maxTentativas) {
+            novaTarefaId = gerarId('T');
+            tentativas++;
+        }
+        
+        if (tentativas >= maxTentativas) {
+            throw new Error('Não foi possível gerar um ID único para a tarefa após múltiplas tentativas');
+        }
+        
         const novaTarefa = {
-            id: gerarId('T'),
+            id: novaTarefaId,
             titulo: titulo.trim(),
             cenarios: [], // Array vazio novo para cada tarefa
             criadaEm: new Date().toISOString()
@@ -216,6 +257,13 @@ export class SprintService {
         // Cria uma cópia do array de tarefas para evitar mutação acidental
         // Faz deep copy para garantir que cada tarefa tenha seu próprio array de cenários
         const tarefas = this._deepCopyTarefas(sprint.tarefas || []);
+        
+        // Verifica se já existe uma tarefa com o mesmo ID (não deveria acontecer, mas previne duplicação)
+        const tarefaExistente = tarefas.find(t => t.id === novaTarefaId);
+        if (tarefaExistente) {
+            throw new Error(`Tarefa com ID ${novaTarefaId} já existe. Tente novamente.`);
+        }
+        
         tarefas.push(novaTarefa);
         
         await this.atualizarTarefas(sprintId, tarefas);
@@ -228,18 +276,40 @@ export class SprintService {
      * @returns {Promise<void>}
      */
     async excluirTarefa(sprintId, tarefaId) {
-        // Tenta buscar do appState primeiro, senão busca do banco
-        let sprint = this.appState ? this.appState.getSprint(sprintId) : null;
-        if (!sprint) {
-            sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
+        // Valida parâmetros
+        if (!sprintId || !tarefaId) {
+            throw new Error('Sprint ID e Tarefa ID são obrigatórios');
         }
+        
+        // Sempre busca a versão mais recente do banco para evitar conflitos
+        const sprint = await this.firestore.get(SPRINT_COLLECTION, sprintId);
         
         if (!sprint) {
             throw new Error('Sprint não encontrada');
         }
         
+        // Valida que a tarefa existe antes de excluir
+        const tarefaExistente = (sprint.tarefas || []).find(t => t?.id === tarefaId);
+        if (!tarefaExistente) {
+            throw new Error(`Tarefa com ID ${tarefaId} não encontrada na sprint`);
+        }
+        
         // Faz deep copy antes de filtrar para garantir cópias independentes
-        const tarefas = this._deepCopyTarefas(sprint.tarefas || []).filter(t => t.id !== tarefaId);
+        // Usa comparação estrita (===) e garante que o ID existe
+        const tarefas = this._deepCopyTarefas(sprint.tarefas || []).filter(t => {
+            // Comparação estrita: só exclui se o ID for exatamente igual
+            return t?.id && t.id !== tarefaId;
+        });
+        
+        // Valida que pelo menos uma tarefa foi removida
+        const tarefasAntes = (sprint.tarefas || []).length;
+        const tarefasDepois = tarefas.length;
+        
+        if (tarefasDepois >= tarefasAntes) {
+            console.error('Erro: Nenhuma tarefa foi removida. Tarefas antes:', tarefasAntes, 'Tarefas depois:', tarefasDepois);
+            throw new Error('Erro ao excluir tarefa: nenhuma tarefa foi removida');
+        }
+        
         await this.atualizarTarefas(sprintId, tarefas);
     }
     
