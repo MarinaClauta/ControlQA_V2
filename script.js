@@ -42,6 +42,7 @@ if (!appState) {
 import { gerarId, escapeHtml, sanitizeFileName, escapeCsvField, sanitizeError } from './js/utils/helpers.js';
 import { validarEmail, validarSenha, validarConfirmacaoEmail, validarConfirmacaoSenha } from './js/utils/validators.js';
 import { mostrarModalSucesso, mostrarModalErro, mostrarModalAviso, mostrarModalInfo, fecharModalNotificacao } from './js/utils/notifications.js';
+import { processarLinksEvidencia } from './js/utils/image-downloader.js';
 import { SPRINT_COLLECTION, USERS_COLLECTION, TEAMS_COLLECTION, LOGS_COLLECTION, DOCUMENTS_COLLECTION, BIBLIOTECAS_COLLECTION, TIPTAP_DOCUMENTS_COLLECTION, TIPTAP_FOLDERS_COLLECTION, STATUS_MAP, SUPPORT_EMAIL } from './js/config/constants.js';
 // Importa utilitários de performance
 import { debounce, throttle, rafThrottle } from './js/utils/performance.js';
@@ -8965,59 +8966,115 @@ const renderizarListaEvidencias = () => {
     if (!listaEl) return;
 
     if (evidenciasTemporarias.length === 0) {
-        listaEl.innerHTML = '';
+        listaEl.innerHTML = '<p class="text-sm text-center py-4" style="color: rgba(55, 53, 47, 0.5);">Nenhuma evidência adicionada ainda</p>';
         return;
     }
 
-    listaEl.innerHTML = evidenciasTemporarias.map((evidencia, index) => {
-        if (evidencia.tipo === 'arquivo') {
-            const isVideo = evidencia.tipoArquivo === 'video';
-            return `
-                <div class="bg-slate-800 rounded-lg p-3 border border-slate-600 flex items-center justify-between w-full" data-evidencia-index="${index}">
-                    <div class="flex items-center gap-3 flex-1 min-w-0">
-                        ${isVideo ? 
-                            `<video src="${evidencia.dados}" class="evidence-media-thumb" controls></video>` :
-                            `<img src="${evidencia.dados}" alt="${evidencia.nome}" class="evidence-media-thumb">`
-                        }
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium text-slate-50 evidence-item-text">${escapeHtml(evidencia.nome)}</p>
-                            <p class="text-xs text-slate-400">Arquivo ${isVideo ? 'vídeo' : 'imagem'}</p>
-                        </div>
-                    </div>
-                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${index}">
-                        Remover
-                    </button>
+    // Separa evidências por tipo
+    const evidenciasImagens = evidenciasTemporarias.filter(e => e.tipo === 'arquivo' && e.tipoArquivo === 'imagem');
+    const evidenciasVideos = evidenciasTemporarias.filter(e => e.tipo === 'arquivo' && e.tipoArquivo === 'video');
+    const evidenciasLinks = evidenciasTemporarias.filter(e => e.tipo === 'link');
+
+    let html = '';
+
+    // Galeria de Imagens
+    if (evidenciasImagens.length > 0) {
+        html += `
+            <div class="mb-4">
+                <h4 class="text-sm font-semibold mb-2" style="color: rgb(55, 53, 47);">Imagens (${evidenciasImagens.length})</h4>
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    ${evidenciasImagens.map((evidencia, index) => {
+                        const originalIndex = evidenciasTemporarias.indexOf(evidencia);
+                        return `
+                            <div class="relative group bg-white rounded-lg border overflow-hidden" style="border-color: rgba(55, 53, 47, 0.16);" data-evidencia-index="${originalIndex}">
+                                <div class="aspect-square overflow-hidden bg-gray-100">
+                                    <img src="${evidencia.dados}" alt="${escapeHtml(evidencia.nome)}" class="w-full h-full object-cover">
+                                </div>
+                                <div class="p-2">
+                                    <p class="text-xs font-medium truncate" style="color: rgb(55, 53, 47);" title="${escapeHtml(evidencia.nome)}">${escapeHtml(evidencia.nome)}</p>
+                                </div>
+                                <button type="button" class="btn-remover-evidencia absolute top-1 right-1 w-6 h-6 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-bold" data-index="${originalIndex}" title="Remover">
+                                    ×
+                                </button>
+                            </div>
+                        `;
+                    }).join('')}
                 </div>
-            `;
-        } else {
-            const titulo = `${evidencia.titulo || evidencia.nome || ''}`.trim();
-            const tituloExibicao = titulo || evidencia.dados || 'Link de evidência';
-            return `
-                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between w-full" data-evidencia-index="${index}">
-                    <div class="flex items-center gap-3 flex-1 min-w-0">
-                        <svg class="w-8 h-8 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
-                        </svg>
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium text-gray-700 evidence-item-text">${escapeHtml(tituloExibicao)}</p>
-                            <a href="${escapeHtml(evidencia.dados)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline evidence-item-text">${escapeHtml(evidencia.dados)}</a>
-                        </div>
-                    </div>
-                    <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${index}">
-                        Remover
-                    </button>
+            </div>
+        `;
+    }
+
+    // Vídeos
+    if (evidenciasVideos.length > 0) {
+        html += `
+            <div class="mb-4">
+                <h4 class="text-sm font-semibold mb-2" style="color: rgb(55, 53, 47);">Vídeos (${evidenciasVideos.length})</h4>
+                <div class="flex flex-col gap-3">
+                    ${evidenciasVideos.map((evidencia, index) => {
+                        const originalIndex = evidenciasTemporarias.indexOf(evidencia);
+                        return `
+                            <div class="bg-slate-800 rounded-lg p-3 border border-slate-600 flex items-center justify-between w-full" data-evidencia-index="${originalIndex}">
+                                <div class="flex items-center gap-3 flex-1 min-w-0">
+                                    <video src="${evidencia.dados}" class="evidence-media-thumb" controls></video>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-slate-50 evidence-item-text">${escapeHtml(evidencia.nome)}</p>
+                                        <p class="text-xs text-slate-400">Vídeo</p>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${originalIndex}">
+                                    Remover
+                                </button>
+                            </div>
+                        `;
+                    }).join('')}
                 </div>
-            `;
-        }
-    }).join('');
+            </div>
+        `;
+    }
+
+    // Links
+    if (evidenciasLinks.length > 0) {
+        html += `
+            <div class="mb-4">
+                <h4 class="text-sm font-semibold mb-2" style="color: rgb(55, 53, 47);">Links (${evidenciasLinks.length})</h4>
+                <div class="flex flex-col gap-3">
+                    ${evidenciasLinks.map((evidencia, index) => {
+                        const originalIndex = evidenciasTemporarias.indexOf(evidencia);
+                        const titulo = `${evidencia.titulo || evidencia.nome || ''}`.trim();
+                        const tituloExibicao = titulo || evidencia.dados || 'Link de evidência';
+                        return `
+                            <div class="bg-blue-50 rounded-lg p-3 border border-blue-200 flex items-center justify-between w-full" data-evidencia-index="${originalIndex}">
+                                <div class="flex items-center gap-3 flex-1 min-w-0">
+                                    <svg class="w-8 h-8 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                                    </svg>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-gray-700 evidence-item-text">${escapeHtml(tituloExibicao)}</p>
+                                        <a href="${escapeHtml(evidencia.dados)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline evidence-item-text">${escapeHtml(evidencia.dados)}</a>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-remover-evidencia px-3 py-1 text-sm text-red-600 bg-red-50 rounded hover:bg-red-100 transition flex-shrink-0 ml-2" data-index="${originalIndex}">
+                                    Remover
+                                </button>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    listaEl.innerHTML = html;
 
     // Adiciona event listeners para botões de remover
     listaEl.querySelectorAll('.btn-remover-evidencia').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const index = parseInt(e.target.dataset.index);
-            evidenciasTemporarias.splice(index, 1);
-            renderizarListaEvidencias();
-            atualizarEvidenciasHidden();
+            const index = parseInt(e.target.dataset.index || e.target.closest('[data-evidencia-index]')?.dataset.evidenciaIndex);
+            if (!isNaN(index) && index >= 0 && index < evidenciasTemporarias.length) {
+                evidenciasTemporarias.splice(index, 1);
+                renderizarListaEvidencias();
+                atualizarEvidenciasHidden();
+            }
         });
     });
 };
@@ -9870,6 +9927,78 @@ const exportarTarefa = async (sprintId, tarefaId) => {
     }
 
     try {
+        // Processa links de evidências de todos os cenários antes de gerar PDF
+        const todosLinks = [];
+        tarefa.cenarios.forEach(c => {
+            const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
+            const links = evidencias.filter(e => e.tipo === 'link');
+            todosLinks.push(...links.map(link => ({ ...link, cenarioId: c.id })));
+        });
+        
+        let todasImagensBaixadas = [];
+        let todosLinksFalhados = [];
+        
+        if (todosLinks.length > 0) {
+            // Mostra aviso de que está baixando imagens
+            const avisoElement = document.createElement('div');
+            avisoElement.id = 'pdf-download-progress';
+            avisoElement.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); color: white; padding: 20px; border-radius: 8px; z-index: 10000;';
+            avisoElement.innerHTML = `
+                <div style="text-align: center;">
+                    <div style="margin-bottom: 10px;">📥 Baixando imagens de links...</div>
+                    <div style="font-size: 12px; color: #ccc;">Aguarde enquanto processamos ${todosLinks.length} link(s)</div>
+                </div>
+            `;
+            document.body.appendChild(avisoElement);
+            
+            try {
+                const resultado = await processarLinksEvidencia(todosLinks, { timeout: 10000, useProxy: true });
+                todasImagensBaixadas = resultado.imagens || [];
+                todosLinksFalhados = resultado.linksFalhados || [];
+                
+                // Mensagens informativas
+                if (todasImagensBaixadas.length > 0) {
+                    mostrarModalSucesso(`${todasImagensBaixadas.length} imagem(ns) baixada(s) de links!`);
+                }
+                if (todosLinksFalhados.length > 0) {
+                    mostrarModalAviso(
+                        `${todosLinksFalhados.length} link(s) não puderam ser baixados como imagem e serão exibidos como texto no PDF.`,
+                        'Atenção'
+                    );
+                }
+            } catch (error) {
+                console.error('Erro ao processar links de evidências:', error);
+                mostrarModalErro('Erro ao tentar baixar imagens de links de evidência.', 'Erro de Download');
+            } finally {
+                const aviso = document.getElementById('pdf-download-progress');
+                if (aviso) aviso.remove();
+            }
+        }
+        
+        // Organiza imagens baixadas por cenário
+        const imagensPorCenario = {};
+        todasImagensBaixadas.forEach(img => {
+            const linkOriginal = todosLinks.find(l => l.dados === img.urlOriginal);
+            if (linkOriginal && linkOriginal.cenarioId) {
+                if (!imagensPorCenario[linkOriginal.cenarioId]) {
+                    imagensPorCenario[linkOriginal.cenarioId] = [];
+                }
+                imagensPorCenario[linkOriginal.cenarioId].push(img);
+            }
+        });
+        
+        // Organiza links falhados por cenário
+        const linksFalhadosPorCenario = {};
+        todosLinksFalhados.forEach(link => {
+            const linkOriginal = todosLinks.find(l => l.dados === link.dados);
+            if (linkOriginal && linkOriginal.cenarioId) {
+                if (!linksFalhadosPorCenario[linkOriginal.cenarioId]) {
+                    linksFalhadosPorCenario[linkOriginal.cenarioId] = [];
+                }
+                linksFalhadosPorCenario[linkOriginal.cenarioId].push(link);
+            }
+        });
+        
         // Gera nome do arquivo ZIP (sem extensão para usar como nome da pasta)
         const zipFileName = `${sanitizeFileName(sprint.nome)}-${sanitizeFileName(tarefa.titulo)}-${tarefa.id}`;
         
@@ -10170,9 +10299,9 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 }
 
                 // Links de Evidência (com verificação de quebra de página)
-                const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
-                const linksEvidencia = evidencias.filter(e => e.tipo === 'link');
-                if (linksEvidencia.length > 0) {
+                // Usa apenas links que falharam ao baixar (linksFalhadosPorCenario)
+                const linksFalhadosCenario = linksFalhadosPorCenario[c.id] || [];
+                if (linksFalhadosCenario.length > 0) {
                     currentY += 3;
                     
                     // Verifica se precisa de nova página antes de renderizar links
@@ -10188,7 +10317,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                     doc.setFont(undefined, 'normal');
                     currentY += 6;
                     
-                    linksEvidencia.forEach((link, linkIdx) => {
+                    linksFalhadosCenario.forEach((link, linkIdx) => {
                         // Verifica se precisa de nova página antes de cada link
                         if (currentY > pageHeight - 40) {
                             doc.addPage();
@@ -10241,15 +10370,22 @@ const exportarTarefa = async (sprintId, tarefaId) => {
                 }
 
                 // Evidências em imagem: cada imagem em uma página
-                const imagensEvidencia = evidencias.filter(e => {
+                // Inclui imagens locais + imagens baixadas de links
+                const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
+                const imagensLocais = evidencias.filter(e => {
                     if (e.tipo !== 'arquivo') return false;
                     if (e.tipoArquivo === 'video') return false;
                     return typeof e.dados === 'string' && e.dados.startsWith('data:image/');
                 });
-                if (imagensEvidencia.length > 0) {
+                
+                // Adiciona imagens baixadas de links deste cenário
+                const imagensBaixadasCenario = imagensPorCenario[c.id] || [];
+                const todasImagens = [...imagensLocais, ...imagensBaixadasCenario];
+                
+                if (todasImagens.length > 0) {
                     adicionarPaginasEvidenciaImagens(doc, {
                         cenario: c,
-                        imagens: imagensEvidencia
+                        imagens: todasImagens
                     });
                 }
 
@@ -10325,7 +10461,7 @@ const exportarTarefa = async (sprintId, tarefaId) => {
 // ===============================
 // Exportação de Tarefa apenas em PDF (sem ZIP)
 // ===============================
-const exportarTarefaPDF = (sprintId, tarefaId) => {
+const exportarTarefaPDF = async (sprintId, tarefaId) => {
     const sprint = getSprint(sprintId);
     if (!sprint) {
         mostrarModalErro('Sprint não encontrada.');
@@ -10344,6 +10480,77 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
     }
 
     try {
+        // Processa links de evidências de todos os cenários antes de gerar PDF
+        const todosLinks = [];
+        tarefa.cenarios.forEach(c => {
+            const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
+            const links = evidencias.filter(e => e.tipo === 'link');
+            todosLinks.push(...links.map(link => ({ ...link, cenarioId: c.id })));
+        });
+        
+        let todasImagensBaixadas = [];
+        let todosLinksFalhados = [];
+        
+        if (todosLinks.length > 0) {
+            // Mostra aviso de que está baixando imagens
+            const avisoElement = document.createElement('div');
+            avisoElement.id = 'pdf-download-progress';
+            avisoElement.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); color: white; padding: 20px; border-radius: 8px; z-index: 10000;';
+            avisoElement.innerHTML = `
+                <div style="text-align: center;">
+                    <div style="margin-bottom: 10px;">📥 Baixando imagens de links...</div>
+                    <div style="font-size: 12px; color: #ccc;">Aguarde enquanto processamos ${todosLinks.length} link(s)</div>
+                </div>
+            `;
+            document.body.appendChild(avisoElement);
+            
+            try {
+                const resultado = await processarLinksEvidencia(todosLinks, { timeout: 10000, useProxy: true });
+                todasImagensBaixadas = resultado.imagens || [];
+                todosLinksFalhados = resultado.linksFalhados || [];
+                
+                // Mensagens informativas
+                if (todasImagensBaixadas.length > 0) {
+                    mostrarModalSucesso(`${todasImagensBaixadas.length} imagem(ns) baixada(s) de links!`);
+                }
+                if (todosLinksFalhados.length > 0) {
+                    mostrarModalAviso(
+                        `${todosLinksFalhados.length} link(s) não puderam ser baixados como imagem e serão exibidos como texto no PDF.`,
+                        'Atenção'
+                    );
+                }
+            } catch (error) {
+                console.error('Erro ao processar links de evidências:', error);
+                mostrarModalErro('Erro ao tentar baixar imagens de links de evidência.', 'Erro de Download');
+            } finally {
+                const aviso = document.getElementById('pdf-download-progress');
+                if (aviso) aviso.remove();
+            }
+        }
+        
+        // Organiza imagens baixadas por cenário
+        const imagensPorCenario = {};
+        todasImagensBaixadas.forEach(img => {
+            const linkOriginal = todosLinks.find(l => l.dados === img.urlOriginal);
+            if (linkOriginal && linkOriginal.cenarioId) {
+                if (!imagensPorCenario[linkOriginal.cenarioId]) {
+                    imagensPorCenario[linkOriginal.cenarioId] = [];
+                }
+                imagensPorCenario[linkOriginal.cenarioId].push(img);
+            }
+        });
+        
+        // Organiza links falhados por cenário
+        const linksFalhadosPorCenario = {};
+        todosLinksFalhados.forEach(link => {
+            const linkOriginal = todosLinks.find(l => l.dados === link.dados);
+            if (linkOriginal && linkOriginal.cenarioId) {
+                if (!linksFalhadosPorCenario[linkOriginal.cenarioId]) {
+                    linksFalhadosPorCenario[linkOriginal.cenarioId] = [];
+                }
+                linksFalhadosPorCenario[linkOriginal.cenarioId].push(link);
+            }
+        });
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
         let yPos = 20;
@@ -10643,9 +10850,9 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
             }
 
             // Links de Evidência (com verificação de quebra de página)
-            const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
-            const linksEvidencia = evidencias.filter(e => e.tipo === 'link');
-            if (linksEvidencia.length > 0) {
+            // Usa apenas links que falharam ao baixar (linksFalhadosPorCenario)
+            const linksFalhadosCenario = linksFalhadosPorCenario[c.id] || [];
+            if (linksFalhadosCenario.length > 0) {
                 currentY += 3;
                 
                 // Verifica se precisa de nova página antes de renderizar links
@@ -10661,7 +10868,7 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
                 doc.setFont(undefined, 'normal');
                 currentY += 6;
                 
-                linksEvidencia.forEach((link, linkIdx) => {
+                linksFalhadosCenario.forEach((link, linkIdx) => {
                     // Verifica se precisa de nova página antes de cada link
                     if (currentY > pageHeight - 40) {
                         doc.addPage();
@@ -10715,15 +10922,22 @@ const exportarTarefaPDF = (sprintId, tarefaId) => {
             }
 
             // Evidências em imagem: cada imagem em uma página
-            const imagensEvidencia = evidencias.filter(e => {
+            // Inclui imagens locais + imagens baixadas de links
+            const evidencias = normalizarEvidencias(c.evidencias || c.evidencia);
+            const imagensLocais = evidencias.filter(e => {
                 if (e.tipo !== 'arquivo') return false;
                 if (e.tipoArquivo === 'video') return false;
                 return typeof e.dados === 'string' && e.dados.startsWith('data:image/');
             });
-            if (imagensEvidencia.length > 0) {
+            
+            // Adiciona imagens baixadas de links deste cenário
+            const imagensBaixadasCenario = imagensPorCenario[c.id] || [];
+            const todasImagens = [...imagensLocais, ...imagensBaixadasCenario];
+            
+            if (todasImagens.length > 0) {
                 adicionarPaginasEvidenciaImagens(doc, {
                     cenario: c,
-                    imagens: imagensEvidencia
+                    imagens: todasImagens
                 });
             }
 
@@ -11933,6 +12147,111 @@ document.addEventListener('DOMContentLoaded', () => {
         // Limpa o input para permitir selecionar o mesmo arquivo novamente
         e.target.value = '';
     });
+
+    // 15.0. Evento: Upload de Múltiplas Imagens (View - Nova Área de Upload)
+    const uploadAreaEvidencias = document.getElementById('upload-area-evidencias');
+    const inputEvidenciasImagens = document.getElementById('input-evidencias-imagens');
+    
+    if (uploadAreaEvidencias && inputEvidenciasImagens) {
+        // Clique na área de upload
+        uploadAreaEvidencias.addEventListener('click', () => {
+            inputEvidenciasImagens.click();
+        });
+
+        // Drag and drop
+        uploadAreaEvidencias.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            uploadAreaEvidencias.style.borderColor = 'rgb(46, 170, 220)';
+            uploadAreaEvidencias.style.backgroundColor = 'rgba(46, 170, 220, 0.1)';
+        });
+
+        uploadAreaEvidencias.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            uploadAreaEvidencias.style.borderColor = 'rgba(55, 53, 47, 0.2)';
+            uploadAreaEvidencias.style.backgroundColor = 'rgba(242, 241, 238, 0.3)';
+        });
+
+        uploadAreaEvidencias.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            uploadAreaEvidencias.style.borderColor = 'rgba(55, 53, 47, 0.2)';
+            uploadAreaEvidencias.style.backgroundColor = 'rgba(242, 241, 238, 0.3)';
+            
+            const files = Array.from(e.dataTransfer.files).filter(file => 
+                file.type.startsWith('image/')
+            );
+            
+            if (files.length > 0) {
+                await processarMúltiplasImagensEvidencias(files);
+            }
+        });
+
+        // Seleção de arquivos
+        inputEvidenciasImagens.addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length > 0) {
+                await processarMúltiplasImagensEvidencias(files);
+                e.target.value = ''; // Limpa o input
+            }
+        });
+    }
+
+    // Função auxiliar para processar múltiplas imagens
+    async function processarMúltiplasImagensEvidencias(files) {
+        const MAX_EVIDENCIA_NOME_LENGTH = 100;
+        let sucessos = 0;
+        let erros = 0;
+
+        for (const file of files) {
+            // Valida nome do arquivo
+            if (file.name && file.name.length > MAX_EVIDENCIA_NOME_LENGTH) {
+                mostrarModalAviso(`O nome do arquivo "${file.name}" excede ${MAX_EVIDENCIA_NOME_LENGTH} caracteres. Renomeie e tente novamente.`, 'Nome muito longo');
+                erros++;
+                continue;
+            }
+
+            // Valida tamanho (10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                mostrarModalAviso(`O arquivo "${file.name}" excede o tamanho máximo de 10MB.`, 'Arquivo muito grande');
+                erros++;
+                continue;
+            }
+
+            // Valida tipo (apenas imagens)
+            if (!file.type.startsWith('image/')) {
+                mostrarModalAviso(`O arquivo "${file.name}" não é uma imagem válida.`, 'Arquivo inválido');
+                erros++;
+                continue;
+            }
+
+            try {
+                const evidencia = await prepararEvidenciaArquivo(file);
+                if (!evidencia) {
+                    mostrarModalAviso(`O arquivo "${file.name}" não é suportado.`, 'Arquivo inválido');
+                    erros++;
+                    continue;
+                }
+                evidenciasTemporarias.push(evidencia);
+                sucessos++;
+            } catch (error) {
+                console.error('Erro ao processar evidência:', error);
+                mostrarModalErro(`Não foi possível importar "${file.name}".`, 'Erro ao carregar');
+                erros++;
+            }
+        }
+
+        if (sucessos > 0) {
+            renderizarListaEvidencias();
+            atualizarEvidenciasHidden();
+            if (sucessos === 1) {
+                mostrarModalSucesso('Imagem adicionada com sucesso!');
+            } else {
+                mostrarModalSucesso(`${sucessos} imagem(ns) adicionada(s) com sucesso!`);
+            }
+        }
+    }
 
     // 15.1. Evento: Adicionar Link de Evidência (View)
     document.getElementById('btn-adicionar-link-evidencia-view').addEventListener('click', () => {
@@ -14452,7 +14771,7 @@ const formatarData = (data) => {
 };
 
 // Função para exportar cenário em PDF com layout melhorado
-const exportarCenarioPDF = () => {
+const exportarCenarioPDF = async () => {
     const cenarioId = document.getElementById('cenario-id-view')?.value;
     if (!cenarioId || !sprintSelecionadaId || !tarefaSelecionadaId) {
         mostrarModalAviso('Nenhum cenário selecionado para exportar.', 'Atenção');
@@ -14475,6 +14794,50 @@ const exportarCenarioPDF = () => {
     }
     
     try {
+        // Processa links de evidências antes de gerar PDF
+        const evidencias = normalizarEvidencias(cenario.evidencias || cenario.evidencia);
+        const linksEvidencia = evidencias.filter(e => e.tipo === 'link');
+        
+        let imagensBaixadas = [];
+        let linksFalhados = [];
+        
+        if (linksEvidencia.length > 0) {
+            // Mostra aviso de que está baixando imagens
+            const avisoElement = document.createElement('div');
+            avisoElement.id = 'pdf-download-progress';
+            avisoElement.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); color: white; padding: 20px; border-radius: 8px; z-index: 10000;';
+            avisoElement.innerHTML = `
+                <div style="text-align: center;">
+                    <div style="margin-bottom: 10px;">📥 Baixando imagens de links...</div>
+                    <div style="font-size: 12px; color: #ccc;">Aguarde enquanto processamos ${linksEvidencia.length} link(s)</div>
+                </div>
+            `;
+            document.body.appendChild(avisoElement);
+            
+            try {
+                const resultado = await processarLinksEvidencia(linksEvidencia, { timeout: 10000, useProxy: true });
+                imagensBaixadas = resultado.imagens || [];
+                linksFalhados = resultado.linksFalhados || [];
+                
+                // Mensagens informativas
+                if (imagensBaixadas.length > 0) {
+                    mostrarModalSucesso(`${imagensBaixadas.length} imagem(ns) baixada(s) de links!`);
+                }
+                if (linksFalhados.length > 0) {
+                    mostrarModalAviso(
+                        `${linksFalhados.length} link(s) não puderam ser baixados como imagem e serão exibidos como texto no PDF.`,
+                        'Atenção'
+                    );
+                }
+            } catch (error) {
+                console.error('Erro ao processar links de evidências:', error);
+                mostrarModalErro('Erro ao tentar baixar imagens de links de evidência.', 'Erro de Download');
+            } finally {
+                // Remove aviso
+                const aviso = document.getElementById('pdf-download-progress');
+                if (aviso) aviso.remove();
+            }
+        }
         // Usa o mesmo layout do PDF do ZIP
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
@@ -14766,9 +15129,8 @@ const exportarCenarioPDF = () => {
         }
 
         // Links de Evidência (com verificação de quebra de página)
-        const evidencias = normalizarEvidencias(cenario.evidencias || cenario.evidencia);
-        const linksEvidencia = evidencias.filter(e => e.tipo === 'link');
-        if (linksEvidencia.length > 0) {
+        // Usa linksFalhados (links que não puderam ser baixados como imagens)
+        if (linksFalhados.length > 0) {
             currentY += 3;
             
             // Verifica se precisa de nova página antes de renderizar links
@@ -14784,7 +15146,7 @@ const exportarCenarioPDF = () => {
             doc.setFont(undefined, 'normal');
             currentY += 6;
             
-            linksEvidencia.forEach((link, linkIdx) => {
+            linksFalhados.forEach((link, linkIdx) => {
                 // Verifica se precisa de nova página antes de cada link
                 if (currentY > pageHeight - 40) {
                     doc.addPage();
@@ -14837,15 +15199,20 @@ const exportarCenarioPDF = () => {
         }
 
         // Evidências em imagem: cada imagem em uma página
-        const imagensEvidencia = evidencias.filter(e => {
+        // Inclui imagens locais + imagens baixadas de links
+        const imagensLocais = evidencias.filter(e => {
             if (e.tipo !== 'arquivo') return false;
             if (e.tipoArquivo === 'video') return false;
             return typeof e.dados === 'string' && e.dados.startsWith('data:image/');
         });
-        if (imagensEvidencia.length > 0) {
+        
+        // Combina imagens locais com imagens baixadas de links
+        const todasImagens = [...imagensLocais, ...imagensBaixadas];
+        
+        if (todasImagens.length > 0) {
             adicionarPaginasEvidenciaImagens(doc, {
                 cenario,
-                imagens: imagensEvidencia
+                imagens: todasImagens
             });
         }
 
