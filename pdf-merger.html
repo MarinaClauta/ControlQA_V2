@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF Test Merger</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    
+    .drop-zone {
+      transition: all 0.3s ease;
+    }
+    
+    .drop-zone.dragover {
+      transform: scale(1.02);
+      border-color: #6366f1;
+      background: rgba(99, 102, 241, 0.1);
+    }
+    
+    .file-loaded {
+      border-color: #10b981 !important;
+      background: rgba(16, 185, 129, 0.05) !important;
+    }
+    
+    .pulse-btn {
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+      50% { box-shadow: 0 0 0 12px rgba(99, 102, 241, 0); }
+    }
+    
+    .progress-bar {
+      transition: width 0.3s ease;
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.4s ease-out;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-slate-900 text-white overflow-auto">
+  <div class="min-h-full w-full bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 md:p-10">
+   <div class="max-w-4xl mx-auto"><!-- Header -->
+    <header class="text-center mb-10 fade-in">
+     <div class="inline-flex items-center gap-3 mb-4">
+      <svg class="w-10 h-10 text-indigo-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+      <h1 id="page-title" class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">PDF Test Merger</h1>
+     </div>
+     <p class="text-slate-400 text-lg">Combine seus cenários e evidências de teste em um único documento</p>
+    </header><!-- Upload Areas -->
+    <div class="grid md:grid-cols-2 gap-6 mb-8"><!-- Cenários de Teste -->
+     <div class="fade-in" style="animation-delay: 0.1s"><label class="block text-sm font-medium text-indigo-300 mb-3" id="scenarios-label-text"> 📋 Cenários de Teste </label>
+      <div id="drop-scenarios" class="drop-zone relative border-2 border-dashed border-slate-600 rounded-2xl p-8 text-center cursor-pointer hover:border-indigo-500 hover:bg-indigo-500/5 bg-slate-800/50 backdrop-blur"><input type="file" id="file-scenarios" accept=".pdf" class="hidden">
+       <div id="scenarios-content">
+        <svg class="w-12 h-12 mx-auto text-slate-500 mb-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <p class="text-slate-400 mb-2">Arraste o PDF aqui ou</p><span class="text-indigo-400 font-medium hover:text-indigo-300">clique para selecionar</span>
+       </div>
+       <div id="scenarios-loaded" class="hidden">
+        <svg class="w-12 h-12 mx-auto text-emerald-400 mb-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <p class="text-emerald-400 font-medium" id="scenarios-filename">arquivo.pdf</p>
+        <p class="text-slate-500 text-sm mt-1" id="scenarios-pages">0 páginas</p>
+       </div>
+      </div>
+     </div><!-- Evidências de Teste -->
+     <div class="fade-in" style="animation-delay: 0.2s"><label class="block text-sm font-medium text-purple-300 mb-3" id="evidence-label-text"> 🔍 Evidências de Teste </label>
+      <div id="drop-evidence" class="drop-zone relative border-2 border-dashed border-slate-600 rounded-2xl p-8 text-center cursor-pointer hover:border-purple-500 hover:bg-purple-500/5 bg-slate-800/50 backdrop-blur"><input type="file" id="file-evidence" accept=".pdf" class="hidden">
+       <div id="evidence-content">
+        <svg class="w-12 h-12 mx-auto text-slate-500 mb-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <p class="text-slate-400 mb-2">Arraste o PDF aqui ou</p><span class="text-purple-400 font-medium hover:text-purple-300">clique para selecionar</span>
+       </div>
+       <div id="evidence-loaded" class="hidden">
+        <svg class="w-12 h-12 mx-auto text-emerald-400 mb-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <p class="text-emerald-400 font-medium" id="evidence-filename">arquivo.pdf</p>
+        <p class="text-slate-500 text-sm mt-1" id="evidence-pages">0 páginas</p>
+       </div>
+      </div>
+     </div>
+    </div><!-- Merge Options -->
+    <div class="bg-slate-800/50 backdrop-blur rounded-2xl p-6 mb-8 fade-in" style="animation-delay: 0.3s">
+     <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+      <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg> Opções de Mesclagem</h3>
+     <div class="flex flex-wrap gap-4"><label class="flex items-center gap-3 cursor-pointer group"> <input type="radio" name="merge-order" value="scenarios-first" checked class="w-4 h-4 text-indigo-500 bg-slate-700 border-slate-600 focus:ring-indigo-500"> <span class="text-slate-300 group-hover:text-white transition-colors">Cenários primeiro</span> </label> <label class="flex items-center gap-3 cursor-pointer group"> <input type="radio" name="merge-order" value="evidence-first" class="w-4 h-4 text-indigo-500 bg-slate-700 border-slate-600 focus:ring-indigo-500"> <span class="text-slate-300 group-hover:text-white transition-colors">Evidências primeiro</span> </label>
+     </div>
+     <div class="mt-4"><label class="block text-sm text-slate-400 mb-2">Nome do arquivo de saída</label> <input type="text" id="output-filename" value="teste_completo" placeholder="Nome do arquivo" class="w-full md:w-80 bg-slate-700/50 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+     </div>
+    </div><!-- Progress Bar -->
+    <div id="progress-container" class="hidden mb-8 fade-in">
+     <div class="bg-slate-700 rounded-full h-3 overflow-hidden">
+      <div id="progress-bar" class="progress-bar bg-gradient-to-r from-indigo-500 to-purple-500 h-full rounded-full" style="width: 0%"></div>
+     </div>
+     <p id="progress-text" class="text-center text-slate-400 mt-2 text-sm">Processando...</p>
+    </div><!-- Merge Button -->
+    <div class="text-center fade-in" style="animation-delay: 0.4s"><button id="merge-btn" disabled class="relative inline-flex items-center gap-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:from-slate-600 disabled:to-slate-600 disabled:cursor-not-allowed text-white font-semibold px-10 py-4 rounded-xl transition-all duration-300 shadow-lg shadow-indigo-500/25 disabled:shadow-none">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+      </svg><span id="btn-text">Mesclar PDFs</span> </button>
+     <p id="status-message" class="mt-4 text-slate-400 text-sm"></p>
+    </div><!-- Success Message -->
+    <div id="success-message" class="hidden mt-8 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-6 text-center fade-in">
+     <svg class="w-16 h-16 mx-auto text-emerald-400 mb-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+     </svg>
+     <h3 class="text-xl font-semibold text-emerald-400 mb-2">PDF Mesclado com Sucesso!</h3>
+     <p class="text-slate-400" id="success-details">Seu arquivo foi baixado automaticamente.</p>
+     <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-6"><button id="download-again-btn" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-6 py-3 rounded-lg transition-colors shadow-lg">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+       </svg> Baixar Arquivo </button> <button id="reset-btn" class="inline-flex items-center gap-2 text-indigo-400 hover:text-indigo-300 font-medium transition-colors px-4 py-3">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+       </svg> Mesclar outros arquivos </button>
+     </div>
+    </div><!-- Footer -->
+    <footer class="text-center mt-12 text-slate-500 text-sm">
+     <p>Os arquivos são processados localmente no seu navegador. Nenhum dado é enviado para servidores externos.</p>
+    </footer>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      page_title: 'PDF Test Merger',
+      scenarios_label: '📋 Cenários de Teste',
+      evidence_label: '🔍 Evidências de Teste',
+      background_color: '#0f172a',
+      primary_color: '#6366f1',
+      text_color: '#f8fafc',
+      surface_color: '#1e293b',
+      accent_color: '#a855f7'
+    };
+
+    let scenariosFile = null;
+    let evidenceFile = null;
+    let scenariosPages = 0;
+    let evidencePages = 0;
+    let mergedPdfBlob = null;
+    let mergedFilename = '';
+
+    // DOM Elements
+    const dropScenarios = document.getElementById('drop-scenarios');
+    const dropEvidence = document.getElementById('drop-evidence');
+    const fileScenarios = document.getElementById('file-scenarios');
+    const fileEvidence = document.getElementById('file-evidence');
+    const mergeBtn = document.getElementById('merge-btn');
+    const progressContainer = document.getElementById('progress-container');
+    const progressBar = document.getElementById('progress-bar');
+    const progressText = document.getElementById('progress-text');
+    const successMessage = document.getElementById('success-message');
+    const statusMessage = document.getElementById('status-message');
+
+    // Setup drop zones
+    function setupDropZone(dropZone, fileInput, type) {
+      dropZone.addEventListener('click', () => fileInput.click());
+      
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+      });
+      
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+      });
+      
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length > 0 && files[0].type === 'application/pdf') {
+          handleFile(files[0], type);
+        }
+      });
+      
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+          handleFile(e.target.files[0], type);
+        }
+      });
+    }
+
+    async function handleFile(file, type) {
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+        const pageCount = pdfDoc.getPageCount();
+        
+        if (type === 'scenarios') {
+          scenariosFile = arrayBuffer;
+          scenariosPages = pageCount;
+          document.getElementById('scenarios-content').classList.add('hidden');
+          document.getElementById('scenarios-loaded').classList.remove('hidden');
+          document.getElementById('scenarios-filename').textContent = file.name;
+          document.getElementById('scenarios-pages').textContent = `${pageCount} página${pageCount > 1 ? 's' : ''}`;
+          dropScenarios.classList.add('file-loaded');
+        } else {
+          evidenceFile = arrayBuffer;
+          evidencePages = pageCount;
+          document.getElementById('evidence-content').classList.add('hidden');
+          document.getElementById('evidence-loaded').classList.remove('hidden');
+          document.getElementById('evidence-filename').textContent = file.name;
+          document.getElementById('evidence-pages').textContent = `${pageCount} página${pageCount > 1 ? 's' : ''}`;
+          dropEvidence.classList.add('file-loaded');
+        }
+        
+        updateMergeButton();
+      } catch (error) {
+        showStatus(`Erro ao carregar o arquivo: ${error.message}`, 'error');
+      }
+    }
+
+    function updateMergeButton() {
+      if (scenariosFile && evidenceFile) {
+        mergeBtn.disabled = false;
+        mergeBtn.classList.add('pulse-btn');
+        showStatus(`Pronto para mesclar ${scenariosPages + evidencePages} páginas`, 'success');
+      } else {
+        mergeBtn.disabled = true;
+        mergeBtn.classList.remove('pulse-btn');
+      }
+    }
+
+    function showStatus(message, type = 'info') {
+      statusMessage.textContent = message;
+      statusMessage.className = 'mt-4 text-sm ' + (type === 'error' ? 'text-red-400' : type === 'success' ? 'text-emerald-400' : 'text-slate-400');
+    }
+
+    async function mergePDFs() {
+      try {
+        console.log('Iniciando mesclagem de PDFs...');
+        mergeBtn.disabled = true;
+        mergeBtn.classList.remove('pulse-btn');
+        document.getElementById('btn-text').textContent = 'Mesclando...';
+        progressContainer.classList.remove('hidden');
+        successMessage.classList.add('hidden');
+        statusMessage.textContent = '';
+        
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        console.log('Criando novo documento PDF...');
+        const mergedPdf = await PDFLib.PDFDocument.create();
+        const order = document.querySelector('input[name="merge-order"]:checked').value;
+        
+        // Determine order
+        const firstFile = order === 'scenarios-first' ? scenariosFile : evidenceFile;
+        const secondFile = order === 'scenarios-first' ? evidenceFile : scenariosFile;
+        const firstLabel = order === 'scenarios-first' ? 'cenários' : 'evidências';
+        const secondLabel = order === 'scenarios-first' ? 'evidências' : 'cenários';
+        
+        // Load first PDF
+        progressText.textContent = `Carregando ${firstLabel}...`;
+        progressBar.style.width = '20%';
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
+        console.log(`Carregando primeiro arquivo (${firstLabel})...`);
+        const firstDoc = await PDFLib.PDFDocument.load(firstFile);
+        const firstPageCount = firstDoc.getPageCount();
+        console.log(`Primeiro arquivo: ${firstPageCount} páginas`);
+        
+        progressBar.style.width = '35%';
+        progressText.textContent = `Copiando ${firstPageCount} página(s) de ${firstLabel}...`;
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
+        const firstPages = await mergedPdf.copyPages(firstDoc, firstDoc.getPageIndices());
+        firstPages.forEach(page => mergedPdf.addPage(page));
+        console.log(`${firstPageCount} páginas copiadas do primeiro arquivo`);
+        
+        // Load second PDF
+        progressBar.style.width = '55%';
+        progressText.textContent = `Carregando ${secondLabel}...`;
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
+        console.log(`Carregando segundo arquivo (${secondLabel})...`);
+        const secondDoc = await PDFLib.PDFDocument.load(secondFile);
+        const secondPageCount = secondDoc.getPageCount();
+        console.log(`Segundo arquivo: ${secondPageCount} páginas`);
+        
+        progressBar.style.width = '70%';
+        progressText.textContent = `Copiando ${secondPageCount} página(s) de ${secondLabel}...`;
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
+        const secondPages = await mergedPdf.copyPages(secondDoc, secondDoc.getPageIndices());
+        secondPages.forEach(page => mergedPdf.addPage(page));
+        console.log(`${secondPageCount} páginas copiadas do segundo arquivo`);
+        
+        progressBar.style.width = '85%';
+        progressText.textContent = 'Gerando arquivo final...';
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
+        // Save and download
+        console.log('Salvando PDF mesclado...');
+        const mergedPdfBytes = await mergedPdf.save();
+        const totalPages = mergedPdf.getPageCount();
+        const fileSize = (mergedPdfBytes.length / 1024).toFixed(2);
+        console.log(`PDF mesclado: ${totalPages} páginas, ${fileSize} KB`);
+        
+        progressBar.style.width = '95%';
+        progressText.textContent = 'Preparando download...';
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        // Create download with better browser compatibility
+        const blob = new Blob([mergedPdfBytes], { type: 'application/pdf' });
+        console.log('Blob criado:', blob.size, 'bytes');
+        
+        const filename = (document.getElementById('output-filename').value || 'teste_completo').trim();
+        
+        // Store for later download
+        mergedPdfBlob = blob;
+        mergedFilename = filename;
+        
+        // Try multiple download methods for better compatibility
+        try {
+          // Method 1: Modern approach
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${filename}.pdf`;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          
+          console.log('Tentando download via link...');
+          a.click();
+          
+          progressBar.style.width = '100%';
+          progressText.textContent = 'Download iniciado!';
+          
+          // Cleanup after delay
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            console.log('Download cleanup concluído');
+          }, 1000);
+          
+        } catch (downloadError) {
+          console.error('Erro no método de download 1:', downloadError);
+          
+          // Method 2: Fallback with window.open
+          console.log('Tentando método alternativo de download...');
+          const url = URL.createObjectURL(blob);
+          const newWindow = window.open(url, '_blank');
+          
+          if (!newWindow) {
+            throw new Error('Pop-up bloqueado. Por favor, permita pop-ups para este site.');
+          }
+          
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+        
+        // Show success
+        setTimeout(() => {
+          progressContainer.classList.add('hidden');
+          successMessage.classList.remove('hidden');
+          document.getElementById('success-details').textContent = 
+            `${totalPages} páginas mescladas (${fileSize} KB)! Arquivo: "${filename}.pdf"`;
+          document.getElementById('btn-text').textContent = 'Mesclar PDFs';
+          mergeBtn.disabled = false;
+          console.log('Processo concluído com sucesso!');
+        }, 600);
+        
+      } catch (error) {
+        console.error('Erro detalhado ao mesclar PDFs:', error);
+        console.error('Stack trace:', error.stack);
+        showStatus(`Erro ao mesclar: ${error.message}. Verifique o console para mais detalhes.`, 'error');
+        document.getElementById('btn-text').textContent = 'Mesclar PDFs';
+        mergeBtn.disabled = false;
+        progressContainer.classList.add('hidden');
+      }
+    }
+
+    function downloadMergedPdf() {
+      if (!mergedPdfBlob || !mergedFilename) {
+        showStatus('Nenhum arquivo para baixar. Por favor, mescle os PDFs primeiro.', 'error');
+        return;
+      }
+      
+      try {
+        console.log('Iniciando download manual...');
+        const url = URL.createObjectURL(mergedPdfBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${mergedFilename}.pdf`;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          console.log('Download manual concluído');
+        }, 100);
+        
+        showStatus('Download iniciado!', 'success');
+      } catch (error) {
+        console.error('Erro ao baixar arquivo:', error);
+        showStatus('Erro ao baixar arquivo. Tente novamente.', 'error');
+      }
+    }
+
+    function resetApp() {
+      scenariosFile = null;
+      evidenceFile = null;
+      scenariosPages = 0;
+      evidencePages = 0;
+      mergedPdfBlob = null;
+      mergedFilename = '';
+      
+      document.getElementById('scenarios-content').classList.remove('hidden');
+      document.getElementById('scenarios-loaded').classList.add('hidden');
+      document.getElementById('evidence-content').classList.remove('hidden');
+      document.getElementById('evidence-loaded').classList.add('hidden');
+      
+      dropScenarios.classList.remove('file-loaded');
+      dropEvidence.classList.remove('file-loaded');
+      
+      successMessage.classList.add('hidden');
+      progressContainer.classList.add('hidden');
+      progressBar.style.width = '0%';
+      
+      fileScenarios.value = '';
+      fileEvidence.value = '';
+      
+      updateMergeButton();
+      showStatus('');
+    }
+
+    // Event listeners
+    setupDropZone(dropScenarios, fileScenarios, 'scenarios');
+    setupDropZone(dropEvidence, fileEvidence, 'evidence');
+    mergeBtn.addEventListener('click', mergePDFs);
+    document.getElementById('reset-btn').addEventListener('click', resetApp);
+    document.getElementById('download-again-btn').addEventListener('click', downloadMergedPdf);
+
+    // Element SDK
+    async function onConfigChange(config) {
+      const pageTitle = document.getElementById('page-title');
+      const scenariosLabel = document.getElementById('scenarios-label-text');
+      const evidenceLabel = document.getElementById('evidence-label-text');
+      
+      pageTitle.textContent = config.page_title || defaultConfig.page_title;
+      scenariosLabel.textContent = config.scenarios_label || defaultConfig.scenarios_label;
+      evidenceLabel.textContent = config.evidence_label || defaultConfig.evidence_label;
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => {
+              config.background_color = value;
+              window.elementSdk.setConfig({ background_color: value });
+            }
+          },
+          {
+            get: () => config.surface_color || defaultConfig.surface_color,
+            set: (value) => {
+              config.surface_color = value;
+              window.elementSdk.setConfig({ surface_color: value });
+            }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => {
+              config.text_color = value;
+              window.elementSdk.setConfig({ text_color: value });
+            }
+          },
+          {
+            get: () => config.primary_color || defaultConfig.primary_color,
+            set: (value) => {
+              config.primary_color = value;
+              window.elementSdk.setConfig({ primary_color: value });
+            }
+          },
+          {
+            get: () => config.accent_color || defaultConfig.accent_color,
+            set: (value) => {
+              config.accent_color = value;
+              window.elementSdk.setConfig({ accent_color: value });
+            }
+          }
+        ],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['page_title', config.page_title || defaultConfig.page_title],
+        ['scenarios_label', config.scenarios_label || defaultConfig.scenarios_label],
+        ['evidence_label', config.evidence_label || defaultConfig.evidence_label]
+      ]);
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c204ce9a23d10ae',t:'MTc2OTA5ODAwNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
+

@@ -12529,6 +12529,22 @@ document.addEventListener('DOMContentLoaded', () => {
             fecharMenuMobile();
         });
     }
+    const btnOpenPdfMerger = document.getElementById('btn-open-pdf-merger');
+    if (btnOpenPdfMerger) {
+        btnOpenPdfMerger.addEventListener('click', () => {
+            try {
+                mostrarView('pdf-merger');
+            } catch (error) {
+                console.error('Erro ao abrir view pdf-merger via mostrarView:', error);
+            }
+            const pdfMergerView = document.getElementById('view-pdf-merger');
+            if (pdfMergerView) {
+                pdfMergerView.classList.remove('hidden');
+                pdfMergerView.style.setProperty('display', 'block', 'important');
+            }
+            fecharMenuMobile();
+        });
+    }
 
     // 16.2. Inicialização da tela de Video Frame Extractor
     try {

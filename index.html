@@ -431,6 +431,7 @@
         body:not(.authenticated) #view-dashboard,
         body:not(.authenticated) #view-controle-horas,
         body:not(.authenticated) #view-video-frame-extractor,
+        body:not(.authenticated) #view-pdf-merger,
         body:not(.authenticated) #view-cenarios,
         body:not(.authenticated) #view-editar-cenario,
         body:not(.authenticated) #view-editor-documentos,
@@ -1087,6 +1088,14 @@
         }
 
         /* Controle de Horas */
+        #view-pdf-merger {
+            background: #0f172a;
+        }
+        #view-pdf-merger iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
         #view-controle-horas {
             background: #0f172a;
             color: #ffffff;
@@ -1133,7 +1142,7 @@
             function ensureLoginOnly() {
                 // Ocultar todas as views exceto login
                 const viewsToHide = [
-                    'view-app', 'view-dashboard', 'view-controle-horas', 'view-video-frame-extractor', 'view-cenarios', 
+                    'view-app', 'view-dashboard', 'view-controle-horas', 'view-video-frame-extractor', 'view-pdf-merger', 'view-cenarios', 
                     'view-editar-cenario', 'view-editor-documentos', 
                     'view-biblioteca-documentos', 'view-gerador-usuarios',
                     'view-gerador-evidencias',
@@ -1337,6 +1346,12 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h6l5 5v11a2 2 0 01-2 2z"></path>
                         </svg>
                         <span class="truncate" style="color: #f8fafc;">Gerador de Evidências</span>
+                    </button>
+                    <button id="btn-open-pdf-merger" type="button" class="nav-menu-item w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded transition-colors" style="color: #f8fafc;" onmouseover="if(!this.classList.contains('active')) { this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; }" onmouseout="if(!this.classList.contains('active')) { this.style.backgroundColor='transparent'; }" data-view="pdf-merger">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color: #94a3b8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                        </svg>
+                        <span class="truncate" style="color: #f8fafc;">Mesclar PDFs</span>
                     </button>
                 </div>
             </div>
@@ -3753,6 +3768,17 @@
                 </div>
             </div>
         </div>
+    </section>
+
+    <!-- View: PDF Merger -->
+    <section id="view-pdf-merger" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen bg-slate-900">
+        <iframe 
+            id="pdf-merger-iframe" 
+            src="pdf-merger.html" 
+            class="w-full h-screen border-0"
+            style="min-height: calc(100vh - 4rem);"
+            title="PDF Merger - Mesclador de PDFs">
+        </iframe>
     </section>
 
     <!-- Modal: Nova Pasta -->

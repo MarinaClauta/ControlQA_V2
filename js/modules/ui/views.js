@@ -4,7 +4,7 @@
 
 /**
  * Mostra uma view específica e oculta as demais
- * @param {string} view - Nome da view a ser exibida ('app', 'dashboard', 'controle-horas', 'login', 'signup', 'forgot', 'reset', 'editor', 'biblioteca', 'gerador-evidencias')
+ * @param {string} view - Nome da view a ser exibida ('app', 'dashboard', 'controle-horas', 'login', 'signup', 'forgot', 'reset', 'editor', 'biblioteca', 'gerador-evidencias', 'pdf-merger')
  */
 export const mostrarView = (view) => {
     // Acessa variáveis globais necessárias (serão injetadas via dependências futuramente)
@@ -30,6 +30,7 @@ export const mostrarView = (view) => {
     const geradorEvidenciasView = document.getElementById('view-gerador-evidencias');
     const controleHorasView = document.getElementById('view-controle-horas');
     const videoFrameExtractorView = document.getElementById('view-video-frame-extractor');
+    const pdfMergerView = document.getElementById('view-pdf-merger');
     const header = document.querySelector('header');
     const sidebar = document.getElementById('sidebar-navigation');
     
@@ -49,6 +50,7 @@ export const mostrarView = (view) => {
         if (geradorEvidenciasView) geradorEvidenciasView.classList.add('hidden');
         if (controleHorasView) controleHorasView.classList.add('hidden');
         if (videoFrameExtractorView) videoFrameExtractorView.classList.add('hidden');
+        if (pdfMergerView) pdfMergerView.classList.add('hidden');
         if (header) header.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
         
@@ -120,6 +122,10 @@ export const mostrarView = (view) => {
         videoFrameExtractorView.classList.add('hidden');
         videoFrameExtractorView.style.setProperty('display', 'none', 'important');
     }
+    if (pdfMergerView) {
+        pdfMergerView.classList.add('hidden');
+        pdfMergerView.style.setProperty('display', 'none', 'important');
+    }
     if (viewCenarios) {
         viewCenarios.classList.add('hidden');
         viewCenarios.style.setProperty('display', 'none', 'important');
@@ -178,6 +184,11 @@ export const mostrarView = (view) => {
             videoFrameExtractorView.classList.remove('hidden');
             videoFrameExtractorView.style.setProperty('display', 'block', 'important');
         }
+    } else if (view === 'pdf-merger') {
+        if (pdfMergerView) {
+            pdfMergerView.classList.remove('hidden');
+            pdfMergerView.style.setProperty('display', 'block', 'important');
+        }
     }
     
     // Atualizar estado ativo do menu
@@ -193,6 +204,7 @@ export const mostrarView = (view) => {
             (view === 'gerador-evidencias' && dataView === 'gerador-evidencias') ||
             (view === 'controle-horas' && dataView === 'controle-horas') ||
             (view === 'video-frame-extractor' && dataView === 'video-frame-extractor') ||
+            (view === 'pdf-merger' && dataView === 'pdf-merger') ||
             (view === 'settings' && dataView === 'settings')) {
             item.classList.add('active');
             // Aplicar estilo ativo inline para garantir
