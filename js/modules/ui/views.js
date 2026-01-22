@@ -174,6 +174,11 @@ export const mostrarView = (view) => {
             geradorEvidenciasView.classList.remove('hidden');
             geradorEvidenciasView.style.setProperty('display', 'block', 'important');
         }
+        // Garantir que a view de PDF merger está completamente oculta
+        if (pdfMergerView) {
+            pdfMergerView.classList.add('hidden');
+            pdfMergerView.style.setProperty('display', 'none', 'important');
+        }
     } else if (view === 'controle-horas') {
         if (controleHorasView) {
             controleHorasView.classList.remove('hidden');
