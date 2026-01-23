@@ -12142,54 +12142,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 15.0. Evento: Upload de Múltiplas Imagens (View - Nova Área de Upload)
-    const uploadAreaEvidencias = document.getElementById('upload-area-evidencias');
-    const inputEvidenciasImagens = document.getElementById('input-evidencias-imagens');
-    
-    if (uploadAreaEvidencias && inputEvidenciasImagens) {
-        // Clique na área de upload
-        uploadAreaEvidencias.addEventListener('click', () => {
-            inputEvidenciasImagens.click();
-        });
-
-        // Drag and drop
-        uploadAreaEvidencias.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            uploadAreaEvidencias.style.borderColor = 'rgb(46, 170, 220)';
-            uploadAreaEvidencias.style.backgroundColor = 'rgba(46, 170, 220, 0.1)';
-        });
-
-        uploadAreaEvidencias.addEventListener('dragleave', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            uploadAreaEvidencias.style.borderColor = 'rgba(55, 53, 47, 0.2)';
-            uploadAreaEvidencias.style.backgroundColor = 'rgba(242, 241, 238, 0.3)';
-        });
-
-        uploadAreaEvidencias.addEventListener('drop', async (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            uploadAreaEvidencias.style.borderColor = 'rgba(55, 53, 47, 0.2)';
-            uploadAreaEvidencias.style.backgroundColor = 'rgba(242, 241, 238, 0.3)';
-            
-            const files = Array.from(e.dataTransfer.files).filter(file => 
-                file.type.startsWith('image/')
-            );
-            
-            if (files.length > 0) {
-                await processarMúltiplasImagensEvidencias(files);
-            }
-        });
-
-        // Seleção de arquivos
-        inputEvidenciasImagens.addEventListener('change', async (e) => {
-            const files = Array.from(e.target.files);
-            if (files.length > 0) {
-                await processarMúltiplasImagensEvidencias(files);
-                e.target.value = ''; // Limpa o input
-            }
-        });
-    }
+    // Removido: Campo de upload de imagens foi removido da interface
 
     // Função auxiliar para processar múltiplas imagens
     async function processarMúltiplasImagensEvidencias(files) {
