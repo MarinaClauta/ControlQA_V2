@@ -5244,40 +5244,112 @@
                     const pdf = new jsPDF('p', 'mm', 'a4');
                     const pageWidth = 210;
                     const pageHeight = 297;
-                    const margin = 20;
-                    const headerHeightFallback = 25;
+                    const margin = 14;
                     const usableWidth = pageWidth - (2 * margin);
-                    const baseUsableHeight = pageHeight - (2 * margin) - 20;
                     const taskName = taskNameInput?.value?.trim();
                     const userName = userNameInput?.value?.trim();
 
-                    let headerHeight = headerHeightFallback;
-                    let currentY = margin;
+                    // Cores do tema (mesmo do exportarCenarioPDF)
+                    const colors = {
+                        primary: [79, 70, 229],      // Indigo
+                        primaryLight: [99, 102, 241], // Indigo mais claro
+                        success: [34, 197, 94],      // Verde
+                        danger: [239, 68, 68],       // Vermelho
+                        warning: [234, 179, 8],      // Amarelo
+                        gray: [107, 114, 128],       // Cinza
+                        lightGray: [243, 244, 246],  // Cinza claro
+                        dark: [31, 41, 55]           // Escuro
+                    };
 
-                    pdf.setFontSize(18);
-                    pdf.text(defaultConfig.documentTitle, pageWidth / 2, currentY, { align: 'center' });
-                    currentY += 8;
+                    // Cabeçalho estilizado (mesmo do exportarCenarioPDF)
+                    pdf.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+                    pdf.rect(0, 0, pageWidth, 55, 'F');
 
-                    if (defaultConfig.projectName) {
-                        pdf.setFontSize(12);
-                        pdf.text(defaultConfig.projectName, pageWidth / 2, currentY, { align: 'center' });
-                        currentY += 7;
+                    // Título principal centralizado
+                    pdf.setFontSize(22);
+                    pdf.setFont(undefined, 'bold');
+                    pdf.setTextColor(255, 255, 255);
+                    pdf.text('Test Evidence', pageWidth / 2, 20, { align: 'center' });
+
+                    // Tarefa centralizada abaixo do título
+                    pdf.setFontSize(12);
+                    pdf.setFont(undefined, 'normal');
+                    if (taskName) {
+                        pdf.text(`Task: ${taskName}`, pageWidth / 2, 33, { align: 'center' });
                     }
 
+                    // Usuário centralizado
                     pdf.setFontSize(10);
-                    const date = new Date().toLocaleDateString('en-US');
-                    pdf.text(`Date: ${date}`, pageWidth / 2, currentY, { align: 'center' });
-                    currentY += 6;
+                    pdf.setTextColor(255, 255, 255);
                     if (userName) {
-                        pdf.text(`User: ${userName}`, pageWidth / 2, currentY, { align: 'center' });
-                        currentY += 6;
+                        pdf.text(`User: ${userName}`, pageWidth / 2, 43, { align: 'center' });
                     }
-                    headerHeight = currentY - margin;
 
+                    // Restaura cor padrão
+                    pdf.setTextColor(0, 0, 0);
+
+                    // Linha divisória
+                    const linhaDivisoriaY = 55;
+                    pdf.setDrawColor(colors.primaryLight[0], colors.primaryLight[1], colors.primaryLight[2]);
+                    pdf.setLineWidth(1);
+                    pdf.line(margin, linhaDivisoriaY, pageWidth - margin, linhaDivisoriaY);
+
+                    let currentY = linhaDivisoriaY + 8;
+
+                    // Informações da exportação
+                    pdf.setFontSize(9);
+                    pdf.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                    pdf.text(`Exported on: ${new Date().toLocaleString('en-US')}`, margin, currentY);
+                    currentY += 12;
+
+                    const headerHeight = currentY;
+                    const baseUsableHeight = pageHeight - headerHeight - margin - 20;
+
+
+                    // Função auxiliar para renderizar cabeçalho
+                    const renderHeader = () => {
+                        pdf.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+                        pdf.rect(0, 0, pageWidth, 55, 'F');
+
+                        pdf.setFontSize(22);
+                        pdf.setFont(undefined, 'bold');
+                        pdf.setTextColor(255, 255, 255);
+                        pdf.text('Test Evidence', pageWidth / 2, 20, { align: 'center' });
+
+                        pdf.setFontSize(12);
+                        pdf.setFont(undefined, 'normal');
+                        if (taskName) {
+                            pdf.text(`Task: ${taskName}`, pageWidth / 2, 33, { align: 'center' });
+                        }
+
+                        pdf.setFontSize(10);
+                        pdf.setTextColor(255, 255, 255);
+                        if (userName) {
+                            pdf.text(`User: ${userName}`, pageWidth / 2, 43, { align: 'center' });
+                        }
+
+                        pdf.setTextColor(0, 0, 0);
+                        pdf.setDrawColor(colors.primaryLight[0], colors.primaryLight[1], colors.primaryLight[2]);
+                        pdf.setLineWidth(1);
+                        pdf.line(margin, linhaDivisoriaY, pageWidth - margin, linhaDivisoriaY);
+                    };
+
+                    // Função auxiliar para renderizar rodapé
+                    const renderFooter = () => {
+                        pdf.setFontSize(8);
+                        pdf.setFont(undefined, 'normal');
+                        pdf.setTextColor(colors.gray[0], colors.gray[1], colors.gray[2]);
+                        pdf.text('Controle QA · Evidências', margin, pageHeight - 8);
+                        pdf.text(`Página ${pdf.internal.getNumberOfPages()}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+                    };
 
                     for (let i = 0; i < state.images.length; i++) {
                         if (i > 0) {
+                            // Renderiza rodapé na página anterior antes de adicionar nova página
+                            renderFooter();
                             pdf.addPage();
+                            renderHeader();
+                            currentY = linhaDivisoriaY + 8;
                         }
 
                         const img = new Image();
@@ -5286,33 +5358,50 @@
                             img.onload = resolve;
                         });
 
-                        pdf.setFontSize(11);
-                        const imageTitle = `Image: ${state.images[i].name}`;
-                        const titleLines = pdf.splitTextToSize(imageTitle, usableWidth);
-                        const titleY = margin + headerHeight + 4;
-                        pdf.text(titleLines, margin, titleY);
+                        // Calcula altura necessária para título + imagem
+                        pdf.setFontSize(13);
+                        const imageTitle = `${i + 1}. ${state.images[i].name}`;
+                        const titleLines = pdf.splitTextToSize(imageTitle, usableWidth - 16);
+                        const titleHeight = titleLines.length * 6 + 4;
 
-                        const titleLineHeight = 5;
-                        const captionHeight = titleLines.length * titleLineHeight + 2;
-
+                        // Calcula dimensões da imagem
                         const imgWidth = img.width;
                         const imgHeight = img.height;
                         const imgRatio = imgWidth / imgHeight;
-                        const usableHeight = baseUsableHeight - captionHeight;
-                        const usableRatio = usableWidth / usableHeight;
+                        const availableHeight = pageHeight - currentY - margin - 20; // Espaço disponível (considerando rodapé)
+                        const availableWidth = usableWidth;
+                        const availableRatio = availableWidth / availableHeight;
 
                         let finalWidth;
                         let finalHeight;
-                        if (imgRatio > usableRatio) {
-                            finalWidth = usableWidth;
-                            finalHeight = usableWidth / imgRatio;
+                        if (imgRatio > availableRatio) {
+                            finalWidth = availableWidth;
+                            finalHeight = availableWidth / imgRatio;
                         } else {
-                            finalHeight = usableHeight;
-                            finalWidth = usableHeight * imgRatio;
+                            finalHeight = availableHeight;
+                            finalWidth = availableHeight * imgRatio;
                         }
 
+                        const totalNeededHeight = titleHeight + finalHeight + 12;
+
+                        // Verifica se precisa de nova página
+                        if (currentY + totalNeededHeight > pageHeight - margin - 20) {
+                            renderFooter();
+                            pdf.addPage();
+                            renderHeader();
+                            currentY = linhaDivisoriaY + 8;
+                        }
+
+                        // Título da imagem (com estilo similar ao exportarCenarioPDF)
+                        pdf.setFontSize(13);
+                        pdf.setFont(undefined, 'bold');
+                        pdf.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
+                        pdf.text(titleLines, margin + 8, currentY);
+                        currentY += titleHeight;
+
+                        // Renderiza a imagem
                         const xOffset = margin + (usableWidth - finalWidth) / 2;
-                        const yOffset = margin + headerHeight + captionHeight + (usableHeight - finalHeight) / 2;
+                        const yOffset = currentY;
                         const format = getImageFormat(state.images[i].type);
 
                         try {
@@ -5320,16 +5409,16 @@
                         } catch (error) {
                             console.warn('Falha ao adicionar imagem no PDF:', state.images[i].name, error);
                             pdf.setFontSize(10);
-                            pdf.setTextColor(180, 0, 0);
-                            pdf.text('Unable to render this image.', margin, yOffset + 10);
+                            pdf.setFont(undefined, 'normal');
+                            pdf.setTextColor(colors.danger[0], colors.danger[1], colors.danger[2]);
+                            pdf.text('Unable to render this image.', margin + 8, yOffset + 10);
                         }
 
-                        pdf.setFontSize(9);
-                        pdf.text(`${i + 1}/${state.images.length} - ${state.images[i].name}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
-
-                        pdf.setFontSize(8);
-                        pdf.text(defaultConfig.footerText, pageWidth / 2, pageHeight - 5, { align: 'center' });
+                        currentY += finalHeight + 12;
                     }
+
+                    // Renderiza rodapé na última página
+                    renderFooter();
 
                     const safeTaskName = taskName
                         ? taskName.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, ' ').slice(0, 80)
