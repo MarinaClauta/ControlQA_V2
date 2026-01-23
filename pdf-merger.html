@@ -6,7 +6,6 @@
   <title>PDF Test Merger</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-  <script src="/_sdk/element_sdk.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <style>
     body {
@@ -117,7 +116,31 @@
     }
   </style>
   <style>@view-transition { navigation: auto; }</style>
-  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script>
+    // Função para carregar SDKs de forma segura (sem erros no console)
+    function loadScriptSafely(src) {
+      return new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => resolve(true);
+        script.onerror = () => {
+          // SDK não disponível - não é um erro crítico
+          console.debug(`SDK não encontrado: ${src} (opcional)`);
+          resolve(false);
+        };
+        script.setAttribute('data-sdk-load', 'true');
+        document.head.appendChild(script);
+      });
+    }
+
+    // Carrega SDKs de forma assíncrona e silenciosa
+    (async function() {
+      await Promise.all([
+        loadScriptSafely('/_sdk/element_sdk.js'),
+        loadScriptSafely('/_sdk/data_sdk.js')
+      ]);
+    })();
+  </script>
  </head>
  <body class="h-full bg-slate-900 text-white overflow-auto">
   <div class="min-h-full w-full bg-slate-900 p-4 md:p-8">
@@ -597,6 +620,6 @@
       });
     }
   </script>
- <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c204ce9a23d10ae',t:'MTc2OTA5ODAwNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
 

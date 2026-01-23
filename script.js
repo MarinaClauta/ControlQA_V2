@@ -2787,11 +2787,11 @@ const renderizarTarefas = () => {
         kanbanBoard.innerHTML = `
             <div class="flex-1 flex items-center justify-center">
                 <div class="text-center">
-                    <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: rgba(55, 53, 47, 0.4);">
+                    <svg class="w-20 h-20 mx-auto mb-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                 </svg>
-                    <p class="text-xl font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhuma tarefa nesta Sprint</p>
-                    <p class="text-sm" style="color: rgba(55, 53, 47, 0.65);">Clique em "Nova Tarefa" para começar</p>
+                    <p class="text-xl font-semibold mb-2 text-slate-50">Nenhuma tarefa nesta Sprint</p>
+                    <p class="text-sm text-slate-400">Clique em "Nova Tarefa" para começar</p>
                 </div>
             </div>
         `;
@@ -2811,12 +2811,12 @@ const renderizarTarefas = () => {
         });
         
         return `
-            <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: rgba(242, 241, 238, 0.6); border-radius: 8px; width: 280px; height: fit-content; max-height: calc(100vh - 180px);">
-                <div class="px-3 py-2 flex items-center flex-shrink-0">
+            <div class="trello-column flex flex-col flex-shrink-0 bg-slate-900 border border-slate-800 rounded-lg" data-status="${status.id}" style="width: 280px; height: fit-content; max-height: calc(100vh - 180px);">
+                <div class="px-3 py-2 flex items-center flex-shrink-0 border-b border-slate-800">
                     <div class="flex items-center gap-2 min-w-0">
                         <div class="w-3 h-3 rounded flex-shrink-0" style="background: ${status.cor};"></div>
-                        <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${status.nome}</h3>
-                        <span class="px-1.5 py-0.5 text-xs rounded flex-shrink-0 coluna-contador-${status.id}" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">
+                        <h3 class="text-sm font-semibold truncate text-slate-50">${status.nome}</h3>
+                        <span class="px-1.5 py-0.5 text-xs rounded flex-shrink-0 coluna-contador-${status.id} bg-slate-800 text-slate-400">
                             ${tarefasStatus.length}
                         </span>
                     </div>
@@ -2829,7 +2829,7 @@ const renderizarTarefas = () => {
                     }).join('')}
                     ${tarefasStatus.length === 0 ? `
                         <div class="text-center py-8 px-4">
-                            <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">${status.id === 'falhou' ? 'Nenhuma tarefa falhou' : `Nenhuma tarefa ${status.id}`}</p>
+                            <p class="text-xs text-slate-500">${status.id === 'falhou' ? 'Nenhuma tarefa falhou' : `Nenhuma tarefa ${status.id}`}</p>
                         </div>
                     ` : ''}
                 </div>
@@ -3342,12 +3342,12 @@ const renderizarCenarios = () => {
             });
             
             return `
-                <div class="trello-column flex flex-col flex-shrink-0" data-status="${status.id}" style="background: rgba(242, 241, 238, 0.6); border-radius: 8px; width: 300px; min-width: 300px; max-height: calc(100vh - 200px); margin-right: 12px;">
-                    <div class="px-4 py-3 flex items-center justify-between flex-shrink-0 border-b" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="trello-column flex flex-col flex-shrink-0 bg-slate-900 border border-slate-800 rounded-lg" data-status="${status.id}" style="width: 300px; min-width: 300px; max-height: calc(100vh - 200px); margin-right: 12px;">
+                    <div class="px-4 py-3 flex items-center justify-between flex-shrink-0 border-b border-slate-800">
                         <div class="flex items-center gap-2 min-w-0 flex-1">
                             <div class="w-3 h-3 rounded-full flex-shrink-0" style="background: ${status.cor};"></div>
-                            <h3 class="text-sm font-semibold truncate" style="color: rgb(55, 53, 47);">${status.nome}</h3>
-                            <span class="px-2 py-0.5 text-xs font-medium rounded-full flex-shrink-0" style="background: rgba(55, 53, 47, 0.08); color: rgba(55, 53, 47, 0.8);">
+                            <h3 class="text-sm font-semibold truncate text-slate-50">${status.nome}</h3>
+                            <span class="px-2 py-0.5 text-xs font-medium rounded-full flex-shrink-0 bg-slate-800 text-slate-400">
                                 ${cenariosStatus.length}
                             </span>
                         </div>
@@ -3360,7 +3360,7 @@ const renderizarCenarios = () => {
                         }).join('')}
                         ${cenariosStatus.length === 0 ? `
                             <div class="text-center py-12 px-4">
-                                <p class="text-xs" style="color: rgba(55, 53, 47, 0.4);">Nenhum cenário ${status.id === 'pendente' ? 'pendente' : status.id === 'em-progresso' ? 'em progresso' : status.id === 'aprovado' ? 'aprovado' : 'falhou'}</p>
+                                <p class="text-xs text-slate-500">Nenhum cenário ${status.id === 'pendente' ? 'pendente' : status.id === 'em-progresso' ? 'em progresso' : status.id === 'aprovado' ? 'aprovado' : 'falhou'}</p>
                             </div>
                         ` : ''}
                     </div>
