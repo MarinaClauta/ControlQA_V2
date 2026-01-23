@@ -178,7 +178,7 @@ style {
 
 /* Aplicar tema ao body e elementos principais */
 body {
-    background-color: var(--color-bg);
+    background-color: unset;
     color: var(--color-text);
 }
 

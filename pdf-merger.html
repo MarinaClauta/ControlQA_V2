@@ -19,14 +19,15 @@
     }
     
     .drop-zone.dragover {
-      transform: scale(1.02);
-      border-color: #6366f1;
-      background: rgba(99, 102, 241, 0.1);
+      transform: translateY(-4px);
+      border-color: rgba(99, 102, 241, 0.5) !important;
+      background: rgba(99, 102, 241, 0.1) !important;
+      box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.3);
     }
     
     .file-loaded {
-      border-color: #10b981 !important;
-      background: rgba(16, 185, 129, 0.05) !important;
+      border-color: rgba(16, 185, 129, 0.5) !important;
+      background: rgba(16, 185, 129, 0.1) !important;
     }
     
     .pulse-btn {
@@ -50,86 +51,164 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    
+    #output-filename {
+      background-color: rgba(15, 23, 42, 0.5) !important;
+      border-color: rgb(30, 41, 59) !important;
+      color: rgb(226, 232, 240) !important;
+    }
+    
+    #output-filename::placeholder {
+      color: rgb(100, 116, 139) !important;
+    }
+    
+    #output-filename:focus {
+      background-color: rgba(15, 23, 42, 0.7) !important;
+      border-color: rgba(99, 102, 241, 0.5) !important;
+      outline: none !important;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.5) !important;
+    }
+    
+    /* Garantir que todos os inputs e elementos de formulário tenham background escuro */
+    input[type="text"],
+    input[type="file"],
+    input[type="radio"] {
+      background-color: rgba(15, 23, 42, 0.5) !important;
+    }
+    
+    input[type="radio"] {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid rgb(51, 65, 85);
+      border-radius: 50%;
+      background-color: rgba(15, 23, 42, 0.5) !important;
+      cursor: pointer;
+      position: relative;
+    }
+    
+    input[type="radio"]:checked {
+      background-color: rgba(99, 102, 241, 0.5) !important;
+      border-color: rgb(99, 102, 241) !important;
+    }
+    
+    input[type="radio"]:checked::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background-color: rgb(99, 102, 241);
+    }
+    
+    input[type="radio"]:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.5) !important;
+    }
+    
+    /* Garantir que o body e html não tenham background branco */
+    html, body {
+      background-color: rgb(15, 23, 42) !important;
+    }
   </style>
   <style>@view-transition { navigation: auto; }</style>
   <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
  </head>
  <body class="h-full bg-slate-900 text-white overflow-auto">
-  <div class="min-h-full w-full bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 md:p-10">
+  <div class="min-h-full w-full bg-slate-900 p-4 md:p-8">
    <div class="max-w-4xl mx-auto"><!-- Header -->
-    <header class="text-center mb-10 fade-in">
-     <div class="inline-flex items-center gap-3 mb-4">
-      <svg class="w-10 h-10 text-indigo-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-      </svg>
-      <h1 id="page-title" class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">PDF Test Merger</h1>
+    <header class="text-center mb-8 fade-in">
+     <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-lg px-6 py-8 mb-6">
+      <div class="inline-flex items-center gap-4 mb-4">
+       <div class="w-14 h-14 rounded-xl flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-500 shadow-lg shadow-blue-500/20">
+        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+       </div>
+       <h1 id="page-title" class="text-3xl md:text-4xl font-bold text-slate-50 tracking-tight">PDF Test Merger</h1>
+      </div>
+      <p class="text-slate-400 text-lg">Combine seus cenários e evidências de teste em um único documento</p>
      </div>
-     <p class="text-slate-400 text-lg">Combine seus cenários e evidências de teste em um único documento</p>
     </header><!-- Upload Areas -->
     <div class="grid md:grid-cols-2 gap-6 mb-8"><!-- Cenários de Teste -->
-     <div class="fade-in" style="animation-delay: 0.1s"><label class="block text-sm font-medium text-indigo-300 mb-3" id="scenarios-label-text"> 📋 Cenários de Teste </label>
-      <div id="drop-scenarios" class="drop-zone relative border-2 border-dashed border-slate-600 rounded-2xl p-8 text-center cursor-pointer hover:border-indigo-500 hover:bg-indigo-500/5 bg-slate-800/50 backdrop-blur"><input type="file" id="file-scenarios" accept=".pdf" class="hidden">
+     <div class="fade-in" style="animation-delay: 0.1s"><label class="block text-sm font-medium text-blue-400 mb-3" id="scenarios-label-text"> 📋 Cenários de Teste </label>
+      <div id="drop-scenarios" class="drop-zone relative border border-slate-800 rounded-2xl p-8 text-center cursor-pointer hover:border-blue-500/50 hover:-translate-y-1 transition-all bg-slate-900/50 backdrop-blur-sm shadow-sm hover:shadow-xl"><input type="file" id="file-scenarios" accept=".pdf" class="hidden">
        <div id="scenarios-content">
-        <svg class="w-12 h-12 mx-auto text-slate-500 mb-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-        </svg>
-        <p class="text-slate-400 mb-2">Arraste o PDF aqui ou</p><span class="text-indigo-400 font-medium hover:text-indigo-300">clique para selecionar</span>
+        <div class="w-16 h-16 mx-auto mb-4 rounded-xl flex items-center justify-center bg-gradient-to-br from-indigo-500/20 to-blue-500/20 border border-indigo-500/20">
+         <svg class="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewbox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+         </svg>
+        </div>
+        <p class="text-slate-400 mb-2">Arraste o PDF aqui ou</p><span class="text-blue-400 font-medium hover:text-blue-300 transition-colors">clique para selecionar</span>
        </div>
        <div id="scenarios-loaded" class="hidden">
-        <svg class="w-12 h-12 mx-auto text-emerald-400 mb-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
+        <div class="w-16 h-16 mx-auto mb-4 rounded-xl flex items-center justify-center bg-gradient-to-br from-emerald-500/20 to-green-500/20 border border-emerald-500/20">
+         <svg class="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewbox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+         </svg>
+        </div>
         <p class="text-emerald-400 font-medium" id="scenarios-filename">arquivo.pdf</p>
-        <p class="text-slate-500 text-sm mt-1" id="scenarios-pages">0 páginas</p>
+        <p class="text-slate-400 text-sm mt-1" id="scenarios-pages">0 páginas</p>
        </div>
       </div>
      </div><!-- Evidências de Teste -->
-     <div class="fade-in" style="animation-delay: 0.2s"><label class="block text-sm font-medium text-purple-300 mb-3" id="evidence-label-text"> 🔍 Evidências de Teste </label>
-      <div id="drop-evidence" class="drop-zone relative border-2 border-dashed border-slate-600 rounded-2xl p-8 text-center cursor-pointer hover:border-purple-500 hover:bg-purple-500/5 bg-slate-800/50 backdrop-blur"><input type="file" id="file-evidence" accept=".pdf" class="hidden">
+     <div class="fade-in" style="animation-delay: 0.2s"><label class="block text-sm font-medium text-purple-400 mb-3" id="evidence-label-text"> 🔍 Evidências de Teste </label>
+      <div id="drop-evidence" class="drop-zone relative border border-slate-800 rounded-2xl p-8 text-center cursor-pointer hover:border-purple-500/50 hover:-translate-y-1 transition-all bg-slate-900/50 backdrop-blur-sm shadow-sm hover:shadow-xl"><input type="file" id="file-evidence" accept=".pdf" class="hidden">
        <div id="evidence-content">
-        <svg class="w-12 h-12 mx-auto text-slate-500 mb-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-        </svg>
-        <p class="text-slate-400 mb-2">Arraste o PDF aqui ou</p><span class="text-purple-400 font-medium hover:text-purple-300">clique para selecionar</span>
+        <div class="w-16 h-16 mx-auto mb-4 rounded-xl flex items-center justify-center bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/20">
+         <svg class="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewbox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+         </svg>
+        </div>
+        <p class="text-slate-400 mb-2">Arraste o PDF aqui ou</p><span class="text-purple-400 font-medium hover:text-purple-300 transition-colors">clique para selecionar</span>
        </div>
        <div id="evidence-loaded" class="hidden">
-        <svg class="w-12 h-12 mx-auto text-emerald-400 mb-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
+        <div class="w-16 h-16 mx-auto mb-4 rounded-xl flex items-center justify-center bg-gradient-to-br from-emerald-500/20 to-green-500/20 border border-emerald-500/20">
+         <svg class="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewbox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+         </svg>
+        </div>
         <p class="text-emerald-400 font-medium" id="evidence-filename">arquivo.pdf</p>
-        <p class="text-slate-500 text-sm mt-1" id="evidence-pages">0 páginas</p>
+        <p class="text-slate-400 text-sm mt-1" id="evidence-pages">0 páginas</p>
        </div>
       </div>
      </div>
-    </div><!-- Merge Options -->
-    <div class="bg-slate-800/50 backdrop-blur rounded-2xl p-6 mb-8 fade-in" style="animation-delay: 0.3s">
-     <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-      <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    </div>    <!-- Merge Options -->
+    <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-sm p-6 mb-8 fade-in" style="animation-delay: 0.3s">
+     <h3 class="text-lg font-semibold text-slate-50 mb-4 flex items-center gap-2">
+      <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewbox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.425.425.72.85.72h1.05a1.5 1.5 0 011.5 1.5v1.5a1.5 1.5 0 01-1.5 1.5h-1.05a.75.75 0 00-.85.72l-.213 1.28c-.09.543-.56.94-1.11.94h-2.594a1.5 1.5 0 01-1.11-.94l-.213-1.28a.75.75 0 00-.85-.72H6.75a1.5 1.5 0 01-1.5-1.5V6.75a1.5 1.5 0 011.5-1.5h1.05a.75.75 0 00.85-.72l.213-1.28z" /> <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg> Opções de Mesclagem</h3>
-     <div class="flex flex-wrap gap-4"><label class="flex items-center gap-3 cursor-pointer group"> <input type="radio" name="merge-order" value="scenarios-first" checked class="w-4 h-4 text-indigo-500 bg-slate-700 border-slate-600 focus:ring-indigo-500"> <span class="text-slate-300 group-hover:text-white transition-colors">Cenários primeiro</span> </label> <label class="flex items-center gap-3 cursor-pointer group"> <input type="radio" name="merge-order" value="evidence-first" class="w-4 h-4 text-indigo-500 bg-slate-700 border-slate-600 focus:ring-indigo-500"> <span class="text-slate-300 group-hover:text-white transition-colors">Evidências primeiro</span> </label>
+     <div class="flex flex-wrap gap-4"><label class="flex items-center gap-3 cursor-pointer group"> <input type="radio" name="merge-order" value="scenarios-first" checked class="w-4 h-4 text-indigo-500 bg-slate-900/50 border-slate-700 focus:ring-2 focus:ring-indigo-500/50 focus:outline-none"> <span class="text-slate-300 group-hover:text-slate-50 transition-colors">Cenários primeiro</span> </label> <label class="flex items-center gap-3 cursor-pointer group"> <input type="radio" name="merge-order" value="evidence-first" class="w-4 h-4 text-indigo-500 bg-slate-900/50 border-slate-700 focus:ring-2 focus:ring-indigo-500/50 focus:outline-none"> <span class="text-slate-300 group-hover:text-slate-50 transition-colors">Evidências primeiro</span> </label>
      </div>
-     <div class="mt-4"><label class="block text-sm text-slate-400 mb-2">Nome do arquivo de saída</label> <input type="text" id="output-filename" value="teste_completo" placeholder="Nome do arquivo" class="w-full md:w-80 bg-slate-700/50 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+     <div class="mt-4"><label class="block text-sm text-slate-400 mb-2">Nome do arquivo de saída</label> <input type="text" id="output-filename" value="teste_completo" placeholder="Nome do arquivo" class="w-full md:w-80 bg-slate-900/50 border border-slate-800 rounded-lg px-4 py-2 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all" style="background-color: rgba(15, 23, 42, 0.5); border-color: rgb(30, 41, 59); color: rgb(226, 232, 240);">
      </div>
-    </div><!-- Progress Bar -->
+    </div>    <!-- Progress Bar -->
     <div id="progress-container" class="hidden mb-8 fade-in">
-     <div class="bg-slate-700 rounded-full h-3 overflow-hidden">
-      <div id="progress-bar" class="progress-bar bg-gradient-to-r from-indigo-500 to-purple-500 h-full rounded-full" style="width: 0%"></div>
+     <div class="bg-slate-800/50 rounded-full h-3 overflow-hidden border border-slate-700/50">
+      <div id="progress-bar" class="progress-bar bg-gradient-to-r from-indigo-500 to-purple-500 h-full rounded-full shadow-sm" style="width: 0%"></div>
      </div>
      <p id="progress-text" class="text-center text-slate-400 mt-2 text-sm">Processando...</p>
     </div><!-- Merge Button -->
-    <div class="text-center fade-in" style="animation-delay: 0.4s"><button id="merge-btn" disabled class="relative inline-flex items-center gap-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:from-slate-600 disabled:to-slate-600 disabled:cursor-not-allowed text-white font-semibold px-10 py-4 rounded-xl transition-all duration-300 shadow-lg shadow-indigo-500/25 disabled:shadow-none">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+    <div class="text-center fade-in" style="animation-delay: 0.4s"><button id="merge-btn" disabled class="relative inline-flex items-center gap-3 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 disabled:from-slate-600 disabled:to-slate-600 disabled:cursor-not-allowed text-white font-semibold px-10 py-4 rounded-xl transition-all duration-200 shadow-lg shadow-blue-500/20 hover:shadow-xl hover:shadow-blue-500/30 hover:-translate-y-1 disabled:shadow-none disabled:hover:translate-y-0">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
       </svg><span id="btn-text">Mesclar PDFs</span> </button>
      <p id="status-message" class="mt-4 text-slate-400 text-sm"></p>
-    </div><!-- Success Message -->
-    <div id="success-message" class="hidden mt-8 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-6 text-center fade-in">
-     <svg class="w-16 h-16 mx-auto text-emerald-400 mb-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-     </svg>
+    </div>    <!-- Success Message -->
+    <div id="success-message" class="hidden mt-8 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-6 text-center fade-in backdrop-blur-sm">
+     <div class="w-16 h-16 mx-auto mb-4 rounded-xl flex items-center justify-center bg-gradient-to-br from-emerald-500/20 to-green-500/20 border border-emerald-500/20">
+      <svg class="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewbox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+     </div>
      <h3 class="text-xl font-semibold text-emerald-400 mb-2">PDF Mesclado com Sucesso!</h3>
      <p class="text-slate-400" id="success-details">Seu arquivo foi baixado automaticamente.</p>
-     <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-6"><button id="download-again-btn" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-6 py-3 rounded-lg transition-colors shadow-lg">
-       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-       </svg> Baixar Arquivo </button> <button id="reset-btn" class="inline-flex items-center gap-2 text-indigo-400 hover:text-indigo-300 font-medium transition-colors px-4 py-3">
-       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+     <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-6"><button id="download-again-btn" class="inline-flex items-center gap-2 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-semibold px-6 py-3 rounded-lg transition-all duration-200 shadow-lg shadow-blue-500/20 hover:shadow-xl hover:shadow-blue-500/30 hover:-translate-y-1">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+       </svg> Baixar Arquivo </button> <button id="reset-btn" class="inline-flex items-center gap-2 bg-slate-800/50 border border-slate-700/50 text-slate-300 hover:text-slate-50 hover:bg-slate-800 font-medium transition-all duration-200 px-4 py-3 rounded-lg">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
        </svg> Mesclar outros arquivos </button>
      </div>
-    </div><!-- Footer -->
-    <footer class="text-center mt-12 text-slate-500 text-sm">
+    </div>    <!-- Footer -->
+    <footer class="text-center mt-12 text-slate-400 text-sm">
      <p>Os arquivos são processados localmente no seu navegador. Nenhum dado é enviado para servidores externos.</p>
     </footer>
    </div>

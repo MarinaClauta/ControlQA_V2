@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" style="background-color: #0F172A;">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1134,7 +1134,7 @@
         }
     </style>
 </head>
-<body class="bg-gray-50 font-sans">
+<body class="font-sans">
     <!-- Script inline para garantir que apenas login está visível antes do JS carregar -->
     <script>
         (function() {
@@ -1556,7 +1556,7 @@
         </div>
 
         <!-- Painel de Tarefas (mostrado quando sprint é selecionada) -->
-        <div id="painel-tarefas" class="hidden flex flex-col overflow-hidden fixed inset-0 pt-16 lg:pt-0 lg:pl-64 z-20" style="background: rgba(242, 241, 238, 1);">
+        <div id="painel-tarefas" class="hidden flex flex-col overflow-hidden fixed inset-0 pt-16 lg:pt-0 lg:pl-64 z-20 bg-slate-900">
             <!-- Header Principal - Estilo Notion -->
             <header class="bg-white border-b px-6 py-4 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09); background-color: #1E293B;">
                 <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -1656,7 +1656,7 @@
     </main>
 
     <!-- View: Cenários -->
-    <section id="view-cenarios" class="min-h-screen pt-16 lg:pt-0 lg:pl-64 fade-in hidden" style="background: rgba(242, 241, 238, 1);">
+    <section id="view-cenarios" class="min-h-screen pt-16 lg:pt-0 lg:pl-64 fade-in hidden bg-slate-900">
         <div class="flex flex-col h-screen">
             <!-- Header Estilo Notion -->
             <header class="bg-white border-b px-6 py-4 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09); background-color: #1E293B;">
@@ -1896,16 +1896,16 @@
     </section>
 
     <!-- View: Dashboard -->
-    <section id="view-dashboard" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen" style="background: rgba(242, 241, 238, 0.6);">
-        <div class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8" style="color: rgba(15, 23, 42, 1); background-color: rgba(15, 23, 42, 1);">
+    <section id="view-dashboard" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen bg-slate-900">
+        <div class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8">
             <!-- Header Estilo Notion -->
-            <header class="bg-white border-b px-6 py-4 mb-6" style="border-color: rgba(55, 53, 47, 0.09);">
-                <h1 class="text-2xl font-semibold" style="color: rgb(55, 53, 47);">Dashboard</h1>
-                <p class="text-sm mt-1" style="color: rgba(55, 53, 47, 0.65);">Visão geral das métricas e estatísticas</p>
+            <header class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-lg px-6 py-6 mb-6">
+                <h1 class="text-2xl font-semibold text-slate-50">Dashboard</h1>
+                <p class="text-sm mt-1 text-slate-400">Visão geral das métricas e estatísticas</p>
             </header>
 
             <!-- Filtros do Dashboard -->
-            <div class="bg-white rounded-lg border p-4 mb-6" style="border-color: rgba(55, 53, 47, 0.09);">
+            <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-sm p-4 mb-6">
                 <div class="flex items-center gap-2 mb-4">
                     <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
@@ -1914,14 +1914,14 @@
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                        <label class="block text-xs font-medium mb-2" style="color: rgba(55, 53, 47, 0.65);">Filtrar por Sprint</label>
-                        <select id="db-filtro-sprint" class="w-full px-3 py-2 rounded text-sm border" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onchange="aplicarFiltrosDashboard()">
+                        <label class="block text-xs font-medium mb-2 text-slate-400">Filtrar por Sprint</label>
+                        <select id="db-filtro-sprint" class="w-full px-3 py-2 rounded text-sm border bg-slate-900/50 border-slate-800 text-slate-200 focus:ring-2 focus:ring-indigo-500/50 focus:outline-none" onchange="aplicarFiltrosDashboard()">
                             <option value="">Todas as Sprints</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium mb-2" style="color: rgba(55, 53, 47, 0.65);">Filtrar por Status</label>
-                        <select id="db-filtro-status" class="w-full px-3 py-2 rounded text-sm border" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onchange="aplicarFiltrosDashboard()">
+                        <label class="block text-xs font-medium mb-2 text-slate-400">Filtrar por Status</label>
+                        <select id="db-filtro-status" class="w-full px-3 py-2 rounded text-sm border bg-slate-900/50 border-slate-800 text-slate-200 focus:ring-2 focus:ring-indigo-500/50 focus:outline-none" onchange="aplicarFiltrosDashboard()">
                             <option value="">Todos os Status</option>
                             <option value="aprovado">Aprovado</option>
                             <option value="em-progresso">Em Progresso</option>
@@ -1930,8 +1930,8 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium mb-2" style="color: rgba(55, 53, 47, 0.65);">Ordenar por</label>
-                        <select id="db-ordenar-por" class="w-full px-3 py-2 rounded text-sm border" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;" onchange="aplicarFiltrosDashboard()">
+                        <label class="block text-xs font-medium mb-2 text-slate-400">Ordenar por</label>
+                        <select id="db-ordenar-por" class="w-full px-3 py-2 rounded text-sm border bg-slate-900/50 border-slate-800 text-slate-200 focus:ring-2 focus:ring-indigo-500/50 focus:outline-none" onchange="aplicarFiltrosDashboard()">
                             <option value="data-criacao" selected>Data de Criação (Mais Recente)</option>
                             <option value="nome">Nome (A-Z)</option>
                             <option value="taxa-aprovacao">Taxa de Aprovação</option>
@@ -1941,84 +1941,84 @@
                     </div>
                 </div>
                 <div class="mt-4 flex items-center justify-between">
-                    <button id="db-btn-limpar-filtros" class="px-4 py-2 rounded text-sm font-medium transition-colors" style="background: rgba(55, 53, 47, 0.06); color: rgb(55, 53, 47);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.1)'" onmouseout="this.style.backgroundColor='rgba(55, 53, 47, 0.06)'" onclick="limparFiltrosDashboard()">
+                    <button id="db-btn-limpar-filtros" class="px-4 py-2 rounded text-sm font-medium transition-colors bg-slate-800/50 border border-slate-700/50 text-slate-300 hover:text-slate-50 hover:bg-slate-800" onclick="limparFiltrosDashboard()">
                         Limpar Filtros
                     </button>
-                    <span id="db-filtros-contador" class="text-xs" style="color: rgba(55, 53, 47, 0.65);">Mostrando todos os itens</span>
+                    <span id="db-filtros-contador" class="text-xs text-slate-400">Mostrando todos os itens</span>
                 </div>
             </div>
 
             <!-- Cards de Métricas Estilo Notion -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-sm p-6 hover:shadow-xl hover:-translate-y-1 transition-all">
                     <div class="flex items-center gap-2 mb-3">
-                        <div class="w-8 h-8 rounded flex items-center justify-center" style="background: rgba(46, 170, 220, 0.1);">
-                            <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        <div class="w-8 h-8 rounded flex items-center justify-center bg-blue-500/10 border border-blue-500/20">
+                            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
                         </div>
-                        <span class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Sprints</span>
+                        <span class="text-sm font-medium text-slate-400">Sprints</span>
                     </div>
-                    <div id="db-total-sprints" class="text-3xl font-semibold" style="color: rgb(55, 53, 47);">0</div>
+                    <div id="db-total-sprints" class="text-3xl font-semibold text-slate-50">0</div>
                 </div>
 
-                <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-sm p-6 hover:shadow-xl hover:-translate-y-1 transition-all">
                     <div class="flex items-center gap-2 mb-3">
-                        <div class="w-8 h-8 rounded flex items-center justify-center" style="background: rgba(34, 197, 94, 0.1);">
-                            <svg class="w-4 h-4" style="color: rgb(34, 197, 94);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        <div class="w-8 h-8 rounded flex items-center justify-center bg-emerald-500/10 border border-emerald-500/20">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                             </svg>
                         </div>
-                        <span class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Tarefas</span>
+                        <span class="text-sm font-medium text-slate-400">Tarefas</span>
                     </div>
-                    <div id="db-total-tarefas" class="text-3xl font-semibold" style="color: rgb(55, 53, 47);">0</div>
+                    <div id="db-total-tarefas" class="text-3xl font-semibold text-slate-50">0</div>
                 </div>
 
-                <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-sm p-6 hover:shadow-xl hover:-translate-y-1 transition-all">
                     <div class="flex items-center gap-2 mb-3">
-                        <div class="w-8 h-8 rounded flex items-center justify-center" style="background: rgba(46, 170, 220, 0.1);">
-                            <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        <div class="w-8 h-8 rounded flex items-center justify-center bg-blue-500/10 border border-blue-500/20">
+                            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                             </svg>
                         </div>
-                        <span class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Cenários</span>
+                        <span class="text-sm font-medium text-slate-400">Cenários</span>
                     </div>
-                    <div id="db-total-cenarios" class="text-3xl font-semibold" style="color: rgb(55, 53, 47);">0</div>
+                    <div id="db-total-cenarios" class="text-3xl font-semibold text-slate-50">0</div>
                 </div>
 
-                <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-sm p-6 hover:shadow-xl hover:-translate-y-1 transition-all">
                     <div class="flex items-center gap-2 mb-3">
-                        <div class="w-8 h-8 rounded flex items-center justify-center" style="background: rgba(34, 197, 94, 0.1);">
-                            <svg class="w-4 h-4" style="color: rgb(34, 197, 94);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        <div class="w-8 h-8 rounded flex items-center justify-center bg-emerald-500/10 border border-emerald-500/20">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                             </svg>
                         </div>
-                        <span class="text-sm font-medium" style="color: rgba(55, 53, 47, 0.65);">Taxa Aprovação</span>
+                        <span class="text-sm font-medium text-slate-400">Taxa Aprovação</span>
                     </div>
-                    <div id="db-taxa-aprovacao" class="text-3xl font-semibold" style="color: rgb(55, 53, 47);">0%</div>
+                    <div id="db-taxa-aprovacao" class="text-3xl font-semibold text-slate-50">0%</div>
                 </div>
             </div>
 
             <!-- Gráficos Estilo Notion -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-                <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-sm p-6">
                     <div class="flex items-center gap-2 mb-4">
-                        <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                         </svg>
-                        <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">Distribuição de Status</span>
+                        <span class="text-sm font-medium text-slate-50">Distribuição de Status</span>
                     </div>
                     <div class="relative h-64">
                         <canvas id="chart-status"></canvas>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-lg border p-6" style="border-color: rgba(55, 53, 47, 0.09);">
+                <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-sm p-6">
                     <div class="flex items-center gap-2 mb-4">
-                        <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                         </svg>
-                        <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">Cenários por Sprint</span>
+                        <span class="text-sm font-medium text-slate-50">Cenários por Sprint</span>
                     </div>
                     <div class="relative h-64">
                         <canvas id="chart-sprints"></canvas>
@@ -2029,29 +2029,29 @@
             <!-- Seções Detalhadas Estilo Notion -->
             <div class="space-y-6">
                 <!-- Seção: Detalhes por Sprint -->
-                <div class="bg-white rounded-lg border" style="border-color: rgba(55, 53, 47, 0.09);">
-                    <div class="p-6 border-b cursor-pointer flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);" onclick="toggleDashboardSection('sprints')">
+                <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-sm">
+                    <div class="p-6 border-b border-slate-700/50 cursor-pointer flex items-center justify-between" onclick="toggleDashboardSection('sprints')">
                         <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 transition-transform db-section-icon-sprints" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            <svg class="w-4 h-4 transition-transform db-section-icon-sprints text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path>
                             </svg>
-                            <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
-                            <span class="text-base font-semibold" style="color: rgb(55, 53, 47);">Detalhes por Sprint</span>
+                            <span class="text-base font-semibold text-slate-50">Detalhes por Sprint</span>
                         </div>
-                        <span id="db-sprints-count" class="text-xs px-2 py-1 rounded" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">0 sprints</span>
+                        <span id="db-sprints-count" class="text-xs px-2 py-1 rounded bg-slate-800/50 border border-slate-700/50 text-slate-400">0 sprints</span>
                     </div>
                     <div id="db-sprints-details" class="p-6 db-section-content">
                         <!-- Gráfico de Sprints -->
                         <div class="mb-6">
                             <div class="flex items-center gap-2 mb-3">
-                                <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                                 </svg>
-                                <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">Gráfico de Taxa de Aprovação por Sprint</span>
+                                <span class="text-sm font-medium text-slate-50">Gráfico de Taxa de Aprovação por Sprint</span>
                             </div>
-                            <div class="bg-white rounded-lg border p-4" style="border-color: rgba(55, 53, 47, 0.09);">
+                            <div class="bg-slate-800/50 rounded-lg border border-slate-700/50 p-4">
                                 <div class="relative h-64">
                                     <canvas id="chart-sprints-taxa-aprovacao"></canvas>
                                 </div>
@@ -2062,29 +2062,29 @@
                 </div>
 
                 <!-- Seção: Detalhes por Tarefa -->
-                <div class="bg-white rounded-lg border" style="border-color: rgba(55, 53, 47, 0.09);">
-                    <div class="p-6 border-b cursor-pointer flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);" onclick="toggleDashboardSection('tarefas')">
+                <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-sm">
+                    <div class="p-6 border-b border-slate-700/50 cursor-pointer flex items-center justify-between" onclick="toggleDashboardSection('tarefas')">
                         <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 transition-transform db-section-icon-tarefas" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            <svg class="w-4 h-4 transition-transform db-section-icon-tarefas text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path>
                             </svg>
-                            <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                             </svg>
-                            <span class="text-base font-semibold" style="color: rgb(55, 53, 47);">Detalhes por Tarefa</span>
+                            <span class="text-base font-semibold text-slate-50">Detalhes por Tarefa</span>
                         </div>
-                        <span id="db-tarefas-count" class="text-xs px-2 py-1 rounded" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">0 tarefas</span>
+                        <span id="db-tarefas-count" class="text-xs px-2 py-1 rounded bg-slate-800/50 border border-slate-700/50 text-slate-400">0 tarefas</span>
                     </div>
                     <div id="db-tarefas-details" class="p-6 db-section-content">
                         <!-- Gráfico de Tarefas -->
                         <div class="mb-6">
                             <div class="flex items-center gap-2 mb-3">
-                                <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                                 </svg>
-                                <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">Gráfico de Status das Tarefas</span>
+                                <span class="text-sm font-medium text-slate-50">Gráfico de Status das Tarefas</span>
                             </div>
-                            <div class="bg-white rounded-lg border p-4" style="border-color: rgba(55, 53, 47, 0.09);">
+                            <div class="bg-slate-800/50 rounded-lg border border-slate-700/50 p-4">
                                 <div class="relative h-64">
                                     <canvas id="chart-tarefas-status"></canvas>
                                 </div>
@@ -2095,29 +2095,29 @@
                 </div>
 
                 <!-- Seção: Detalhes por Cenário -->
-                <div class="bg-white rounded-lg border" style="border-color: rgba(55, 53, 47, 0.09);">
-                    <div class="p-6 border-b cursor-pointer flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);" onclick="toggleDashboardSection('cenarios')">
+                <div class="bg-slate-900/50 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-sm">
+                    <div class="p-6 border-b border-slate-700/50 cursor-pointer flex items-center justify-between" onclick="toggleDashboardSection('cenarios')">
                         <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 transition-transform db-section-icon-cenarios" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            <svg class="w-4 h-4 transition-transform db-section-icon-cenarios text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path>
                             </svg>
-                            <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                             </svg>
-                            <span class="text-base font-semibold" style="color: rgb(55, 53, 47);">Detalhes por Cenário</span>
+                            <span class="text-base font-semibold text-slate-50">Detalhes por Cenário</span>
                         </div>
-                        <span id="db-cenarios-count" class="text-xs px-2 py-1 rounded" style="background: rgba(55, 53, 47, 0.06); color: rgba(55, 53, 47, 0.65);">0 cenários</span>
+                        <span id="db-cenarios-count" class="text-xs px-2 py-1 rounded bg-slate-800/50 border border-slate-700/50 text-slate-400">0 cenários</span>
                     </div>
                     <div id="db-cenarios-details" class="p-6 db-section-content">
                         <!-- Gráfico de Cenários -->
                         <div class="mb-6">
                             <div class="flex items-center gap-2 mb-3">
-                                <svg class="w-4 h-4" style="color: rgba(55, 53, 47, 0.65);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                                 </svg>
-                                <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">Gráfico de Distribuição de Cenários</span>
+                                <span class="text-sm font-medium text-slate-50">Gráfico de Distribuição de Cenários</span>
                             </div>
-                            <div class="bg-white rounded-lg border p-4" style="border-color: rgba(55, 53, 47, 0.09);">
+                            <div class="bg-slate-800/50 rounded-lg border border-slate-700/50 p-4">
                                 <div class="relative h-64">
                                     <canvas id="chart-cenarios-distribuicao"></canvas>
                                 </div>
