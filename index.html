@@ -65,12 +65,12 @@
             padding: 1.5rem 2rem;
             min-height: 500px;
             cursor: text;
-            color: rgb(55, 53, 47);
+            color: #e2e8f0; /* slate-200 */
             font-size: 16px;
             line-height: 1.6;
         }
 
-        /* Aplica estilos de tipografia para o conteúdo do editor - Estilo Notion */
+        /* Aplica estilos de tipografia para o conteúdo do editor - Design System */
         .ProseMirror p,
         .ProseMirror h1,
         .ProseMirror h2,
@@ -80,14 +80,14 @@
         .ProseMirror blockquote,
         .ProseMirror pre {
             margin-bottom: 1em;
-            color: rgb(55, 53, 47);
+            color: #e2e8f0; /* slate-200 */
         }
 
-        /* Estilos de título - Estilo Notion */
+        /* Estilos de título - Design System */
         .ProseMirror h1 { 
             font-size: 2rem; 
             font-weight: 700; 
-            color: rgb(55, 53, 47);
+            color: #f8fafc; /* slate-50 */
             margin-top: 2em;
             margin-bottom: 4px;
         }
@@ -97,64 +97,64 @@
         .ProseMirror h2 { 
             font-size: 1.5rem; 
             font-weight: 600; 
-            color: rgb(55, 53, 47);
+            color: #f1f5f9; /* slate-100 */
             margin-top: 1.4em;
             margin-bottom: 1px;
         }
         .ProseMirror h3 { 
             font-size: 1.25rem; 
             font-weight: 600; 
-            color: rgb(55, 53, 47);
+            color: #e2e8f0; /* slate-200 */
             margin-top: 1em;
             margin-bottom: 1px;
         }
 
-        /* Estilos de parágrafo - Estilo Notion */
+        /* Estilos de parágrafo - Design System */
         .ProseMirror p {
-            color: rgb(55, 53, 47);
+            color: #e2e8f0; /* slate-200 */
             line-height: 1.6;
         }
 
-        /* Estilos de lista - Estilo Notion */
+        /* Estilos de lista - Design System */
         .ProseMirror ul { 
             list-style: disc; 
             padding-left: 1.5rem; 
-            color: rgb(55, 53, 47);
+            color: #e2e8f0; /* slate-200 */
         }
         .ProseMirror ol { 
             list-style: decimal; 
             padding-left: 1.5rem; 
-            color: rgb(55, 53, 47);
+            color: #e2e8f0; /* slate-200 */
         }
         .ProseMirror li {
-            color: rgb(55, 53, 47);
+            color: #e2e8f0; /* slate-200 */
         }
 
-        /* Estilos de citação - Estilo Notion */
+        /* Estilos de citação - Design System */
         .ProseMirror blockquote {
-            border-left: 3px solid rgba(55, 53, 47, 0.2);
+            border-left: 3px solid rgba(99, 102, 241, 0.5); /* indigo-500 */
             padding-left: 1rem;
             margin-left: 0;
             padding-top: 0.5rem;
             padding-bottom: 0.5rem;
-            color: rgba(55, 53, 47, 0.8);
-            background: rgba(55, 53, 47, 0.03);
+            color: #cbd5e1; /* slate-300 */
+            background: rgba(99, 102, 241, 0.1); /* indigo-500/10 */
             border-radius: 3px;
         }
 
-        /* Estilos de código - Estilo Notion */
+        /* Estilos de código - Design System */
         .ProseMirror pre {
-            background: rgba(55, 53, 47, 0.06);
-            color: rgb(55, 53, 47);
+            background: #1e293b; /* slate-800 */
+            color: #e2e8f0; /* slate-200 */
             padding: 1rem;
             border-radius: 3px;
             font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
             overflow-x: auto;
-            border: 1px solid rgba(55, 53, 47, 0.09);
+            border: 1px solid #334155; /* slate-700 */
         }
         .ProseMirror code {
-            background: rgba(55, 53, 47, 0.06);
-            color: rgb(55, 53, 47);
+            background: #1e293b; /* slate-800 */
+            color: #e2e8f0; /* slate-200 */
             padding: 0.2em 0.4em;
             border-radius: 3px;
             font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
@@ -163,20 +163,21 @@
         .ProseMirror pre code {
             background: transparent;
             padding: 0;
+            color: #e2e8f0; /* slate-200 */
         }
 
-        /* Estilos de texto formatado - Estilo Notion */
+        /* Estilos de texto formatado - Design System */
         .ProseMirror strong {
             font-weight: 600;
-            color: rgb(55, 53, 47);
+            color: #f8fafc; /* slate-50 */
         }
         .ProseMirror em {
             font-style: italic;
-            color: rgb(55, 53, 47);
+            color: #e2e8f0; /* slate-200 */
         }
         .ProseMirror s {
             text-decoration: line-through;
-            color: rgba(55, 53, 47, 0.6);
+            color: #94a3b8; /* slate-400 */
         }
 
         /* Placeholder do título do documento - Estilo Notion */
@@ -642,13 +643,24 @@
         }
 
         /* Ajustes de contraste para Biblioteca */
+        /* Estilos da Biblioteca de Documentos - Design System */
+        /* Background Principal - Design System */
+        #view-biblioteca-documentos,
+        #view-editor-documentos {
+            background-color: #020617 !important; /* Slate 950 - Background Principal */
+        }
+        
         #view-biblioteca-documentos header {
-            background: #1e293b !important;
-            color: #f8fafc;
+            background: #0f172a !important;
+            border-color: #1e293b !important;
         }
 
         #view-biblioteca-documentos [style*="color: rgb(55, 53, 47)"] {
             color: #f8fafc !important;
+        }
+
+        #view-biblioteca-documentos svg {
+            color: rgba(255, 255, 255, 1) !important;
         }
 
         #view-biblioteca-documentos [style*="color: rgba(55, 53, 47, 0.65)"],
@@ -657,9 +669,10 @@
         }
 
         #view-biblioteca-documentos #biblioteca-breadcrumb {
-            background: #1e293b !important;
+            background: rgba(15, 23, 42, 0.5) !important;
+            backdrop-filter: blur(8px);
             color: #94a3b8 !important;
-            border: 1px solid #334155;
+            border-color: #1e293b !important;
         }
 
         #view-biblioteca-documentos #biblioteca-lista {
@@ -3589,13 +3602,13 @@
     </section>
 
     <!-- View: Editor Avançado de Documentos (TipTap) -->
-    <section id="view-editor-documentos" class="min-h-screen hidden pt-16 lg:pt-0 lg:pl-64 pb-16 lg:pb-0" style="background: #0F172A;">
-        <div class="max-w-7xl mx-auto px-6 pb-24 lg:pb-8">
-            <!-- Área Central do Documento Estilo Notion -->
-            <div class="w-full bg-white rounded-lg overflow-hidden flex flex-col shadow-sm" style="min-height: calc(100vh - 8rem); border: 1px solid rgba(55, 53, 47, 0.09);">
+    <section id="view-editor-documentos" class="min-h-screen hidden pt-16 lg:pt-0 lg:pl-64 pb-16 lg:pb-0 bg-slate-950">
+        <div class="max-w-4xl mx-auto px-6 pb-24 lg:pb-8">
+            <!-- Área Central do Documento -->
+            <div class="w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col shadow-sm" style="min-height: calc(100vh - 8rem);">
                 
-                <!-- Header do Editor Estilo Notion -->
-                <header class="bg-white border-b px-6 py-4 flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
+                <!-- Header do Editor -->
+                <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex-shrink-0">
                     <div class="flex items-center justify-between mb-3">
                         <div class="flex-1 min-w-0">
                             <input 
@@ -3603,48 +3616,47 @@
                                 id="document-title-input"
                                 placeholder="Sem título" 
                                 value="Novo Documento TipTap"
-                                class="w-full border-none outline-none text-2xl font-semibold"
-                                style="color: rgb(55, 53, 47); background: transparent;"
+                                class="w-full border-none outline-none text-2xl font-semibold bg-transparent text-white placeholder-slate-400 focus:ring-0"
                             />
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
                         <div class="flex items-center gap-2">
-                            <label for="document-pasta-select" class="text-xs" style="color: rgba(55, 53, 47, 0.65);">Pasta:</label>
-                            <select id="document-pasta-select" class="text-sm border rounded px-2 py-1" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: rgba(255, 255, 255, 0.8);">
-                                <option value="root">Raiz</option>
+                            <label for="document-pasta-select" class="text-xs text-slate-300 font-medium">Pasta:</label>
+                            <select id="document-pasta-select" class="text-sm bg-slate-900/50 border border-slate-800 rounded-lg px-2 py-1 text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all duration-200">
+                                <option value="root" class="bg-slate-900 text-slate-100">Raiz</option>
                             </select>
                         </div>
-                        <button id="editor-btn-nova-pasta" class="text-xs px-2 py-1 rounded flex items-center gap-1 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'" title="Criar nova pasta">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        <button id="editor-btn-nova-pasta" class="text-xs px-2 py-1 rounded-lg flex items-center gap-1 transition-all duration-200 bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 hover:text-white font-medium" title="Criar nova pasta">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                             </svg>
                             Nova Pasta
                         </button>
                     </div>
                 </header>
 
-                <!-- Barra de Ferramentas Estilo Notion -->
-                <div id="editor-toolbar" class="flex flex-wrap gap-1 px-6 py-2 border-b bg-white sticky" style="border-color: rgba(55, 53, 47, 0.09); top: 4rem; z-index: 20;">
+                <!-- Barra de Ferramentas -->
+                <div id="editor-toolbar" class="flex flex-wrap gap-1 px-6 py-2 border-b border-slate-800 bg-slate-900 sticky" style="top: 4rem; z-index: 20;">
                     <!-- Os botões serão adicionados aqui via JS -->
                 </div>
 
                 <!-- Área de Conteúdo do Editor (TipTap será inicializado neste div) -->
-                <div id="editor-container" class="flex-1 overflow-y-auto" style="color: rgb(55, 53, 47);">
+                <div id="editor-container" class="flex-1 overflow-y-auto text-slate-200">
                     <!-- Conteúdo do ProseMirror TipTap -->
                 </div>
 
-                <!-- Ações do Documento Estilo Notion -->
-                <div class="px-6 py-4 border-t flex justify-between items-center flex-shrink-0" style="border-color: rgba(55, 53, 47, 0.09);">
-                    <button id="btn-voltar-editor" class="px-3 py-1.5 rounded text-sm font-medium flex items-center gap-1.5 transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                <!-- Ações do Documento -->
+                <div class="px-6 py-4 border-t border-slate-800 flex justify-between items-center flex-shrink-0 bg-slate-900">
+                    <button id="btn-voltar-editor" class="px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-all duration-200 bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-slate-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path></svg>
                         Voltar
                     </button>
                     <div class="flex items-center gap-2">
-                        <button id="btn-exportar-pdf" class="px-3 py-1.5 rounded text-sm font-medium transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">Exportar PDF</button>
-                        <button id="btn-exportar-docx" class="px-3 py-1.5 rounded text-sm font-medium transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">Exportar DOCX</button>
-                        <button id="btn-exportar-wiki" class="px-3 py-1.5 rounded text-sm font-medium transition" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">Exportar Wiki</button>
-                        <button id="save-document-btn" class="px-4 py-1.5 rounded text-sm font-medium text-white transition" style="background: rgb(46, 170, 220);" onmouseover="this.style.background='rgb(40, 150, 200)'" onmouseout="this.style.background='rgb(46, 170, 220)'">Salvar Documento</button>
+                        <button id="btn-exportar-pdf" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-slate-200">Exportar PDF</button>
+                        <button id="btn-exportar-docx" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-slate-200">Exportar DOCX</button>
+                        <button id="btn-exportar-wiki" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-slate-200">Exportar Wiki</button>
+                        <button id="save-document-btn" class="px-4 py-1.5 rounded-lg text-sm font-medium text-white transition-all duration-200 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600">Salvar Documento</button>
                     </div>
                 </div>
             </div>
@@ -3652,38 +3664,38 @@
     </section>
     
     <!-- View: Biblioteca de Documentos (TipTap) -->
-    <section id="view-biblioteca-documentos" class="pt-16 lg:pt-0 lg:pl-64 px-6 pb-24 lg:pb-8 hidden min-h-screen" style="background-color: rgba(15, 23, 42, 1);">
-        <div class="max-w-7xl mx-auto">
+    <section id="view-biblioteca-documentos" class="pt-16 lg:pt-0 lg:pl-64 hidden min-h-screen bg-slate-950">
+        <div class="max-w-4xl mx-auto px-6 pb-24 lg:pb-8">
             <!-- Header Moderno -->
-            <header class="bg-white rounded-lg shadow-sm px-6 py-6 mb-6" style="box-shadow: rgba(15, 15, 15, 0.1) 0px 1px 3px;">
+            <header class="bg-slate-900 border border-slate-800 rounded-2xl shadow-sm px-6 py-6 mb-6 backdrop-blur-sm">
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div class="flex-1">
                         <div class="flex items-center gap-3 mb-2">
-                            <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%);">
-                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            <div class="w-12 h-12 rounded-lg flex items-center justify-center bg-gradient-to-r from-indigo-500 to-purple-500">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                                 </svg>
                             </div>
                             <div>
-                                <h1 class="text-3xl font-bold" style="color: rgb(55, 53, 47);">Biblioteca de Documentos</h1>
-                                <p class="text-sm mt-1" style="color: rgba(55, 53, 47, 0.65);">Gerencie e organize todos os seus documentos</p>
+                                <h1 class="text-3xl font-extrabold text-white tracking-tight">Biblioteca de Documentos</h1>
+                                <p class="text-sm mt-1 text-slate-300">Gerencie e organize todos os seus documentos</p>
                             </div>
                         </div>
                         <!-- Estatísticas Rápidas -->
                         <div id="biblioteca-stats" class="flex flex-wrap gap-4 mt-4">
-                            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background: rgba(46, 170, 220, 0.1);">
-                                <svg class="w-4 h-4" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-500/30">
+                                <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                                 </svg>
-                                <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">
+                                <span class="text-sm font-medium text-white">
                                     <span id="biblioteca-total-docs">0</span> Documentos
                                 </span>
                             </div>
-                            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background: rgba(102, 126, 234, 0.1);">
-                                <svg class="w-4 h-4" style="color: rgb(102, 126, 234);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-purple-500/20 border border-purple-500/30">
+                                <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                                 </svg>
-                                <span class="text-sm font-medium" style="color: rgb(55, 53, 47);">
+                                <span class="text-sm font-medium text-white">
                                     <span id="biblioteca-total-pastas">0</span> Pastas
                                 </span>
                             </div>
@@ -3691,20 +3703,20 @@
                     </div>
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                         <div class="relative flex-1 sm:flex-initial">
-                            <input id="biblioteca-busca" type="text" placeholder="Buscar documentos..." class="w-full sm:w-64 border rounded-lg px-4 py-2.5 pl-11 text-sm transition-all" style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: rgba(255, 255, 255, 0.9);" onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 3px rgba(46, 170, 220, 0.1)'" onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'" />
-                            <svg class="w-4 h-4 absolute right-6 top-1/2 transform -translate-y-1/2" style="color: rgba(55, 53, 47, 0.4);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            <input id="biblioteca-busca" type="text" placeholder="Buscar documentos..." class="w-full sm:w-64 bg-slate-800 border border-slate-800 rounded-lg px-4 py-2.5 pl-11 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all duration-200" />
+                            <svg class="w-4 h-4 absolute left-[14px] top-1/2 transform -translate-y-1/2 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                             </svg>
                         </div>
-                        <button id="biblioteca-btn-nova-pasta" class="px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-all hover:scale-105" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                        <button id="biblioteca-btn-nova-pasta" class="px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 hover:border-slate-600 transition-all duration-200">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                             </svg>
                             Nova Pasta
                         </button>
-                        <button id="biblioteca-btn-novo-documento" class="px-4 py-2.5 rounded-lg text-sm font-medium text-white flex items-center justify-center gap-2 transition-all hover:scale-105 shadow-md" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%);" onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='rgba(46, 170, 220, 0.4) 0px 4px 12px'" onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='rgba(15, 15, 15, 0.1) 0px 2px 4px'">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        <button id="biblioteca-btn-novo-documento" class="px-4 py-2.5 rounded-lg text-sm font-medium text-white flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 hover:shadow-xl hover:shadow-indigo-500/30 transition-all duration-200">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                             </svg>
                             Novo Documento
                         </button>
@@ -3713,19 +3725,19 @@
             </header>
             
             <!-- Breadcrumb de navegação melhorado -->
-            <div id="biblioteca-breadcrumb" class="mb-4 flex items-center gap-2 text-sm px-4 py-2 rounded-lg" style="background: rgba(255, 255, 255, 0.6); color: rgba(55, 53, 47, 0.65);">
-                <button class="hover:opacity-80 font-medium flex items-center gap-1 transition-colors" style="color: rgb(46, 170, 220);" data-pasta-id="root" onmouseover="this.style.color='rgb(37, 150, 190)'" onmouseout="this.style.color='rgb(46, 170, 220)'">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+            <div id="biblioteca-breadcrumb" class="mb-4 flex items-center gap-2 text-sm px-4 py-2 rounded-lg bg-slate-900/50 backdrop-blur-sm border border-slate-800">
+                <button class="hover:opacity-80 font-medium flex items-center gap-1 transition-colors text-indigo-400 hover:text-indigo-300" data-pasta-id="root">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
                     </svg>
                     Raiz
                 </button>
             </div>
             
             <!-- Zona de drop para raiz (quando não estiver na raiz) -->
-            <div id="biblioteca-dropzone-raiz" class="mb-4 p-6 border-2 border-dashed rounded-xl text-center text-sm hidden transition-all" style="border-color: rgba(46, 170, 220, 0.3); background: rgba(46, 170, 220, 0.05); color: rgb(46, 170, 220);" data-pasta-dropzone="true" data-pasta-id="root">
-                <svg class="w-12 h-12 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+            <div id="biblioteca-dropzone-raiz" class="mb-4 p-6 border-2 border-dashed rounded-xl text-center text-sm hidden transition-all bg-indigo-500/10 border-indigo-500/30 text-indigo-400" data-pasta-dropzone="true" data-pasta-id="root">
+                <svg class="w-12 h-12 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                 </svg>
                 <p class="font-semibold text-base">Solte aqui para mover para a raiz</p>
                 <p class="text-xs mt-1 opacity-75">Arraste documentos ou pastas para esta área</p>
@@ -3906,12 +3918,12 @@
     </div>
 
     <!-- Modal: Editar Documento (seletor de pasta) -->
-    <div id="modal-editar-pasta-documento" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(55, 53, 47, 0.4);">
-        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(15, 15, 15, 0.2) 0px 4px 12px;">
+    <div id="modal-editar-pasta-documento" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4" style="background: rgba(2, 6, 23, 0.8); backdrop-filter: blur(4px);">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl w-full max-w-md mx-4" style="box-shadow: rgba(0, 0, 0, 0.4) 0px 4px 12px;">
             <!-- Header -->
-            <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: rgba(55, 53, 47, 0.09);">
-                <h3 class="text-xl font-semibold" style="color: rgb(55, 53, 47);">Mover Documento</h3>
-                <button id="btn-fechar-modal-editar-pasta" class="p-1 rounded transition-colors" style="color: rgba(55, 53, 47, 0.65);" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'; this.style.color='rgb(55, 53, 47)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(55, 53, 47, 0.65)'">
+            <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: #1e293b;">
+                <h3 class="text-xl font-semibold" style="color: #f8fafc;">Mover Documento</h3>
+                <button id="btn-fechar-modal-editar-pasta" class="p-1 rounded transition-colors" style="color: #94a3b8;" onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'; this.style.color='#f8fafc'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='#94a3b8'">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -3921,15 +3933,15 @@
             <!-- Body -->
             <div class="px-6 py-4 space-y-4">
                 <div>
-                    <label for="documento-pasta-select" class="block text-sm font-medium mb-1.5" style="color: rgb(55, 53, 47);">
+                    <label for="documento-pasta-select" class="block text-sm font-medium mb-1.5" style="color: #94a3b8;">
                         Mover para pasta
                     </label>
                     <select 
                         id="documento-pasta-select" 
-                        class="w-full px-3 py-2 rounded text-sm border transition-colors" 
-                        style="border-color: rgba(55, 53, 47, 0.16); color: rgb(55, 53, 47); background: white;"
-                        onfocus="this.style.borderColor='rgb(46, 170, 220)'; this.style.boxShadow='0 0 0 2px rgba(46, 170, 220, 0.1)'"
-                        onblur="this.style.borderColor='rgba(55, 53, 47, 0.16)'; this.style.boxShadow='none'"
+                        class="w-full px-3 py-2 rounded-lg text-sm border transition-colors bg-slate-800 border-slate-700 text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50" 
+                        style="border-color: #1e293b; color: #e2e8f0; background: #1e293b;"
+                        onfocus="this.style.borderColor='#6366f1'; this.style.boxShadow='0 0 0 2px rgba(99, 102, 241, 0.2)'"
+                        onblur="this.style.borderColor='#1e293b'; this.style.boxShadow='none'"
                     >
                         <option value="root">Raiz</option>
                     </select>
@@ -3937,11 +3949,11 @@
                 </div>
             
             <!-- Footer -->
-            <div class="px-6 py-4 border-t flex justify-end gap-2" style="border-color: rgba(55, 53, 47, 0.09);">
-                <button type="button" id="btn-cancelar-mover-documento" class="px-3 py-1.5 rounded text-sm transition-colors" style="color: rgb(55, 53, 47); background: transparent;" onmouseover="this.style.backgroundColor='rgba(55, 53, 47, 0.08)'" onmouseout="this.style.backgroundColor='transparent'">
+            <div class="px-6 py-4 border-t flex justify-end gap-2" style="border-color: #1e293b;">
+                <button type="button" id="btn-cancelar-mover-documento" class="px-3 py-1.5 rounded-lg text-sm transition-colors" style="color: #94a3b8; background: transparent;" onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'" onmouseout="this.style.backgroundColor='transparent'">
                     Cancelar
                 </button>
-                <button type="button" id="btn-confirmar-mover-documento" class="px-3 py-1.5 rounded text-sm text-white transition-colors" style="background: rgb(46, 170, 220);" onmouseover="this.style.backgroundColor='rgb(37, 150, 190)'" onmouseout="this.style.backgroundColor='rgb(46, 170, 220)'">
+                <button type="button" id="btn-confirmar-mover-documento" class="px-3 py-1.5 rounded-lg text-sm text-white transition-colors bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600">
                     Mover
                 </button>
             </div>

@@ -5768,11 +5768,11 @@ const tiptapCommands = [
 function createToolbarButton(command, editorInstance) {
     const button = document.createElement('button');
     button.textContent = command.label;
-    button.className = 'px-2 py-1 rounded text-sm transition-colors';
-    button.style.color = 'rgb(55, 53, 47)';
+    button.className = 'px-2 py-1 rounded-lg text-sm font-medium transition-all duration-200';
+    button.style.color = '#cbd5e1'; /* slate-300 */
     button.style.backgroundColor = 'transparent';
-    button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(55, 53, 47, 0.08)'");
-    button.setAttribute('onmouseout', "if (!this.classList.contains('is-active')) { this.style.backgroundColor='transparent'; }");
+    button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(148, 163, 184, 0.1)'; this.style.color='#e2e8f0';");
+    button.setAttribute('onmouseout', "if (!this.classList.contains('is-active')) { this.style.backgroundColor='transparent'; this.style.color='#cbd5e1'; }");
     
     button.addEventListener('click', (e) => {
         e.preventDefault();
@@ -5782,16 +5782,18 @@ function createToolbarButton(command, editorInstance) {
     const updateState = () => {
         if (command.isActive(editorInstance)) {
             button.classList.add('is-active');
-            button.style.backgroundColor = 'rgba(46, 170, 220, 0.1)';
-            button.style.color = 'rgb(46, 170, 220)';
-            button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(46, 170, 220, 0.15)';");
-            button.setAttribute('onmouseout', "this.style.backgroundColor='rgba(46, 170, 220, 0.1)'; this.style.color='rgb(46, 170, 220)';");
+            button.style.backgroundColor = 'rgba(99, 102, 241, 0.2)'; /* indigo-500/20 */
+            button.style.color = '#818cf8'; /* indigo-400 */
+            button.style.border = '1px solid rgba(99, 102, 241, 0.3)';
+            button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(99, 102, 241, 0.3)'; this.style.color='#a5b4fc';");
+            button.setAttribute('onmouseout', "this.style.backgroundColor='rgba(99, 102, 241, 0.2)'; this.style.color='#818cf8';");
         } else {
             button.classList.remove('is-active');
             button.style.backgroundColor = 'transparent';
-            button.style.color = 'rgb(55, 53, 47)';
-            button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(55, 53, 47, 0.08)'");
-            button.setAttribute('onmouseout', "this.style.backgroundColor='transparent';");
+            button.style.color = '#cbd5e1'; /* slate-300 */
+            button.style.border = 'none';
+            button.setAttribute('onmouseover', "this.style.backgroundColor='rgba(148, 163, 184, 0.1)'; this.style.color='#e2e8f0';");
+            button.setAttribute('onmouseout', "this.style.backgroundColor='transparent'; this.style.color='#cbd5e1';");
         }
     };
     
@@ -8087,13 +8089,13 @@ function renderizarBibliotecaDocumentos() {
     if (docs.length === 0 && pastas.length === 0) {
         lista.innerHTML = `
             <div class="col-span-full text-center py-16">
-                <div class="w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center" style="background: rgba(55, 53, 47, 0.05);">
-                    <svg class="w-12 h-12" style="color: rgba(55, 53, 47, 0.3);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                <div class="w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center bg-slate-800/50 border border-slate-700">
+                    <svg class="w-12 h-12 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
                 </div>
-                <h3 class="text-lg font-semibold mb-2" style="color: rgb(55, 53, 47);">Nenhum item encontrado</h3>
-                <p class="text-sm" style="color: rgba(55, 53, 47, 0.5);">${termo ? 'Tente buscar com outros termos' : 'Crie um novo documento ou pasta para começar'}</p>
+                <h3 class="text-lg font-semibold mb-2 text-slate-50">Nenhum item encontrado</h3>
+                <p class="text-sm text-slate-400">${termo ? 'Tente buscar com outros termos' : 'Crie um novo documento ou pasta para começar'}</p>
             </div>
         `;
         return;
@@ -8114,8 +8116,8 @@ function renderizarBibliotecaDocumentos() {
                 e.preventDefault();
                 e.stopPropagation();
             if (e.dataTransfer.types.includes('application/document-id')) {
-                newDropzoneRaiz.style.boxShadow = 'rgba(46, 170, 220, 0.4) 0px 0px 0px 2px';
-                newDropzoneRaiz.style.borderColor = 'rgb(46, 170, 220)';
+                newDropzoneRaiz.style.boxShadow = '0 0 0 2px rgba(99, 102, 241, 0.5)';
+                newDropzoneRaiz.style.borderColor = 'rgb(99, 102, 241)';
             }
             });
             
@@ -8123,8 +8125,8 @@ function renderizarBibliotecaDocumentos() {
                 e.preventDefault();
                 e.stopPropagation();
             if (e.dataTransfer.types.includes('application/document-id')) {
-                newDropzoneRaiz.style.boxShadow = 'rgba(46, 170, 220, 0.4) 0px 0px 0px 2px';
-                newDropzoneRaiz.style.borderColor = 'rgb(46, 170, 220)';
+                newDropzoneRaiz.style.boxShadow = '0 0 0 2px rgba(99, 102, 241, 0.5)';
+                newDropzoneRaiz.style.borderColor = 'rgb(99, 102, 241)';
             }
             });
             
@@ -8173,27 +8175,23 @@ function renderizarBibliotecaDocumentos() {
         const criadoStr = criado ? new Date(criado).toLocaleDateString('pt-BR') : '';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl border cursor-pointer transition-all hover:shadow-lg group h-full flex flex-col';
-        card.style.borderColor = 'rgba(55, 53, 47, 0.09)';
-        card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
-        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(102, 126, 234, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(102, 126, 234, 0.3)'");
-        card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='rgba(55, 53, 47, 0.09)'");
+        card.className = 'bg-slate-900 border border-slate-800 rounded-2xl shadow-sm cursor-pointer transition-all duration-200 hover:shadow-xl hover:border-indigo-500/30 group h-full flex flex-col';
         card.setAttribute('data-pasta-id', p.id);
         card.setAttribute('data-pasta-dropzone', 'true');
         card.innerHTML = `
             <div class="p-5 flex flex-col h-full">
                 <div class="flex items-start gap-4 mb-4 flex-1">
-                    <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110" style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(46, 170, 220, 0.15) 100%);">
-                        <svg class="w-7 h-7" style="color: rgb(102, 126, 234);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                    <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 border border-indigo-500/30">
+                        <svg class="w-7 h-7 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                         </svg>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-base font-semibold mb-1.5 line-clamp-2" style="color: rgb(55, 53, 47);">${escapeHtml(p.nome)}</h3>
-                        <div class="flex flex-col gap-1 text-xs" style="color: rgba(55, 53, 47, 0.5);">
+                        <h3 class="text-base font-semibold mb-1.5 line-clamp-2 text-slate-50">${escapeHtml(p.nome)}</h3>
+                        <div class="flex flex-col gap-1 text-xs text-slate-400">
                             <span class="flex items-center gap-1">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                                 </svg>
                                 ${docsNaPasta} documento${docsNaPasta !== 1 ? 's' : ''}
                             </span>
@@ -8201,18 +8199,18 @@ function renderizarBibliotecaDocumentos() {
                         </div>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 pt-3 mt-auto" style="border-top: 1px solid rgba(55, 53, 47, 0.09);">
-                    <button class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all hover:opacity-90" style="background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(46, 170, 220) 100%); color: white;" data-action="abrir-pasta" data-id="${p.id}">
+                <div class="flex items-center gap-2 pt-3 mt-auto border-t border-slate-800">
+                    <button class="flex-1 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white" data-action="abrir-pasta" data-id="${p.id}">
                         Abrir
                     </button>
-                    <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(55, 53, 47, 0.08); color: rgb(55, 53, 47);" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta" onmouseover="this.style.background='rgba(55, 53, 47, 0.12)'" onmouseout="this.style.background='rgba(55, 53, 47, 0.08)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    <button class="p-2 rounded-lg transition-all duration-200 bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-slate-200" data-action="renomear-pasta" data-id="${p.id}" title="Renomear pasta">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                         </svg>
                     </button>
-                    <button class="p-2 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir-pasta" data-id="${p.id}" title="Excluir pasta" onmouseover="this.style.background='rgba(235, 87, 87, 0.15)'" onmouseout="this.style.background='rgba(235, 87, 87, 0.1)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    <button class="p-2 rounded-lg transition-all duration-200 bg-red-500/20 border border-red-500/30 text-red-400 hover:bg-red-500/30 hover:text-red-300" data-action="excluir-pasta" data-id="${p.id}" title="Excluir pasta">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                         </svg>
                     </button>
                 </div>
@@ -8248,7 +8246,7 @@ function renderizarBibliotecaDocumentos() {
             e.preventDefault();
             e.stopPropagation();
             if (e.dataTransfer.types.includes('application/document-id')) {
-                card.style.boxShadow = 'rgba(46, 170, 220, 0.4) 0px 0px 0px 2px';
+                card.style.boxShadow = '0 0 0 2px rgba(99, 102, 241, 0.5)';
             }
         });
         
@@ -8256,7 +8254,7 @@ function renderizarBibliotecaDocumentos() {
             e.preventDefault();
             e.stopPropagation();
             if (e.dataTransfer.types.includes('application/document-id')) {
-                card.style.boxShadow = 'rgba(46, 170, 220, 0.4) 0px 0px 0px 2px';
+                card.style.boxShadow = '0 0 0 2px rgba(99, 102, 241, 0.5)';
             }
         });
         
@@ -8298,61 +8296,56 @@ function renderizarBibliotecaDocumentos() {
         const atualizadoTime = atualizado ? new Date(atualizado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
         
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl border cursor-move transition-all hover:shadow-lg group h-full flex flex-col';
-        card.style.backgroundColor = '#1e293b';
-        card.style.borderColor = '#334155';
-        card.style.boxShadow = 'rgba(15, 15, 15, 0.05) 0px 1px 3px';
-        card.setAttribute('onmouseover', "this.style.boxShadow='rgba(46, 170, 220, 0.2) 0px 4px 12px'; this.style.borderColor='rgba(46, 170, 220, 0.4)'");
-        card.setAttribute('onmouseout', "this.style.boxShadow='rgba(15, 15, 15, 0.05) 0px 1px 3px'; this.style.borderColor='#334155'");
+        card.className = 'bg-slate-900 border border-slate-800 rounded-2xl shadow-sm cursor-move transition-all duration-200 hover:shadow-xl hover:border-indigo-500/30 group h-full flex flex-col';
         card.setAttribute('draggable', 'true');
         card.setAttribute('data-document-id', d.id);
         card.innerHTML = `
             <div class="p-5 flex flex-col h-full">
                 <div class="flex items-start gap-4 mb-4 flex-1">
-                    <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110" style="background: linear-gradient(135deg, rgba(46, 170, 220, 0.15) 0%, rgba(102, 126, 234, 0.15) 100%);">
-                        <svg class="w-7 h-7" style="color: rgb(46, 170, 220);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 border border-indigo-500/30">
+                        <svg class="w-7 h-7 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-base font-semibold mb-2 line-clamp-2" style="color: #f8fafc; word-wrap: break-word; overflow-wrap: break-word;">${escapeHtml(d.titulo || 'Sem Título')}</h3>
+                        <h3 class="text-base font-semibold mb-2 line-clamp-2 text-slate-50 word-wrap break-word overflow-wrap break-word">${escapeHtml(d.titulo || 'Sem Título')}</h3>
                         ${atualizadoStr ? `
-                            <div class="flex items-center gap-2 text-xs" style="color: #94a3b8;">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            <div class="flex items-center gap-2 text-xs text-slate-400">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
                                 <span>${atualizadoStr} às ${atualizadoTime}</span>
                             </div>
                         ` : ''}
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-2 pt-3 mt-auto" style="border-top: 1px solid #334155;">
-                    <button class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-90 flex-1 min-w-[80px]" style="background: linear-gradient(135deg, rgb(46, 170, 220) 0%, rgb(102, 126, 234) 100%); color: white;" data-action="editar" data-id="${d.id}">
+                <div class="flex flex-wrap gap-2 pt-3 mt-auto border-t border-slate-800">
+                    <button class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white flex-1 min-w-[80px]" data-action="editar" data-id="${d.id}">
                         Editar
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(255, 255, 255, 0.08); color: #f8fafc;" data-action="mover" data-id="${d.id}" title="Mover" onmouseover="this.style.background='rgba(255, 255, 255, 0.12)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.08)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                    <button class="p-1.5 rounded-lg transition-all duration-200 bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-slate-200" data-action="mover" data-id="${d.id}" title="Mover">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(255, 255, 255, 0.08); color: #f8fafc;" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF" onmouseover="this.style.background='rgba(255, 255, 255, 0.12)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.08)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    <button class="p-1.5 rounded-lg transition-all duration-200 bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-slate-200" data-action="export-pdf" data-id="${d.id}" title="Exportar PDF">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(255, 255, 255, 0.08); color: #f8fafc;" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX" onmouseover="this.style.background='rgba(255, 255, 255, 0.12)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.08)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    <button class="p-1.5 rounded-lg transition-all duration-200 bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-slate-200" data-action="export-docx" data-id="${d.id}" title="Exportar DOCX">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(255, 255, 255, 0.08); color: #f8fafc;" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki" onmouseover="this.style.background='rgba(255, 255, 255, 0.12)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.08)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    <button class="p-1.5 rounded-lg transition-all duration-200 bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-slate-200" data-action="export-wiki" data-id="${d.id}" title="Exportar Wiki">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                         </svg>
                     </button>
-                    <button class="p-1.5 rounded-lg transition-all hover:bg-opacity-20" style="background: rgba(235, 87, 87, 0.1); color: rgb(235, 87, 87);" data-action="excluir" data-id="${d.id}" title="Excluir" onmouseover="this.style.background='rgba(235, 87, 87, 0.15)'" onmouseout="this.style.background='rgba(235, 87, 87, 0.1)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    <button class="p-1.5 rounded-lg transition-all duration-200 bg-red-500/20 border border-red-500/30 text-red-400 hover:bg-red-500/30 hover:text-red-300" data-action="excluir" data-id="${d.id}" title="Excluir">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                         </svg>
                     </button>
                 </div>
